@@ -2187,11 +2187,12 @@
         return [];
       }
       function ucSlotLabel(u) { return ucSlots(u).map(function (s) { return s.start + "–" + s.end; }).join(" e "); }
-      /* ----- Tipo da U.C.: Ensino Médio (slots SEDUC) x Curso Técnico (bloco) -----
+      /* ----- Tipo da U.C.: Ensino Médio (slots SEDUC), Curso Técnico (bloco
+         padrão) ou Outros cursos (indústria e clientes, blocos livres).
          U.C.s antigas, sem campo type, valem como Técnico Padrão — nada quebra. */
-      function ucType(u) { return (u && u.type === "em") ? "em" : "tecnico"; }
+      function ucType(u) { return (u && u.type === "em") ? "em" : (u && u.type === "outros") ? "outros" : "tecnico"; }
       function isEM(u) { return ucType(u) === "em"; }
-      function ucTypeLabel(u) { return isEM(u) ? "Ensino Médio" : "Curso Técnico"; }
+      function ucTypeLabel(u) { var t = ucType(u); return t === "em" ? "Ensino Médio" : t === "outros" ? "Outros cursos" : "Curso Técnico"; }
       function emStartDefaultForShift(shift) { return shift === "Tarde" ? "13:00" : shift === "Noite" ? "19:00" : "07:00"; }
       /* Grade de 6 aulas: 3 aulas, intervalo de 10 min, mais 3 aulas.
          Com 50 min e início 07:00 = SEDUC reduzida da manhã; 13:00 = tarde.
@@ -3259,7 +3260,7 @@
               var pdU = ucPerDayMinutes(u), remU = Math.max(0, total - done), rdU = daysNeededFor(remU, pdU), totDaysU = ucDaysTotal(u);
               var nLessU = state.lessons.filter(function (l) { return l.ucId === u.id; }).length;
               var slotsU = ucSlots(u);
-              return '<div class="row-item"><div class="grow"><div class="name">' + esc(u.name) + " " + stChip + ' <span class="chip ' + (isEM(u) ? "plan" : "neutral") + '">' + ucTypeLabel(u) + (isEM(u) ? " · " + (u.emDur || 50) + " min/slot" : " · Técnico Padrão") + '</span>' + (dup ? ' <span class="chip event">Mesmo nome em outra turma</span>' : "") + '</div>' +
+              return '<div class="row-item"><div class="grow"><div class="name">' + esc(u.name) + " " + stChip + ' <span class="chip ' + (isEM(u) ? "plan" : "neutral") + '">' + ucTypeLabel(u) + (isEM(u) ? " · " + (u.emDur || 50) + " min/slot" : ucType(u) === "outros" ? " · indústria e clientes" : " · Técnico Padrão") + '</span>' + (dup ? ' <span class="chip event">Mesmo nome em outra turma</span>' : "") + '</div>' +
                 '<div class="desc"><b>' + esc(className(u.classId)) + "</b> · " + esc(teacherName(u.teacherId)) + " · " + (isEM(u) ? "Slots padrão (lote): " : "") + (slotsU.length ? esc(ucSlotLabel(u)) : "--:--") + (isEM(u) ? " · Grade de 6 aulas a partir das " + esc(u.emStart || emStartDefaultForShift(classById(u.classId) ? classById(u.classId).shift : "Manhã")) + " — toque num dia em Marcar dias para escolher qualquer slot" : "") + (slotsU.length > 1 ? " (" + slotsU.length + " aulas/dia, " + fmtH(pdU) + " por dia)" : pdU ? " (" + fmtH(pdU) + " por dia)" : "") + (u.room ? " · Sala " + esc(u.room) : "") + " · " + days + (days === 1 ? " dia marcado" : " dias marcados") + " · " + nLessU + (nLessU === 1 ? " aula" : " aulas") + (totDaysU ? " de " + totDaysU + " dias necessários" : "") + (remU > 0 && pdU ? " · <b>faltam " + fmtH(remU) + " = " + rdU + (rdU === 1 ? " dia" : " dias") + " para fechar</b>" : remU <= 0 ? " · <b>carga fechada</b>" : "") + "</div>" +
                 '<div style="display:flex;gap:10px;align-items:center;margin-top:7px"><div class="progress" style="flex:1"><div class="' + (done > total ? "over" : "") + '" style="width:' + pct + '%"></div></div><span style="font-size:12.5px;font-weight:800;white-space:nowrap">' + fmtH(done) + " de " + fmtH(total) + "</span></div></div>" +
                 '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn small primary" data-mark="' + u.id + '">' + icon("cal", 15) + ' Marcar dias</button>' +
@@ -3314,6 +3315,7 @@
           for (var si2 = 1; si2 < initSlots.length; si2++) if (initSlots[si2].start !== initSlots[si2 - 1].end || (toMin(initSlots[si2].end) - toMin(initSlots[si2].start)) !== initDur) seqOk = false;
           initMode = seqOk ? "seq" : "livre";
         }
+        var initOutros = (u && initType === "outros" && initSlots.length) ? initSlots : [{ start: "08:00", end: "12:00" }];
         /* Estado inicial EM */
         var firstClass = u ? classById(u.classId) : state.classes[0];
         var initEmDur = (u && u.emDur) || (initType === "em" ? initDur : 50);
@@ -3326,10 +3328,10 @@
         }
         var firstOpts = [1,2,3,4,5,6].map(function(n){ return '<option value="'+n+'"'+(initEmFirst===n?" selected":"")+'>'+n+'ª aula</option>'; }).join("");
         openModal(
-          "<h2>" + (u ? "Editar unidade curricular" : "Nova unidade curricular") + "</h2><div class='m-sub'>Primeiro escolha o tipo da U.C. <b>Ensino Médio</b> agenda por <b>slots</b> na grade de 6 aulas (padrão SEDUC Goiás com intervalo reduzido de 10 min) — ao marcar um dia, abre a janela daquele dia e você marca/desmarca cada aula com um clique. <b>Curso Técnico — Técnico Padrão</b> continua como um bloco único com início e fim definidos, geralmente uma U.C. por dia. Depois de salvar, use “Marcar dias”.</div>" +
+          "<h2>" + (u ? "Editar unidade curricular" : "Nova unidade curricular") + "</h2><div class='m-sub'>Primeiro escolha o tipo da U.C. <b>Ensino Médio</b> agenda por <b>slots</b> na grade de 6 aulas (padrão SEDUC Goiás com intervalo reduzido de 10 min) — ao marcar um dia, abre a janela daquele dia e você marca/desmarca cada aula com um clique. <b>Curso Técnico — Técnico Padrão</b> é um bloco com <b>início e término definidos por você</b>, geralmente uma U.C. por dia. <b>Outros cursos — indústria e clientes</b> é para cursos montados sob demanda: blocos com início e término livres, sem grade de turno. Depois de salvar, use “Marcar dias”.</div>" +
           '<div class="form-grid">' +
           '<div class="field full"><label>Nome da U.C.</label><input id="fUcName" value="' + esc(u ? u.name : "") + '" placeholder="Ex.: Matemática Aplicada"></div>' +
-          '<div class="field full"><label>Tipo da U.C.</label><select id="fUcType"><option value="em"' + (initType==="em"?" selected":"") + '>Ensino Médio — aulas por slots (grade de 6 aulas)</option><option value="tecnico"' + (initType==="tecnico"?" selected":"") + '>Curso Técnico — Técnico Padrão (bloco único início/fim)</option></select></div>' +
+          '<div class="field full"><label>Tipo da U.C.</label><select id="fUcType"><option value="em"' + (initType==="em"?" selected":"") + '>Ensino Médio — aulas por slots (grade de 6 aulas)</option><option value="tecnico"' + (initType==="tecnico"?" selected":"") + '>Curso Técnico — Técnico Padrão (bloco com início e término)</option><option value="outros"' + (initType==="outros"?" selected":"") + '>Outros cursos — indústria e clientes (blocos livres)</option></select></div>' +
           '<div class="field"><label>Turma</label><select id="fUcClass">' + classOpts + "</select></div>" +
           '<div class="field"><label>Professor</label><select id="fUcTeacher">' + teachOpts + "</select></div>" +
           '<div class="field"><label>Carga horária total (horas)</label><input id="fUcLoad" type="number" min="0.5" step="0.5" value="' + (u ? u.workload : 40) + '"></div>' +
@@ -3351,37 +3353,56 @@
           "</div>" +
           /* --- Tec fields --- */
           '<div id="ucTecFields" style="margin-top:14px">' +
-          '<div style="font-weight:800;margin-bottom:6px">Curso Técnico — Técnico Padrão (bloco único)</div>' +
-          '<div style="font-size:13px;color:var(--ink-2);margin-bottom:10px">Segue o início e o fim definidos abaixo. Em geral é uma aula/bloco por dia. Se precisar de mais de um bloco no mesmo dia, informe a duração e a quantidade — eles entram em sequência ou em horários livres, como antes.</div>' +
+          '<div style="font-weight:800;margin-bottom:6px">Curso Técnico — Técnico Padrão (bloco com início e término)</div>' +
+          '<div style="font-size:13px;color:var(--ink-2);margin-bottom:10px">Você define o <b>início e o término</b> do bloco — a duração é calculada a partir deles. Em geral é um bloco por dia. Se precisar de mais de um bloco no mesmo dia, eles entram em sequência (colados, com a mesma duração do primeiro) ou em horários livres, cada um com seu início e término.</div>' +
           '<div class="form-grid">' +
-          '<div class="field"><label>Duração de cada aula/bloco (minutos)</label><input id="fUcDur" type="number" min="10" max="600" step="5" value="' + initDur + '"></div>' +
-          '<div class="field"><label>Aulas/blocos por dia</label><input id="fUcPerDay" type="number" min="1" max="6" step="1" value="' + initSlots.length + '"></div>' +
-          '<div class="field"><label>Como as aulas ficam no dia</label><select id="fUcMode"><option value="seq"' + (initMode === "seq" ? " selected" : "") + '>Em sequência (uma logo após a outra)</option><option value="livre"' + (initMode === "livre" ? " selected" : "") + '>Horários livres (eu informo o início de cada aula)</option></select></div>' +
-          '<div class="field"><label>Início da 1ª aula</label><input id="fUcStart1" type="time" value="' + (initSlots.length ? initSlots[0].start : "19:00") + '"></div>' +
+          '<div class="field"><label>Início do 1º bloco</label><input id="fUcStart1" type="time" value="' + (initSlots.length ? initSlots[0].start : "19:00") + '"></div>' +
+          '<div class="field"><label>Término do 1º bloco</label><input id="fUcEnd1" type="time" value="' + (initSlots.length ? initSlots[0].end : "21:00") + '"></div>' +
+          '<div class="field"><label>Blocos por dia</label><input id="fUcPerDay" type="number" min="1" max="6" step="1" value="' + initSlots.length + '"></div>' +
+          '<div class="field"><label>Como os blocos ficam no dia</label><select id="fUcMode"><option value="seq"' + (initMode === "seq" ? " selected" : "") + '>Em sequência (um logo após o outro)</option><option value="livre"' + (initMode === "livre" ? " selected" : "") + '>Horários livres (eu informo início e término de cada bloco)</option></select></div>' +
           '<div class="full" id="ucFreeStarts"></div>' +
           '<div class="full"><div class="dur-hint show" id="ucCalcHint"></div></div>' +
+          "</div></div>" +
+          /* --- Outros cursos fields --- */
+          '<div id="ucOutrosFields" style="margin-top:14px">' +
+          '<div style="font-weight:800;margin-bottom:6px">Outros cursos — indústria e clientes (blocos livres)</div>' +
+          '<div style="font-size:13px;color:var(--ink-2);margin-bottom:10px">Para cursos montados para a indústria ou sob demanda de clientes, sem grade de turno. Defina os <b>blocos do dia com início e término livres</b> — um bloco só (ex.: 08:00–12:00) ou mais de um (ex.: manhã e tarde). Em “Marcar dias”, os dias marcados usam esses blocos; um dia específico pode ser ajustado depois, editando a aula na Agenda.</div>' +
+          '<div class="form-grid">' +
+          '<div class="field"><label>Blocos por dia</label><input id="fUcOutPerDay" type="number" min="1" max="6" step="1" value="' + initOutros.length + '"></div>' +
+          '<div class="full" id="ucOutrosBlocks"></div>' +
+          '<div class="full"><div class="dur-hint show" id="ucOutrosHint"></div></div>' +
           "</div></div>" +
           "<div class='form-error' id='formError'></div>" +
           "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='ucSave'>" + (u ? "Salvar alterações" : "Criar U.C.") + "</button></div>"
         );
         function ucTypeVal(){ return document.getElementById("fUcType").value; }
         function ucFormPerDay() { var el=document.getElementById("fUcPerDay"); return Math.max(1, Math.min(6, parseInt(el?el.value:"1", 10) || 1)); }
-        function ucFormDur() { var el=document.getElementById("fUcDur"); return Math.max(0, parseInt(el?el.value:"0", 10) || 0); }
+        function ucBlockHintText(slots) {
+          var loadH = parseFloat(document.getElementById("fUcLoad").value) || 0;
+          if (!(loadH > 0 && slots && slots.length)) return null;
+          var pd = slots.reduce(function (s, x) { return s + (toMin(x.end) - toMin(x.start)); }, 0);
+          var totalM = Math.round(loadH * 60), need = Math.ceil(totalM / pd);
+          var doneM = u ? ucScheduledMinutes(u.id) : 0, remM = Math.max(0, totalM - doneM), remD = daysNeededFor(remM, pd);
+          return "Blocos do dia: " + slots.map(function (s) { return s.start + "–" + s.end + " (" + fmtH(toMin(s.end) - toMin(s.start)) + ")"; }).join(" e ") + " — " + fmtH(pd) + " por dia, turno " + shiftLabelTimes(slots[0].start, slots[slots.length - 1].end) + ". Para fechar " + fmtH(totalM) + " são necessários " + need + (need === 1 ? " dia" : " dias") + " de aula." + (u ? " Já agendados: " + fmtH(doneM) + " — faltam " + fmtH(remM) + (remM > 0 ? " = " + remD + (remD === 1 ? " dia" : " dias") + " para fechar." : " (carga fechada).") : "");
+        }
         function ucFormSlots() {
-          var dur = ucFormDur(), n = ucFormPerDay(), mode = document.getElementById("fUcMode").value;
+          var n = ucFormPerDay(), mode = document.getElementById("fUcMode").value;
           var first = document.getElementById("fUcStart1").value;
-          if (!dur || !first) return null;
+          var firstEnd = document.getElementById("fUcEnd1").value;
+          if (!first || !firstEnd || toMin(firstEnd) <= toMin(first)) return null;
+          var dur = toMin(firstEnd) - toMin(first);
           var slots = [];
           if (mode === "seq") {
             var t0 = toMin(first);
-            for (var i = 0; i < n; i++) { slots.push({ start: minToTime(t0 + i * dur), end: minToTime(t0 + (i + 1) * dur) }); if (t0 + (i + 1) * dur >= 1440) return null; }
+            for (var i = 0; i < n; i++) { if (t0 + (i + 1) * dur >= 1440) return null; slots.push({ start: minToTime(t0 + i * dur), end: minToTime(t0 + (i + 1) * dur) }); }
           } else {
-            for (var j = 0; j < n; j++) {
-              var inp = document.getElementById("fUcStart" + (j + 1));
-              var sv = inp ? inp.value : (j===0 ? first : "");
-              if (!sv) return null;
-              slots.push({ start: sv, end: minToTime(toMin(sv) + dur) });
-              if (toMin(sv) + dur >= 1440) return null;
+            slots.push({ start: first, end: firstEnd });
+            for (var j = 2; j <= n; j++) {
+              var inpS = document.getElementById("fUcStart" + j);
+              var inpE = document.getElementById("fUcEnd" + j);
+              var sv = inpS ? inpS.value : "", ev = inpE ? inpE.value : "";
+              if (!sv || !ev || toMin(ev) <= toMin(sv)) return null;
+              slots.push({ start: sv, end: ev });
             }
           }
           return slots;
@@ -3392,23 +3413,53 @@
           if (mode !== "livre" || n < 2) { box.innerHTML = ""; return; }
           var h = '<div class="form-grid">';
           for (var j = 2; j <= n; j++) {
-            var prev = document.getElementById("fUcStart" + j);
-            var val = prev ? prev.value : (initSlots[j - 1] ? initSlots[j - 1].start : "");
-            h += '<div class="field"><label>Início da ' + j + 'ª aula</label><input id="fUcStart' + j + '" type="time" value="' + esc(val) + '"></div>';
+            var prevS = document.getElementById("fUcStart" + j);
+            var prevE = document.getElementById("fUcEnd" + j);
+            var valS = prevS ? prevS.value : (initSlots[j - 1] ? initSlots[j - 1].start : "");
+            var valE = prevE ? prevE.value : (initSlots[j - 1] ? initSlots[j - 1].end : "");
+            h += '<div class="field"><label>Início do ' + j + 'º bloco</label><input id="fUcStart' + j + '" type="time" value="' + esc(valS) + '"></div>';
+            h += '<div class="field"><label>Término do ' + j + 'º bloco</label><input id="fUcEnd' + j + '" type="time" value="' + esc(valE) + '"></div>';
           }
           box.innerHTML = h + "</div>";
-          for (var k2 = 2; k2 <= n; k2++) { var el2 = document.getElementById("fUcStart" + k2); if (el2) { el2.addEventListener("input", updUcCalc); el2.addEventListener("change", updUcCalc); } }
+          for (var k2 = 2; k2 <= n; k2++) { ["fUcStart" + k2, "fUcEnd" + k2].forEach(function (fid) { var el2 = document.getElementById(fid); if (el2) { el2.addEventListener("input", updUcCalc); el2.addEventListener("change", updUcCalc); } }); }
         }
         function updUcCalc() {
           var hint = document.getElementById("ucCalcHint"); if (!hint) return;
-          var loadH = parseFloat(document.getElementById("fUcLoad").value) || 0;
-          var slots = ucFormSlots();
-          if (loadH > 0 && slots && slots.length) {
-            var pd = slots.reduce(function (s, x) { return s + (toMin(x.end) - toMin(x.start)); }, 0);
-            var totalM = Math.round(loadH * 60), need = Math.ceil(totalM / pd);
-            var doneM = u ? ucScheduledMinutes(u.id) : 0, remM = Math.max(0, totalM - doneM), remD = daysNeededFor(remM, pd);
-            hint.textContent = "Aulas do dia: " + slots.map(function (s) { return s.start + "–" + s.end; }).join(" e ") + " — " + fmtH(pd) + " por dia" + (slots.length > 1 ? " (" + slots.length + " aulas de " + ucFormDur() + " min)" : "") + ", turno " + shiftLabelTimes(slots[0].start, slots[slots.length - 1].end) + ". Para fechar " + fmtH(totalM) + " são necessários " + need + (need === 1 ? " dia" : " dias") + " de aula." + (u ? " Já agendados: " + fmtH(doneM) + " — faltam " + fmtH(remM) + (remM > 0 ? " = " + remD + (remD === 1 ? " dia" : " dias") + " para fechar." : " (carga fechada).") : "");
-          } else hint.textContent = "Informe a carga horária, a duração e o início da 1ª aula para ver os horários do dia.";
+          var txt = ucBlockHintText(ucFormSlots());
+          hint.textContent = txt || "Informe a carga horária, o início e o término do bloco (término depois do início) para ver os horários do dia.";
+        }
+        /* --- Outros cursos: blocos livres com início e término --- */
+        function ucOutrosPerDay() { var el=document.getElementById("fUcOutPerDay"); return Math.max(1, Math.min(6, parseInt(el?el.value:"1", 10) || 1)); }
+        function ucOutrosSlots() {
+          var n = ucOutrosPerDay(), slots = [];
+          for (var j = 1; j <= n; j++) {
+            var inpS = document.getElementById("fUcOutStart" + j);
+            var inpE = document.getElementById("fUcOutEnd" + j);
+            var sv = inpS ? inpS.value : "", ev = inpE ? inpE.value : "";
+            if (!sv || !ev || toMin(ev) <= toMin(sv)) return null;
+            slots.push({ start: sv, end: ev });
+          }
+          return slots;
+        }
+        function renderOutrosBlocks() {
+          var box = document.getElementById("ucOutrosBlocks"); if (!box) return;
+          var n = ucOutrosPerDay();
+          var h = '<div class="form-grid">';
+          for (var j = 1; j <= n; j++) {
+            var prevS = document.getElementById("fUcOutStart" + j);
+            var prevE = document.getElementById("fUcOutEnd" + j);
+            var valS = prevS ? prevS.value : (initOutros[j - 1] ? initOutros[j - 1].start : "");
+            var valE = prevE ? prevE.value : (initOutros[j - 1] ? initOutros[j - 1].end : "");
+            h += '<div class="field"><label>Início do ' + j + 'º bloco</label><input id="fUcOutStart' + j + '" type="time" value="' + esc(valS) + '"></div>';
+            h += '<div class="field"><label>Término do ' + j + 'º bloco</label><input id="fUcOutEnd' + j + '" type="time" value="' + esc(valE) + '"></div>';
+          }
+          box.innerHTML = h + "</div>";
+          for (var k2 = 1; k2 <= n; k2++) { ["fUcOutStart" + k2, "fUcOutEnd" + k2].forEach(function (fid) { var el2 = document.getElementById(fid); if (el2) { el2.addEventListener("input", updOutrosCalc); el2.addEventListener("change", updOutrosCalc); } }); }
+        }
+        function updOutrosCalc() {
+          var hint = document.getElementById("ucOutrosHint"); if (!hint) return;
+          var txt = ucBlockHintText(ucOutrosSlots());
+          hint.textContent = txt || "Informe a carga horária e o início e o término de cada bloco (término depois do início) para ver os horários do dia.";
         }
         function emFormValues(){
           var dur = Math.max(0, parseInt(document.getElementById("fUcEmDur").value,10)||0);
@@ -3447,10 +3498,11 @@
           }
         }
         function toggleType(){
-          var isEm = ucTypeVal()==="em";
-          document.getElementById("ucEmFields").style.display=isEm?"":"none";
-          document.getElementById("ucTecFields").style.display=isEm?"none":"";
-          if(isEm) updEmPreview(); else updUcCalc();
+          var t = ucTypeVal();
+          document.getElementById("ucEmFields").style.display=t==="em"?"":"none";
+          document.getElementById("ucTecFields").style.display=t==="tecnico"?"":"none";
+          document.getElementById("ucOutrosFields").style.display=t==="outros"?"":"none";
+          if(t==="em") updEmPreview(); else if(t==="outros") updOutrosCalc(); else updUcCalc();
         }
         document.getElementById("fUcType").addEventListener("change", toggleType);
         document.getElementById("fUcClass").addEventListener("change", function(){
@@ -3460,11 +3512,13 @@
             updEmPreview();
           }
         });
-        ["fUcLoad","fUcDur","fUcStart1"].forEach(function (fid) { var elx = document.getElementById(fid); if (elx) { elx.addEventListener("input", updUcCalc); elx.addEventListener("change", updUcCalc); } });
+        ["fUcStart1","fUcEnd1"].forEach(function (fid) { var elx = document.getElementById(fid); if (elx) { elx.addEventListener("input", updUcCalc); elx.addEventListener("change", updUcCalc); } });
+        var loadEl = document.getElementById("fUcLoad"); if (loadEl) { loadEl.addEventListener("input", function () { updUcCalc(); updOutrosCalc(); }); loadEl.addEventListener("change", function () { updUcCalc(); updOutrosCalc(); }); }
         ["fUcEmDur","fUcEmStart","fUcEmFirst","fUcEmPerDay","fUcLoad"].forEach(function (fid) { var elx = document.getElementById(fid); if (elx) { elx.addEventListener("input", updEmPreview); elx.addEventListener("change", updEmPreview); } });
         var pdEl=document.getElementById("fUcPerDay"); if(pdEl){ pdEl.addEventListener("input", function () { renderFreeStarts(); updUcCalc(); }); pdEl.addEventListener("change", function () { renderFreeStarts(); updUcCalc(); }); }
         document.getElementById("fUcMode").addEventListener("change", function () { renderFreeStarts(); updUcCalc(); });
-        renderFreeStarts(); toggleType(); updUcCalc(); updEmPreview();
+        var opdEl=document.getElementById("fUcOutPerDay"); if(opdEl){ opdEl.addEventListener("input", function () { renderOutrosBlocks(); updOutrosCalc(); }); opdEl.addEventListener("change", function () { renderOutrosBlocks(); updOutrosCalc(); }); }
+        renderFreeStarts(); renderOutrosBlocks(); toggleType(); updUcCalc(); updOutrosCalc(); updEmPreview();
         document.getElementById("ucSave").addEventListener("click", function () {
           var name = document.getElementById("fUcName").value.trim();
           var load = parseFloat(document.getElementById("fUcLoad").value);
@@ -3482,14 +3536,15 @@
             if(toMin(defSlots[defSlots.length-1].end)>=1440) return formError("A grade passa da meia-noite. Ajuste o início do turno ou a duração.");
             data=Object.assign({}, base, { emDur:v.dur, emStart:v.start, emFirst:v.first, emPerDay:v.per, slots:defSlots, start:defSlots[0].start, end:defSlots[0].end });
           } else {
-            var slots = ucFormSlots();
-            if (!slots || !slots.length) return formError("Curso Técnico: confira os horários — informe a duração e o início, sem passar da meia-noite.");
+            var slots = type === "outros" ? ucOutrosSlots() : ucFormSlots();
+            if (!slots || !slots.length) return formError((type === "outros" ? "Outros cursos" : "Curso Técnico") + ": confira os horários — informe o início e o término de cada bloco, com o término depois do início e sem passar da meia-noite.");
+            slots = slots.slice().sort(function (a, b) { return toMin(a.start) - toMin(b.start); });
             for (var i = 0; i < slots.length; i++) for (var j = i + 1; j < slots.length; j++)
-              if (overlaps(slots[i].start, slots[i].end, slots[j].start, slots[j].end)) return formError("As aulas do mesmo dia se sobrepõem (" + slots[i].start + "–" + slots[i].end + " e " + slots[j].start + "–" + slots[j].end + "). Ajuste os horários.");
+              if (overlaps(slots[i].start, slots[i].end, slots[j].start, slots[j].end)) return formError("Os blocos do mesmo dia se sobrepõem (" + slots[i].start + "–" + slots[i].end + " e " + slots[j].start + "–" + slots[j].end + "). Ajuste os horários.");
             data=Object.assign({}, base, { slots: slots, start: slots[0].start, end: slots[0].end, emDur:null, emStart:null, emFirst:null, emPerDay:null });
           }
-          if (u) { Object.assign(u, data); if(type==="tecnico"){ delete u.emDur; delete u.emStart; delete u.emFirst; delete u.emPerDay; } toast("U.C. atualizada. As aulas já agendadas não mudam; a nova configuração vale para as próximas marcações."); }
-          else { data.id = uid(); state.ucs.push(data); toast(type==="em" ? "U.C. de Ensino Médio criada. Em Marcar dias, toque num dia para escolher os slots." : "U.C. criada. Agora marque os dias no calendário."); }
+          if (u) { Object.assign(u, data); if(type!=="em"){ delete u.emDur; delete u.emStart; delete u.emFirst; delete u.emPerDay; } toast("U.C. atualizada. As aulas já agendadas não mudam; a nova configuração vale para as próximas marcações."); }
+          else { data.id = uid(); state.ucs.push(data); toast(type==="em" ? "U.C. de Ensino Médio criada. Em Marcar dias, toque num dia para escolher os slots." : type==="outros" ? "U.C. de outros cursos criada. Agora marque os dias no calendário." : "U.C. criada. Agora marque os dias no calendário."); }
           saveState(); closeModal(); render();
         });
       }
