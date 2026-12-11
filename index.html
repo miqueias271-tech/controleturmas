@@ -1715,7 +1715,7 @@
         document.body.classList.add("auth-locked");
         gate.classList.add("open");
         var html = '<div class="auth-wrap"><div class="auth-brand"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAADxElEQVR4nO3csXEbVxRAUcqjGSdyGy5EzuSGXIIbcqhG3IYjZwrg0WgsggPgYt/uX50TMuATP+/+hRbEf/fh08cXeNRPe/8DWJuASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiIREAkAiIREImASAREIiCSDQP656/P231z7rLd78IORLJtQDahI9j0t7D5DqShfW29/m5hJO8HZlwugl9+/21gFl/N7P1zO5B72aSx1Z7Ygb6yFQ0YvlBHA7qwFZ2JF9EkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBESyw6cynuL7zwZt8WGPM03ZyJI70KufLHv6x83ONGU77z58+rjRt565WLeYe6Ypd417wJI7EMexUkA3XkPxUjvTlAHLBHTXUj687meaMmOZgDgmAZEIiERAJAIiWSagux6pPfz87UxTZiwT0MvNSxlX/ExTBqwUEAe02HthF9eerT134pmmvDEoWnIHenVxn77iZ5qynSV3IB5gB+KIBEQiIBIBkQiIREAkAiIREImASAREIiASAZEIiMTpHG/5+4+f//eVX//89+lTnM4xbeZEi+/rufbFwukcV617OsctlfStyOkcsFRAMyda3HiTivcyp3NMmznR4q4sHm7I6RzwHwGRCIhEQCQCIlkmoJkTLe56PPjws0Snc+xj5kSLG7OIT6KdzgEvL8u9F3Yxc6LFteeEz31D3ukcO5g50eLVUJ7+5xxO57hqoVX4EdiBOCIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIicTrHjzJlIxvuQNt9pHLmRIvTT3mKDf8e6GWnP6vrQ8805fZZj/EaiGSlgGZOtDjTlAHbBvTEn3/mRIszTXnid3jDSjsQB7R5QMffhM9t6/W3A5FMBGQT2svAyg/tQBqaN7Pmc7ew+PPMnGhxmiljV+xKr4FmTrQ405QBowG5kc2YXOdt3wu7Jl5YMydarDhl/hLd5xa2xeuhp+/2y03ZZYPfZwe6OP4NfiF7vTzYM6ALGUX7vrLcP6ALGT3gCP8pOUpA3xLTG44QzbeOGBALWelBIgckIBIBkQiIREAkAiIREImASAREIiASAZEIiERAJAIiERCJgEgERCIgEgGRCIhEQCQCIhEQiYBIBEQiIBIBkQiI5Asm1Urlq6mqvwAAAABJRU5ErkJggg==" alt="Ícone do Controle de Turmas e Professores">' +
-          "<h1>Controle de Turmas e Professores</h1><p>Turmas, professores, U.C.s, agenda e ciclo 21→20 em um só lugar.</p>" +
+          "<h1>Controle de Turmas e Professores</h1><p>Organize turmas, professores, horários e o fechamento do ciclo em um só lugar — do planejamento à sala de aula.</p>" +
           '<span class="domain">controleturmas.com.br</span></div><div class="auth-card">';
         if (mode === "recover") {
           html += "<h2 style='margin:0 0 4px;font-size:20px'>Recuperar a conta</h2><div style='color:var(--muted);font-size:13.5px;margin-bottom:14px'>Informe seu e-mail. Você vai receber um link para criar uma senha nova — ele vale por 1 hora.</div>" +
@@ -1747,6 +1747,7 @@
             '<div class="field"><label>E-mail</label><input id="auEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="voce@escola.edu.br"></div>' +
             pwInputHtml("auPass", "Senha" + (tab === "register" ? " (mínimo 6 caracteres)" : ""), tab === "register" ? "new-password" : "current-password") +
             (tab === "register" ? pwInputHtml("auPass2", "Confirmar senha", "new-password") : "") +
+            (tab === "register" ? '<div style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--ink-2);line-height:1.45"><input type="checkbox" id="auLgpd" style="margin-top:3px;flex:none"><span>Li e concordo com a <button type="button" class="auth-link" id="auPrivacy" style="display:inline;padding:0;font-size:13px">Política de Privacidade</button> e com o tratamento dos meus dados pessoais conforme a LGPD (Lei nº 13.709/2018).</span></div>' : "") +
             '<div class="form-error" id="authError"></div><div class="form-ok" id="authOk"></div>' +
             (tab === "register" && !authDB.settings.openRegistration ? '<div class="alert-item warn">' + icon("warn", 16) + "<span>Os cadastros estão fechados no momento pelo administrador. Fale com o administrador geral para liberar sua conta.</span></div>" : "") +
             (tab === "register" && authDB.settings.requireApproval ? '<div style="font-size:13px;color:var(--ink-2)">Novos cadastros passam por <b>aprovação do administrador</b> antes do primeiro acesso.</div>' : "") +
@@ -1754,9 +1755,10 @@
             (tab === "login" ? '<button class="auth-link" type="button" id="auForgot">Esqueci minha senha</button>' : "") +
             "</form>";
         }
-        html += '<div class="auth-note">Sua conta vale em <b>qualquer aparelho</b>: crie no computador e entre no celular com o mesmo e-mail e senha. Seus dados ficam salvos na nuvem, separados por conta, e só você enxerga os próprios dados. O administrador geral vê apenas nome, e-mail e situação das contas — nunca o conteúdo das turmas de cada pessoa.</div>' +
+        html += '<div class="auth-note">Crie sua conta e acesse de qualquer aparelho — computador ou celular — com o mesmo e-mail e senha. Seus dados ficam salvos na nuvem e só você tem acesso a eles.</div>' +
           '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="auInstall">' + icon("download", 16) + " Instalar aplicativo</button>" +
           '<span style="font-size:12.5px;color:var(--muted);align-self:center">No Android e no iPhone, instale pelo navegador e use em tela cheia, como um app.</span></div>' +
+          '<div style="margin-top:10px;text-align:center"><button class="auth-link" type="button" id="auPrivacyFoot">Política de Privacidade</button></div>' +
           "</div></div>";
         gate.innerHTML = html;
         wirePwEyes(gate);
@@ -1765,6 +1767,8 @@
         var tr = document.getElementById("auTabReg"); if (tr) tr.addEventListener("click", function () { renderAuthGate("register"); });
         var bk = document.getElementById("auBack"); if (bk) bk.addEventListener("click", function () { renderAuthGate("login"); });
         var fg = document.getElementById("auForgot"); if (fg) fg.addEventListener("click", function () { renderAuthGate("recover"); });
+        var pv = document.getElementById("auPrivacy"); if (pv) pv.addEventListener("click", function (ev) { ev.preventDefault(); showPrivacyPolicy(); });
+        var pvf = document.getElementById("auPrivacyFoot"); if (pvf) pvf.addEventListener("click", showPrivacyPolicy);
         var form = document.getElementById("authForm");
         if (form) form.addEventListener("submit", function (ev) {
           ev.preventDefault();
@@ -1773,6 +1777,18 @@
           if (mode === "register") authRegister(); else authLogin();
         });
         var em = document.getElementById("auEmail"); if (em && mode !== "login") em.focus();
+      }
+      function showPrivacyPolicy() {
+        openModal("<h2>Política de Privacidade</h2><div class='m-sub' style='line-height:1.6;text-align:left'>" +
+          "<p><b>Quem trata seus dados.</b> O Controle de Turmas e Professores é operado por Miquéias Gomes da Silva — contato: miqueias271@gmail.com.</p>" +
+          "<p><b>Quais dados coletamos.</b> Na criação da conta: nome, e-mail e senha (guardada somente como hash, nunca em texto). No uso do app: professores, turmas, unidades curriculares, aulas, planejamentos e eventos que você cadastra.</p>" +
+          "<p><b>Para que usamos.</b> Apenas para o funcionamento do aplicativo: identificar sua conta, salvar seus dados e mostrar suas informações de volta para você.</p>" +
+          "<p><b>Onde ficam.</b> Em servidores do Supabase, em São Paulo (Brasil), protegidos por login e por regras de acesso que isolam os dados de cada conta: só você enxerga os seus dados.</p>" +
+          "<p><b>Quem mais vê.</b> O administrador geral vê apenas nome, e-mail, situação da conta e último acesso — nunca o conteúdo das turmas, aulas ou eventos de cada pessoa.</p>" +
+          "<p><b>Seus direitos (LGPD — Lei nº 13.709/2018).</b> Você pode acessar, corrigir e exportar seus dados a qualquer momento (Conta e backup → Exportar backup, em JSON). Para excluir sua conta e seus dados, fale com o administrador geral ou pelo e-mail de contato. Contas bloqueadas são excluídas após 30 dias.</p>" +
+          "<p><b>Segurança.</b> Acesso por e-mail e senha, confirmação por e-mail, senhas com hash e conexão criptografada (HTTPS).</p>" +
+          "<p style='color:var(--muted);font-size:12.5px'>Última atualização: 10/12/2026.</p>" +
+          "</div><div class='foot'><button class='btn primary' data-close>Fechar</button></div>");
       }
       function authLogin() {
         if (!supa) { authError("Não foi possível conectar ao servidor (Supabase). Verifique sua internet e tente de novo."); return; }
@@ -1812,8 +1828,9 @@
         if (pass.length < 6) { authError("A senha precisa ter pelo menos 6 caracteres."); return; }
         if (pass !== pass2) { authError("A confirmação não bate com a senha."); return; }
         if (!authDB.settings.openRegistration) { authError("Os cadastros estão fechados pelo administrador no momento."); return; }
+        var lgpd = document.getElementById("auLgpd"); if (!lgpd || !lgpd.checked) { authError("Para criar a conta, marque que leu e concorda com a Política de Privacidade."); return; }
         var btn = document.querySelector("#authForm button[type=submit]"); if (btn) btn.disabled = true;
-        supa.auth.signUp({ email: email, password: pass, options: { data: { name: name }, emailRedirectTo: window.location.origin + window.location.pathname } }).then(function (r) {
+        supa.auth.signUp({ email: email, password: pass, options: { data: { name: name, lgpd_consent_at: new Date().toISOString() }, emailRedirectTo: window.location.origin + window.location.pathname } }).then(function (r) {
           if (btn) btn.disabled = false;
           if (r.error) {
             var msg = r.error.message || "";
