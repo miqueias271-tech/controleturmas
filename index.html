@@ -1215,8 +1215,9 @@
       .undo-toast { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 12px 10px 16px; border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 90; max-width: min(94vw, 560px); display: none; gap: 12px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
       .undo-toast.show { display: flex; transform: translateX(-50%) translateY(0); }
       .undo-toast button { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 800; min-height: 38px; white-space: nowrap; }
-      .backup-banner { display: flex; gap: 12px; align-items: flex-start; background: var(--amber-soft); border: 1px solid var(--amber); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
-      .backup-banner .grow { flex: 1; min-width: 0; }
+      .backup-banner { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; background: var(--amber-soft); border: 1px solid var(--amber); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px; }
+      .backup-banner .grow { flex: 1 1 220px; min-width: 0; }
+      .backup-banner .banner-actions { display: flex; gap: 6px; flex-wrap: wrap; }
       .rec-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: grid; gap: 9px; }
       .rec-box .rec-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
       .rec-box .field { flex: 1; min-width: 130px; }
@@ -1230,6 +1231,8 @@
         .undo-toast { bottom: 92px; width: calc(100vw - 24px); justify-content: space-between; }
         .mobile-nav { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); }
         .mobile-nav button { font-size: 10.5px; min-height: 52px; gap: 4px; }
+        .backup-banner .banner-actions { flex: 1 1 100%; }
+        .backup-banner .banner-actions .btn { flex: 1 1 auto; }
       }
       @media print {
         body { background: #fff !important; }
@@ -2797,11 +2800,11 @@
         var confAll = computeConflicts();
         var confTotalN = confAll.pairs.length + confAll.overflows.length;
         if (confTotalN) {
-          html += '<div class="backup-banner" style="background:var(--red-soft)">' + icon("warn", 20) + '<div class="grow"><b>Central de Conflitos: ' + confTotalN + (confTotalN === 1 ? " problema" : " problemas") + ' em todas as datas</b><div style="font-size:13.5px;color:var(--ink-2);margin-top:2px">' + confAll.pairs.length + (confAll.pairs.length === 1 ? " sobreposição" : " sobreposições") + " de horário com mesmo professor, turma ou sala · " + confAll.overflows.length + (confAll.overflows.length === 1 ? " estouro" : " estouros") + ' do limite de 10h/dia. Manhã, tarde e noite no mesmo dia, sem sobreposição, não contam como conflito.</div></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="dashGoConflicts" style="background:var(--red);border-color:var(--red)">Abrir a Central de Conflitos</button></span></div>';
+          html += '<div class="backup-banner" style="background:var(--red-soft)">' + icon("warn", 20) + '<div class="grow"><b>Central de Conflitos: ' + confTotalN + (confTotalN === 1 ? " problema" : " problemas") + ' em todas as datas</b><div style="font-size:13.5px;color:var(--ink-2);margin-top:2px">' + confAll.pairs.length + (confAll.pairs.length === 1 ? " sobreposição" : " sobreposições") + " de horário com mesmo professor, turma ou sala · " + confAll.overflows.length + (confAll.overflows.length === 1 ? " estouro" : " estouros") + ' do limite de 10h/dia. Manhã, tarde e noite no mesmo dia, sem sobreposição, não contam como conflito.</div></div><span class="banner-actions"><button class="btn small primary" id="dashGoConflicts" style="background:var(--red);border-color:var(--red)">Abrir a Central de Conflitos</button></span></div>';
         }
         var bkRem = backupReminderInfo();
         if (bkRem) {
-          html += '<div class="backup-banner">' + icon("shield", 20) + '<div class="grow"><b>Proteja seus dados — faça backup</b><div style="font-size:13.5px;color:var(--ink-2);margin-top:2px">' + esc(bkRem.text) + ' O app já guarda uma cópia automática neste aparelho a cada alteração, e seus dados também ficam salvos na nuvem.</div></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small primary" id="dashBkNow">Fazer backup agora</button><button class="btn small" id="dashBkLater">Lembrar em 7 dias</button></span></div>';
+          html += '<div class="backup-banner">' + icon("shield", 20) + '<div class="grow"><b>Proteja seus dados — faça backup</b><div style="font-size:13.5px;color:var(--ink-2);margin-top:2px">' + esc(bkRem.text) + ' O app já guarda uma cópia automática neste aparelho a cada alteração, e seus dados também ficam salvos na nuvem.</div></div><span class="banner-actions"><button class="btn small primary" id="dashBkNow">Fazer backup agora</button><button class="btn small" id="dashBkLater">Lembrar em 7 dias</button></span></div>';
         }
         html += '<div class="toolbar"><div class="month-nav">' +
           '<button class="icon-btn" id="dashPrev" title="Mês anterior">' + icon("chevL", 17) + "</button>" +
