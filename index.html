@@ -1287,7 +1287,7 @@
       var state = loadState();
       /* ================= Configurações (aparência) ================= */
       var CONFIG_KEY = "ctpi-config-v1";
-      var DEFAULT_CONFIG = { theme: "system", style: "padrao", mode: "system", accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30" };
+      var DEFAULT_CONFIG = { theme: "system", style: "padrao", mode: "system", accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "480" };
       /* Catálogo de estilos visuais — o mesmo da versão do app, mesmos nomes e ordem */
       var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue"];
       var MODE_KEYS = ["system", "light", "dark"];
@@ -1532,6 +1532,55 @@
           return null;
         }).catch(function () { return null; });
       }
+      /* ---------- Desconexão automática por inatividade ----------
+         Por privacidade e segurança, a sessão não fica aberta para sempre:
+         depois do tempo sem uso escolhido em Configurações (padrão 8 horas),
+         a conta é desconectada neste aparelho e é preciso entrar de novo.
+         O tempo vale por aparelho, então num computador compartilhado dá
+         para escolher um prazo menor que no celular pessoal. */
+      var LAST_ACTIVITY_KEY = "ctpi-last-activity";
+      var sessionGuardTimer = null;
+      var lastTouchAt = 0;
+      function sessionTimeoutMs() {
+        var v = parseInt((typeof appConfig !== "undefined" && appConfig) ? appConfig.sessionTimeout : "480", 10);
+        if (isNaN(v)) v = 480;
+        return v > 0 ? v * 60000 : 0; /* 0 = nunca desconectar */
+      }
+      function touchActivity() {
+        lastTouchAt = Date.now();
+        try { localStorage.setItem(LAST_ACTIVITY_KEY, String(lastTouchAt)); } catch (e) {}
+      }
+      function sessionExpired() {
+        var limit = sessionTimeoutMs();
+        if (!limit) return false;
+        var last = 0;
+        try { last = parseInt(localStorage.getItem(LAST_ACTIVITY_KEY) || "0", 10) || 0; } catch (e) {}
+        if (!last) return false; /* primeira vez: o relógio começa no login */
+        return (Date.now() - last) > limit;
+      }
+      function expireSession() {
+        authLogout();
+        authError("Sua sessão foi encerrada por inatividade, para proteger sua conta. Entre novamente para continuar.");
+      }
+      function startSessionGuard() {
+        touchActivity();
+        if (sessionGuardTimer) clearInterval(sessionGuardTimer);
+        sessionGuardTimer = setInterval(function () {
+          if (cloudProfile && sessionExpired()) expireSession();
+        }, 60000);
+      }
+      function noteActivity() {
+        if (!cloudProfile) return;
+        if (Date.now() - lastTouchAt < 30000) return; /* grava no máximo a cada 30s */
+        touchActivity();
+      }
+      document.addEventListener("pointerdown", noteActivity, true);
+      document.addEventListener("keydown", noteActivity, true);
+      document.addEventListener("touchstart", noteActivity, true);
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState !== "visible" || !cloudProfile) return;
+        if (sessionExpired()) expireSession(); else touchActivity();
+      });
       /* Checagem pós-cadastro: cadastros fechados ou exigência de aprovação
          valem para contas recém-criadas (ainda sem nenhum acesso registrado). */
       function cloudApprovalCheck(user, prof) {
@@ -1553,6 +1602,7 @@
         cloudSessionEmail = normEmail(cloudProfile.email);
         profile = { name: cloudProfile.name, email: cloudProfile.email, provider: "supabase", connectedAt: cloudProfile.createdAt }; saveProfile();
         document.body.classList.remove("auth-locked");
+        startSessionGuard();
         var gate = document.getElementById("authGate"); if (gate) gate.classList.remove("open");
         /* registra o acesso e, se for a conta do projeto, garante o papel de admin */
         var afterLogin = supa.from("profiles").update({ last_login_at: new Date().toISOString() }).eq("id", cloudProfile.id).then(function () {
@@ -1680,6 +1730,8 @@
       }
       function authLogout() {
         if (profile && profile.email) storeSnapshot(profile.email, state);
+        if (sessionGuardTimer) { clearInterval(sessionGuardTimer); sessionGuardTimer = null; }
+        try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (e) {}
         cloudProfile = null; cloudSessionEmail = null;
         if (supa) { supa.auth.signOut().then(function () {}).catch(function () {}); }
         setSession(null);
@@ -4641,6 +4693,8 @@
           '<div class="cfg-label">Densidade</div>' + cfgSegHTML("density", [["confortavel", "Confortável"], ["compacta", "Compacta (mais conteúdo por tela)"]]) +
           '<div class="cfg-label" style="margin-top:16px">Movimento</div><div class="cfg-desc">Reduzir animações deixa as transições instantâneas.</div>' +
           '<div class="cfg-seg"><button data-cfg="reduceMotion" data-val="false"' + (!appConfig.reduceMotion ? ' class="active"' : "") + '>Animações normais</button><button data-cfg="reduceMotion" data-val="true"' + (appConfig.reduceMotion ? ' class="active"' : "") + ">Reduzir animações</button></div></div>" +
+          '<div class="card card-pad"><h3>' + icon("shield", 17) + ' Privacidade e sessão</h3><div class="card-sub">Por segurança, a sua conta é <b>desconectada automaticamente</b> depois desse tempo sem uso neste aparelho — assim, se você esquecer o app aberto num computador compartilhado, ninguém entra na sua conta. O ajuste vale para este aparelho: num computador da escola, escolha um tempo menor; no seu celular, um tempo maior.</div>' +
+          '<div class="cfg-label">Desconectar após inatividade de</div>' + cfgSegHTML("sessionTimeout", [["30", "30 minutos"], ["60", "1 hora"], ["240", "4 horas"], ["480", "8 horas"], ["1440", "24 horas"], ["0", "Nunca"]]) + "</div>" +
           '<div class="card card-pad"><h3>Restaurar</h3><div class="card-sub">Volta a aparência ao padrão original. Seus dados (professores, turmas, U.C.s e aulas) não são afetados.</div>' +
           '<button class="btn" id="cfgReset">Restaurar aparência padrão</button>' +
           '<div style="margin-top:14px;font-size:13.5px;color:var(--ink-2)">Estilo visual: <b>' + themeLabel() + '</b> · Cor: <b>' + esc(appConfig.accent) + '</b> · Texto: <b>' + esc(appConfig.fontSize) + '</b></div></div>' +
@@ -4810,7 +4864,10 @@
         supa.auth.getSession().then(function (r) {
           var user = r.data && r.data.session && r.data.session.user;
           if (recoveryMode && user) { renderAuthGate("reset", { email: user.email || "" }); return; }
-          if (user) { bootWithSession(user); return; }
+          if (user) {
+            if (sessionExpired()) { supa.auth.signOut(); try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (e) {} render(); renderAuthGate("login"); authError("Sua sessão foi encerrada por inatividade, para proteger sua conta. Entre novamente para continuar."); return; }
+            bootWithSession(user); return;
+          }
           render();
           renderAuthGate("login");
         }).catch(function () { render(); renderAuthGate("login"); });
