@@ -1190,8 +1190,9 @@
         .mobile-nav .badge { position: absolute; top: 2px; right: calc(50% - 20px); background: var(--red); color: #fff; font-size: 10px; font-weight: 800; border-radius: 999px; padding: 0 5px; }
         .toast { bottom: 92px; }
         .lesson { flex-wrap: wrap; }
-        .lesson .time { width: 70px; }
-        .lesson .body { flex: 1 1 200px; }
+        .lesson .time { width: auto; flex: 1 1 100%; text-align: left; display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+        .lesson .time b { display: inline; }
+        .lesson .body { flex: 1 1 100%; }
         .lesson .acts { margin-left: auto; }
         .row-item { flex-wrap: wrap; }
         .bar-row { grid-template-columns: 74px 1fr 56px; }
