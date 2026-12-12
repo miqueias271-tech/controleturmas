@@ -1843,7 +1843,7 @@
             "</form>";
         }
         html += '<div class="auth-note">Crie sua conta e acesse de qualquer aparelho — computador ou celular — com o mesmo e-mail e senha. Seus dados ficam salvos na nuvem e só você tem acesso a eles.</div>' +
-          '<div style="margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><button class="btn" type="button" id="auInstall">' + icon("download", 16) + " Instalar aplicativo</button>" +
+          '<div style="margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center"><button class="btn" type="button" id="auInstall">' + icon("download", 16) + " " + installLabel() + "</button>" +
           '<span style="font-size:12.5px;color:var(--muted)">No Android e no iPhone, instale pelo navegador e use em tela cheia, como um app.</span></div>' +
           '<div style="margin-top:10px;text-align:center"><button class="auth-link" type="button" id="auPrivacyFoot">Política de Privacidade</button></div>' +
           "</div></div>";
@@ -2054,6 +2054,12 @@
       window.addEventListener("appinstalled", function () { deferredInstallPrompt = null; toast("Aplicativo instalado! Ele está na sua tela inicial."); if (ui.view === "dados") render(); });
       function pwaInstalled() { try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch (e) { return false; } }
       function pwaIsIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent || ""); }
+      function pwaIsDesktop() {
+        var ua = navigator.userAgent || "";
+        if (/android|iphone|ipad|ipod|mobile/i.test(ua)) return false;
+        try { return window.matchMedia("(pointer:fine)").matches || window.innerWidth > 860; } catch (e) { return true; }
+      }
+      function installLabel() { return pwaInstalled() ? "App instalado ✓" : (pwaIsDesktop() ? "Instalar no PC" : "Instalar aplicativo"); }
       function installApp() {
         if (pwaInstalled()) { toast("O aplicativo já está instalado neste aparelho."); return; }
         if (deferredInstallPrompt) {
@@ -2061,10 +2067,17 @@
           deferredInstallPrompt.userChoice.then(function () { deferredInstallPrompt = null; });
           return;
         }
-        var steps = pwaIsIOS()
+        var ua = navigator.userAgent || "";
+        var steps = pwaIsDesktop()
+          ? (/edg\//i.test(ua)
+            ? "<p><b>No Edge:</b></p><div class='step-list'><div><span class='sn'>1</span><span>Clique nos <b>três pontinhos ⋯</b>, no canto superior direito do Edge.</span></div><div><span class='sn'>2</span><span>Vá em <b>Aplicativos → Instalar este site como aplicativo</b>.</span></div><div><span class='sn'>3</span><span>Confirme em <b>Instalar</b>. Ele abre em janela própria, com ícone no menu Iniciar e na barra de tarefas.</span></div></div>"
+            : /chrome|chromium/i.test(ua) && !/opr\/|opera/i.test(ua)
+            ? "<p><b>No Chrome:</b></p><div class='step-list'><div><span class='sn'>1</span><span>Clique nos <b>três pontinhos ⋮</b>, no canto superior direito do Chrome.</span></div><div><span class='sn'>2</span><span>Vá em <b>Salvar e compartilhar → Instalar página como aplicativo</b>.</span></div><div><span class='sn'>3</span><span>Confirme em <b>Instalar</b>. Ele abre em janela própria, com ícone na área de trabalho e no menu Iniciar.</span></div></div>"
+            : "<p>Este navegador não instala aplicativos. Sem problema: abra <b>controleturmas.pages.dev</b> no <b>Edge</b> ou no <b>Chrome</b> (o Edge já vem no Windows) e instale por lá:</p><div class='step-list'><div><span class='sn'>1</span><span>No Edge, clique nos <b>três pontinhos ⋯</b>, no canto superior direito.</span></div><div><span class='sn'>2</span><span>Vá em <b>Aplicativos → Instalar este site como aplicativo</b> e confirme.</span></div><div><span class='sn'>3</span><span>Ele abre em janela própria, com ícone no menu Iniciar e na barra de tarefas.</span></div></div>")
+          : pwaIsIOS()
           ? "<p><b>No iPhone (Safari):</b></p><div class='step-list'><div><span class='sn'>1</span><span>Toque no botão <b>Compartilhar</b> (quadrado com seta para cima), na barra do Safari.</span></div><div><span class='sn'>2</span><span>Toque em <b>“Adicionar à Tela de Início”</b>.</span></div><div><span class='sn'>3</span><span>Confirme em <b>Adicionar</b>. O ícone do Controle Turmas aparece na tela inicial e abre em tela cheia, como um app.</span></div></div>"
           : "<p><b>No Android (Chrome):</b></p><div class='step-list'><div><span class='sn'>1</span><span>Toque no menu <b>⋮</b> do Chrome, no canto superior.</span></div><div><span class='sn'>2</span><span>Toque em <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.</span></div><div><span class='sn'>3</span><span>Confirme em <b>Instalar</b>. O ícone aparece na tela inicial e abre em tela cheia, como um app.</span></div></div><p style='margin-top:10px'><b>No computador (Chrome/Edge):</b> use o ícone de instalação na barra de endereços ou o menu ⋮ → “Instalar Controle de Turmas…”.</p>";
-        openModal("<h2>Instalar o aplicativo</h2><div class='m-sub'>O Controle de Turmas é um PWA: um site que se instala como aplicativo, sem loja, em <b>controleturmas.com.br</b>. Depois de instalado, abre em tela cheia pelo ícone na tela inicial e atualiza sozinho quando sai versão nova.</div>" + steps + "<div class='foot'><button class='btn primary' data-close>Entendi</button></div>");
+        openModal("<h2>" + (pwaIsDesktop() ? "Instalar no PC" : "Instalar o aplicativo") + "</h2><div class='m-sub'>O Controle de Turmas é um PWA: um site que se instala como aplicativo, sem loja, em <b>controleturmas.com.br</b>. Depois de instalado, abre em tela cheia pelo ícone na tela inicial e atualiza sozinho quando sai versão nova.</div>" + steps + "<div class='foot'><button class='btn primary' data-close>Entendi</button></div>");
       }
       if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {} }
       /* Pede armazenamento persistente: sem ele, o navegador do celular pode
@@ -2544,7 +2557,7 @@
             '<span style="min-width:0"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(who.name || "Minha conta") + '</b><span style="display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(who.email || "") + "</span></span></button>" : "") +
           '<div class="side-foot-row">' +
           '<button id="btnTheme" title="Estilo visual: ' + esc(themeLabel()) + '">' + icon((appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "moon" : "sun", 16) + " Tema</button>" +
-          '<button id="btnInstall">' + icon("download", 16) + (pwaInstalled() ? " App instalado ✓" : " Instalar app") + "</button>" +
+          '<button id="btnInstall">' + icon("download", 16) + (" " + installLabel()) + "</button>" +
           "</div>" +
           (au ? '<button id="btnLogout" style="justify-content:center">' + icon("x", 16) + " Sair</button>" : "") +
           "</div>";
@@ -4794,7 +4807,7 @@
             '<div class="profile-hero"><span class="profile-photo">' + esc(initials(au3.name || au3.email)) + '</span><div class="grow"><div class="pname">' + esc(au3.name) + '</div><div class="pmeta">' + esc(au3.email) + (au3.role === "admin" ? " · Administrador geral" : " · Usuário") + '</div><div class="pmeta">Conta criada em ' + new Date(au3.createdAt).toLocaleDateString("pt-BR") + " · Acessos: " + (au3.loginCount || 0) + '</div></div>' +
             '<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="accPass">Alterar senha</button>' + (au3.role === "admin" ? '<button class="btn small" id="accAdmin">Administração geral</button>' : "") + '<button class="btn small danger-ghost" id="accOut">Sair</button></span></div></div>';
         }
-        html += '<div class="install-banner"><div class="grow"><b>Instalar o aplicativo (PWA)</b><div style="font-size:13.5px;opacity:.92">' + (pwaInstalled() ? "O aplicativo já está instalado neste aparelho — abre em tela cheia pelo ícone na tela inicial." : "Instale o Controle Turmas na tela inicial do Android ou do iPhone: abre em tela cheia, como um app, sem passar por loja.") + '</div></div><button class="btn" id="pwaInstallBtn">' + icon("download", 16) + (pwaInstalled() ? " Instalado ✓" : " Instalar aplicativo") + '</button></div>';
+        html += '<div class="install-banner"><div class="grow"><b>Instalar o aplicativo (PWA)</b><div style="font-size:13.5px;opacity:.92">' + (pwaInstalled() ? "O aplicativo já está instalado neste aparelho — abre em tela cheia pelo ícone na tela inicial." : "Instale o Controle Turmas na tela inicial do Android ou do iPhone: abre em tela cheia, como um app, sem passar por loja.") + '</div></div><button class="btn" id="pwaInstallBtn">' + icon("download", 16) + (" " + installLabel()) + '</button></div>';
 
         /* Perfil local (mesma conta do login) */
         if (profile) {
@@ -4933,7 +4946,7 @@
         if (au2 && au2.role === "admin") items.push({ id: "admin", label: "Administração geral", icon: "shield" });
         openModal("<h2>Mais opções</h2><div class='m-sub'>Turmas, professores, ciclo, backup, configurações e a busca global.</div><div class='more-grid'>" +
           items.map(function (n) { return '<button data-more="' + n.id + '">' + icon(n.icon, 20) + "<span>" + n.label + "</span></button>"; }).join("") +
-          '<button data-more-install>' + icon("download", 20) + "<span>Instalar aplicativo</span></button>" +
+          '<button data-more-install>' + icon("download", 20) + "<span>" + installLabel() + "</span></button>" +
           '<button data-more-logout>' + icon("x", 20) + "<span>Sair da conta</span></button>" + "</div><div class='foot'><button class='btn' data-close>Fechar</button></div>");
         var mi = document.querySelector("[data-more-install]"); if (mi) mi.addEventListener("click", function () { closeModal(); installApp(); });
         var ml = document.querySelector("[data-more-logout]"); if (ml) ml.addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo!"); });
