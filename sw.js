@@ -2,7 +2,7 @@
    Estratégia: a página (navegação) é sempre buscada na rede primeiro, para o
    celular nunca ficar preso numa versão antiga guardada no cache; os arquivos
    estáticos (ícones, manifesto) usam o cache, com atualização em segundo plano. */
-var CACHE = "controleturmas-v3";
+var CACHE = "controleturmas-v4";
 var CORE = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE).catch(function () {}); }).then(function () { return self.skipWaiting(); }));
