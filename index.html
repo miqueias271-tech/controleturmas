@@ -1291,7 +1291,7 @@
       var state = loadState();
       /* ================= Configurações (aparência) ================= */
       var CONFIG_KEY = "ctpi-config-v1";
-      var DEFAULT_CONFIG = { theme: "system", style: "padrao", mode: "system", accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "480" };
+      var DEFAULT_CONFIG = { theme: "system", style: "padrao", mode: "system", accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "30" };
       /* Catálogo de estilos visuais — o mesmo da versão do app, mesmos nomes e ordem */
       var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue"];
       var MODE_KEYS = ["system", "light", "dark"];
@@ -1311,6 +1311,10 @@
           else { cfg.style = "padrao"; cfg.mode = "system"; }
         }
         if (STYLE_KEYS.indexOf(cfg.style) < 0) cfg.style = "padrao";
+        /* Padrão de inatividade encurtado para 30 min: quem estava no padrão
+           antigo (8h) sem ter escolhido passa para 30 min; quem escolher um
+           tempo em Configurações fica com a própria escolha (sessionTimeoutChosen). */
+        if (c.sessionTimeout === "480" && !c.sessionTimeoutChosen) cfg.sessionTimeout = "30";
         if (MODE_KEYS.indexOf(cfg.mode) < 0) cfg.mode = "system";
         cfg.theme = cfg.style === "padrao" ? cfg.mode : cfg.style;
         return cfg;
@@ -1331,7 +1335,7 @@
         if (meta) meta.setAttribute("content", (appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "dark" : (appConfig.theme === "light" || appConfig.theme === "foundra-light" || appConfig.theme === "skeuo") ? "light" : "light dark");
         saveConfig();
       }
-      function setConfig(key, value) { appConfig[key] = value; applyConfig(); }
+      function setConfig(key, value) { appConfig[key] = value; if (key === "sessionTimeout") appConfig.sessionTimeoutChosen = true; applyConfig(); }
       function themeLabel() {
         var s = appConfig.style;
         if (s === "padrao") return "Padrão (" + (appConfig.mode === "dark" ? "Escuro" : appConfig.mode === "light" ? "Claro" : "Automático") + ")";
@@ -1546,7 +1550,7 @@
       var sessionGuardTimer = null;
       var lastTouchAt = 0;
       function sessionTimeoutMs() {
-        var v = parseInt((typeof appConfig !== "undefined" && appConfig) ? appConfig.sessionTimeout : "480", 10);
+        var v = parseInt((typeof appConfig !== "undefined" && appConfig) ? appConfig.sessionTimeout : "30", 10);
         if (isNaN(v)) v = 480;
         return v > 0 ? v * 60000 : 0; /* 0 = nunca desconectar */
       }
