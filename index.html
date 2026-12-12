@@ -741,17 +741,24 @@
 
       /* ---------- Layout ---------- */
       .app { display: grid; grid-template-columns: 240px minmax(0,1fr); min-height: 100vh; }
+      /* Sidebar: busca fixa no topo, só a lista do menu rola no meio e o
+         rodapé (usuário, tema, instalar, Sair) fica fixo e sempre visível,
+         em qualquer altura de monitor — sem precisar rolar para sair. */
       .sidebar {
         position: sticky; top: 0; height: 100vh; max-height: 100vh; max-height: 100dvh;
-        overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+        overflow: hidden;
         background: var(--surface); border-right: 1px solid var(--line);
         padding: 12px; display: flex; flex-direction: column; gap: 6px;
       }
-      .sidebar::-webkit-scrollbar { width: 8px; }
-      .sidebar::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
-      .sidebar::-webkit-scrollbar-track { background: transparent; }
+      .side-nav {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+        overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+        display: grid; gap: 4px; align-content: start; padding-right: 2px;
+      }
+      .side-nav::-webkit-scrollbar { width: 8px; }
+      .side-nav::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
+      .side-nav::-webkit-scrollbar-track { background: transparent; }
       .side-label { font-family: "Archivo", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 8px 12px 6px; }
       .nav-btn {
         display: flex; align-items: center; gap: 10px; width: 100%;
@@ -764,8 +771,19 @@
       .nav-btn.active { background: var(--accent); color: var(--accent-text); }
       .nav-btn.active:hover { background: var(--accent); }
       .nav-btn .badge { margin-left: auto; background: var(--red); color: #fff; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 1px 7px; }
-      .side-foot { margin-top: auto; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; flex: none; }
+      .side-foot { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; flex: none; }
       .sidebar > * { flex: none; }
+      .sidebar > .side-nav { flex: 1 1 auto; }
+      .side-foot-row { display: flex; gap: 6px; }
+      .side-foot-row button { flex: 1; justify-content: center; }
+      .side-user {
+        display: flex; gap: 9px; align-items: center; width: 100%; text-align: left;
+        padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px;
+        background: var(--surface); color: var(--ink);
+      }
+      .side-user:hover { border-color: var(--line-strong); background: var(--surface-2); }
+      .side-user .avatar { width: 34px; height: 34px; border-radius: 999px; font-size: 12.5px; flex: none; }
+      .side-user img { width: 34px; height: 34px; border-radius: 999px; object-fit: cover; flex: none; }
       .side-foot button {
         display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px;
         border: 1px solid var(--line); border-radius: 12px; background: var(--surface);
@@ -2501,30 +2519,31 @@
         var alerts = alertCount();
         var confN = conflictTotal();
         var html = '<div class="side-label">Central de controle</div>' +
-          '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>';
+          '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' +
+          '<div class="side-nav">';
         NAV.forEach(function (n) {
           html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") +
             (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") + "</button>";
         });
-        if (profile) {
-          html += '<div style="display:flex;gap:9px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:11px;margin-top:4px">' +
-            (profile.picture ? '<img src="' + esc(profile.picture) + '" alt="" style="width:34px;height:34px;border-radius:999px;object-fit:cover">' : '<span class="avatar" style="width:34px;height:34px;border-radius:999px;font-size:12.5px">' + esc(initials(profile.name || profile.email)) + "</span>") +
-            '<span style="min-width:0"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(profile.name || "Minha conta") + '</b><span style="display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(profile.email) + "</span></span></div>";
-        }
         var au = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
         if (au && au.role === "admin") {
           html += '<button class="nav-btn' + (ui.view === "admin" ? " active" : "") + '" data-nav="admin">' + icon("shield") + "<span>Administração geral</span>" + (authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
         }
+        html += "</div>";
+        /* Rodapé fixo e enxuto: usuário (leva a Conta e backup), tema,
+           instalar e Sair — sempre visível. Backup/importar/apagar moram
+           na página Conta e backup; Configurações já está no menu. */
+        var who = au || profile;
         html += '<div class="side-foot">' +
-          '<button id="btnInstall">' + icon("download", 16) + (pwaInstalled() ? " App instalado ✓" : " Instalar aplicativo") + "</button>" +
-          '<button id="btnTheme">' + icon((appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "moon" : "sun", 16) + " Tema: " + themeLabel() + "</button>" +
-          '<button id="btnConfig">' + icon("gear", 16) + " Configurações</button>" +
-          '<button id="btnDados">' + icon("cloud", 16) + " Conta e backup</button>" +
-          '<button id="btnExport">' + icon("download", 16) + " Fazer backup agora</button>" +
-          '<button id="btnImport">' + icon("upload", 16) + " Importar / restaurar</button>" +
-          '<button id="btnWipe" class="danger">' + icon("trash", 16) + " Apagar todos os dados</button>" +
-          (au ? '<button id="btnLogout">' + icon("x", 16) + " Sair (" + esc(au.name.split(" ")[0] || au.email) + ")</button>" : "") +
+          (who ? '<button class="side-user" id="btnUserCard" title="Conta e backup">' +
+            (who.picture ? '<img src="' + esc(who.picture) + '" alt="">' : '<span class="avatar">' + esc(initials(who.name || who.email)) + "</span>") +
+            '<span style="min-width:0"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(who.name || "Minha conta") + '</b><span style="display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(who.email || "") + "</span></span></button>" : "") +
+          '<div class="side-foot-row">' +
+          '<button id="btnTheme" title="Estilo visual: ' + esc(themeLabel()) + '">' + icon((appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "moon" : "sun", 16) + " Tema</button>" +
+          '<button id="btnInstall">' + icon("download", 16) + (pwaInstalled() ? " App instalado ✓" : " Instalar app") + "</button>" +
+          "</div>" +
+          (au ? '<button id="btnLogout" style="justify-content:center">' + icon("x", 16) + " Sair</button>" : "") +
           "</div>";
         document.getElementById("sidebar").innerHTML = html;
         /* Menu inferior fixo no celular: 4 atalhos principais + busca + “Mais” — sem rolagem lateral */
@@ -2555,11 +2574,8 @@
           var next = STYLE_KEYS[(STYLE_KEYS.indexOf(appConfig.style) + 1) % STYLE_KEYS.length];
           setConfig("style", next); render(); toast("Estilo visual: " + themeLabel());
         });
-        document.getElementById("btnConfig").addEventListener("click", function () { ui.view = "config"; render(); window.scrollTo(0, 0); });
-        document.getElementById("btnDados").addEventListener("click", function () { ui.view = "dados"; render(); window.scrollTo(0, 0); });
-        document.getElementById("btnExport").addEventListener("click", exportData);
-        document.getElementById("btnImport").addEventListener("click", function () { document.getElementById("importFile").click(); });
-        document.getElementById("btnWipe").addEventListener("click", confirmWipe);
+        var buc = document.getElementById("btnUserCard");
+        if (buc) buc.addEventListener("click", function () { ui.view = "dados"; render(); window.scrollTo(0, 0); });
         document.getElementById("btnInstall").addEventListener("click", installApp);
         var lo = document.getElementById("btnLogout"); if (lo) lo.addEventListener("click", function () {
           openModal("<h2>Sair da conta?</h2><div class='m-sub'>Seus dados ficam salvos na nuvem, na sua conta. Na próxima vez, entre com seu e-mail e senha para continuar de onde parou.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='outYes2'>Sair</button></div>");
