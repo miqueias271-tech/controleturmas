@@ -1784,17 +1784,13 @@
       });
       /* Checagem pós-cadastro: cadastros fechados ou exigência de aprovação
          valem para contas recém-criadas (ainda sem nenhum acesso registrado). */
+      /* Aprovação/fechamento são impostos pelo servidor (trigger handle_new_user
+         + políticas RLS): conta nova nasce 'pending' quando a aprovação está
+         exigida e cadastro fechado é recusado no banco. A tela só reflete. */
       function cloudApprovalCheck(user, prof) {
+        if (prof && prof.status === "pending") return Promise.resolve("pending");
         return cloudFetchSettings().then(function (st) {
-          if (!st) return true;
-          if (!st.openRegistration && !prof.last_login_at) {
-            supa.from("profiles").update({ status: "blocked", blocked_at: new Date().toISOString() }).eq("id", user.id).then(function () {});
-            return false;
-          }
-          if (st.requireApproval && !prof.last_login_at && prof.status === "active") {
-            supa.from("profiles").update({ status: "pending" }).eq("id", user.id).then(function () {});
-            return "pending";
-          }
+          if (st && st.requireApproval && !prof.last_login_at) return "pending";
           return true;
         });
       }
