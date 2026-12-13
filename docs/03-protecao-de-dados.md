@@ -1,0 +1,35 @@
+# 03 — Proteção de dados · Controle de Turmas e Professores
+
+_Documento vivo — escrito a partir do código real em 13/12/2026 (guia "Os 5 documentos
+antes do código"). Reler e conferir a cada recurso novo, antes de lançar.
+Nenhum segredo real consta aqui: o repositório é público._
+
+Base legal: LGPD (Lei nº 13.709/2018). Sem clientes fora do Brasil
+(GDPR/CCPA não se aplicam hoje). Hospedagem: Supabase, São Paulo (sa-east-1).
+
+## Mapa dos dados, tabela por tabela
+
+| Tabela | O que coleta | Para que serve | Quem acessa | Retenção / exclusão |
+|---|---|---|---|---|
+| `auth.users` (Supabase) | E-mail, senha (hash) | Login | O próprio; admin do projeto no painel | Até excluir a conta |
+| `profiles` | Nome, e-mail, papel, status, consentimento, último acesso | Conta e administração | O próprio; admin vê metadados | Bloqueada excluída após 30 dias |
+| `app_data` | JSON da conta: professores, turmas, U.C.s, aulas, ciclo, planejamento/eventos | O controle em si | **Só o dono ativo**; admin não lê | Enquanto a conta existir; **[!]** exclusão pelo admin deixa linha órfã (expurgo via painel) |
+| `app_settings` | Cadastro aberto? Aprovação? | Configuração geral | Logados leem; admin altera | Permanente |
+
+No aparelho: cache dos dados, snapshot por e-mail, auto-backup e
+preferências em `localStorage`. **[!] Permanecem após sair** — em PC
+compartilhado, considerar limpar no logout.
+
+## Direitos do usuário
+
+- **Exportar**: backup JSON completo em Conta e backup (portabilidade).
+- **Corrigir**: direto no app (são os dados dele).
+- **Excluir**: pedir pelo contato da Política de Privacidade; admin exclui
+  a conta e confirma o expurgo do `app_data` no painel (ver ressalva acima).
+
+## Coleta desnecessária
+
+Nenhuma além do necessário: sem telefone/documento, sem analytics, sem
+cookies de terceiros. Nomes de professores/turmas são dados que o próprio
+usuário cadastra para trabalhar — responsabilidade compartilhada registrada
+na Política de Privacidade.

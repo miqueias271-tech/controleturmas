@@ -1,0 +1,48 @@
+# 02 — Autenticação · Controle de Turmas e Professores
+
+_Documento vivo — escrito a partir do código real em 13/12/2026 (guia "Os 5 documentos
+antes do código"). Reler e conferir a cada recurso novo, antes de lançar.
+Nenhum segredo real consta aqui: o repositório é público._
+
+## Quem acessa e como loga
+
+- Cada professor/coordenador com a própria conta (e-mail + senha, Supabase
+  Auth, **confirmação de e-mail**). Mesmas contas da Agenda de Laboratórios.
+- Cadastro com aceite da Política de Privacidade (LGPD), consentimento com
+  **timestamp do servidor**.
+- **Conta nova nasce `pending`** e não acessa dados até o admin aprovar
+  (Administração geral → Aprovar) — imposto no banco. Fechar cadastros no
+  painel também vale no servidor.
+- Conta bloqueada perde acesso à API; admin bloqueado deixa de ser admin.
+  Contas bloqueadas são excluídas após 30 dias (rotina no painel admin).
+
+## Sessão
+
+- Timeout por inatividade **30 minutos** por padrão, ajustável por aparelho
+  em Configurações → Privacidade e sessão (inclui opção "Nunca").
+- **[!] Timeout é timer no cliente**; token em `localStorage` segue válido
+  no servidor até expirar.
+- **[ ] "Sair de todos os aparelhos"** não existe; trocar senha não revoga
+  outras sessões automaticamente.
+
+## Papéis — o que cada um vê e faz
+
+| Papel | Vê | Faz |
+|---|---|---|
+| Usuário (`user`) | Só os próprios dados (turmas, professores, aulas, ciclo, relatórios) | Tudo dentro da própria conta; backup/importação JSON; configurações |
+| Supervisor (`supervisor`) | Na Agenda: gestão de labs/bloqueios. Aqui: igual a usuário | Papel existe por causa da Agenda; sem poder extra neste sistema |
+| Administrador (`admin`) | Idem + Administração geral (**só metadados** das contas) | Aprovar/bloquear/excluir contas, papéis, abrir/fechar cadastros, exigir aprovação. **Não lê turmas/aulas de ninguém** |
+| Pendente/bloqueado | Tela de aviso | Nada, nem pela API |
+
+Todas as telas (Dashboard, Agenda, Turmas, Professores, U.C.s, Ciclo,
+Conflitos, Configurações, Conta e backup, Administração) ficam atrás do
+login; autorização real está no RLS. Auto-promoção bloqueada por trigger
+que congela papel/status/e-mail para não-admins.
+
+## Recuperação e tentativas repetidas
+
+- Recuperação por link de e-mail para a própria origem.
+- **[!] Mensagens que confirmam e-mail cadastrado** (cadastro/recuperação)
+  permitem enumeração — tornar genéricas.
+- Força bruta: rate limit do Supabase Auth. **[ ]** Captcha/Turnstile só se
+  houver abuso.
