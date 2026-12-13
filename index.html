@@ -592,6 +592,178 @@
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
       }
+      /* Tema Carvão Limão: dashboard carvão dos modelos de referência — cards quase pretos, acento verde-limão, botões em pílula. Só aparência. */
+      :root[data-theme="carvao-limao"] {
+        color-scheme: dark;
+        --bg: #0e100e;
+        --bg-soft: rgba(163,230,53,.06);
+        --surface: rgba(255,255,255,.05);
+        --surface-2: rgba(255,255,255,.035);
+        --ink: #f2f5ec;
+        --ink-2: rgba(224,232,208,.90);
+        --muted: rgba(178,190,160,.64);
+        --line: rgba(190,242,100,.15);
+        --line-strong: rgba(190,242,100,.32);
+        --accent: #a3e635;
+        --accent-dark: #bef264;
+        --accent-soft: rgba(163,230,53,.15);
+        --accent-text: #141f05;
+        --amber: #fbbf24; --amber-soft: rgba(251,191,36,.16);
+        --red: #fca5a5; --red-soft: rgba(248,113,113,.16);
+        --blue: #5eead4; --blue-soft: rgba(94,234,212,.14);
+        --night: #a5b4fc; --night-soft: rgba(129,140,248,.20);
+        --shadow: 0 12px 36px rgba(0,0,0,.50);
+        --radius: 14px;
+      }
+      :root[data-theme="carvao-limao"][data-accent="azul"] { --accent: #60a5fa; --accent-dark: #93c5fd; --accent-soft: rgba(96,165,250,.18); --accent-text: #0a1c3f; }
+      :root[data-theme="carvao-limao"][data-accent="laranja"] { --accent: #fbbf24; --accent-dark: #fcd34d; --accent-soft: rgba(251,191,36,.18); --accent-text: #3a2403; }
+      :root[data-theme="carvao-limao"][data-accent="vinho"] { --accent: #fb7185; --accent-dark: #fda4af; --accent-soft: rgba(251,113,133,.18); --accent-text: #450a16; }
+      :root[data-theme="carvao-limao"][data-accent="grafite"] { --accent: #e5e7eb; --accent-dark: #f3f4f6; --accent-soft: rgba(229,231,235,.16); --accent-text: #111827; }
+      :root[data-theme="carvao-limao"] body {
+        background:
+          radial-gradient(950px 620px at 6% -12%, rgba(163,230,53,.22), rgba(163,230,53,0) 60%),
+          radial-gradient(900px 700px at 96% 4%, rgba(120,130,140,.20), rgba(45,212,191,0) 55%),
+          radial-gradient(1050px 820px at 58% 118%, rgba(101,163,13,.16), rgba(59,130,246,0) 62%),
+          linear-gradient(158deg, #12140f 0%, #101208 52%, #0a0c08 100%);
+        background-attachment: fixed;
+      }
+      :root[data-theme="carvao-limao"] .card,
+      :root[data-theme="carvao-limao"] .toolbar,
+      :root[data-theme="carvao-limao"] .cal,
+      :root[data-theme="carvao-limao"] .lesson,
+      :root[data-theme="carvao-limao"] .row-item,
+      :root[data-theme="carvao-limao"] .summary-box,
+      :root[data-theme="carvao-limao"] .stat-box,
+      :root[data-theme="carvao-limao"] .rec-box,
+      :root[data-theme="carvao-limao"] .rule-note,
+      :root[data-theme="carvao-limao"] .conflict-card,
+      :root[data-theme="carvao-limao"] .sched-row,
+      :root[data-theme="carvao-limao"] .slot-row,
+      :root[data-theme="carvao-limao"] .em-grid-row,
+      :root[data-theme="carvao-limao"] .backup-banner,
+      :root[data-theme="carvao-limao"] .more-grid button {
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        box-shadow: inset 0 1px 0 rgba(220,255,170,.12), var(--shadow);
+      }
+      :root[data-theme="carvao-limao"] .sidebar {
+        background: rgba(16,18,14,.62);
+        backdrop-filter: blur(20px) saturate(140%);
+        -webkit-backdrop-filter: blur(20px) saturate(140%);
+        border-right-color: rgba(190,242,100,.14);
+      }
+      :root[data-theme="carvao-limao"] .mobile-nav {
+        background: rgba(16,18,14,.7);
+        backdrop-filter: blur(20px) saturate(140%);
+        -webkit-backdrop-filter: blur(20px) saturate(140%);
+        border-top-color: rgba(190,242,100,.14);
+      }
+      :root[data-theme="carvao-limao"] .modal-back {
+        background: rgba(2,6,4,.55);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+      :root[data-theme="carvao-limao"] .modal {
+        background: rgba(18,20,16,.82);
+        backdrop-filter: blur(22px) saturate(140%);
+        -webkit-backdrop-filter: blur(22px) saturate(140%);
+        border: 1px solid rgba(190,242,100,.20);
+        box-shadow: 0 24px 60px rgba(0,0,0,.55);
+      }
+      :root[data-theme="carvao-limao"] .btn,
+      :root[data-theme="carvao-limao"] .icon-btn,
+      :root[data-theme="carvao-limao"] .side-foot button {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      /* Tema Verde Profundo: dashboard financeiro dos modelos de referência — verde quase preto, acento verde-menta luminoso, cards translúcidos. Só aparência. */
+      :root[data-theme="verde-profundo"] {
+        color-scheme: dark;
+        --bg: #04120c;
+        --bg-soft: rgba(52,211,153,.06);
+        --surface: rgba(255,255,255,.05);
+        --surface-2: rgba(255,255,255,.035);
+        --ink: #eafff4;
+        --ink-2: rgba(191,232,212,.90);
+        --muted: rgba(140,190,165,.64);
+        --line: rgba(110,255,190,.15);
+        --line-strong: rgba(110,255,190,.32);
+        --accent: #34d399;
+        --accent-dark: #6ee7b7;
+        --accent-soft: rgba(52,211,153,.15);
+        --accent-text: #032117;
+        --amber: #fbbf24; --amber-soft: rgba(251,191,36,.16);
+        --red: #fca5a5; --red-soft: rgba(248,113,113,.16);
+        --blue: #5eead4; --blue-soft: rgba(94,234,212,.14);
+        --night: #a5b4fc; --night-soft: rgba(129,140,248,.20);
+        --shadow: 0 12px 36px rgba(0,0,0,.50);
+        --radius: 14px;
+      }
+      :root[data-theme="verde-profundo"][data-accent="azul"] { --accent: #60a5fa; --accent-dark: #93c5fd; --accent-soft: rgba(96,165,250,.18); --accent-text: #0a1c3f; }
+      :root[data-theme="verde-profundo"][data-accent="laranja"] { --accent: #fbbf24; --accent-dark: #fcd34d; --accent-soft: rgba(251,191,36,.18); --accent-text: #3a2403; }
+      :root[data-theme="verde-profundo"][data-accent="vinho"] { --accent: #fb7185; --accent-dark: #fda4af; --accent-soft: rgba(251,113,133,.18); --accent-text: #450a16; }
+      :root[data-theme="verde-profundo"][data-accent="grafite"] { --accent: #e5e7eb; --accent-dark: #f3f4f6; --accent-soft: rgba(229,231,235,.16); --accent-text: #111827; }
+      :root[data-theme="verde-profundo"] body {
+        background:
+          radial-gradient(950px 620px at 6% -12%, rgba(52,211,153,.22), rgba(163,230,53,0) 60%),
+          radial-gradient(900px 700px at 96% 4%, rgba(13,148,136,.20), rgba(45,212,191,0) 55%),
+          radial-gradient(1050px 820px at 58% 118%, rgba(5,150,105,.16), rgba(59,130,246,0) 62%),
+          linear-gradient(158deg, #062018 0%, #04150f 52%, #020b07 100%);
+        background-attachment: fixed;
+      }
+      :root[data-theme="verde-profundo"] .card,
+      :root[data-theme="verde-profundo"] .toolbar,
+      :root[data-theme="verde-profundo"] .cal,
+      :root[data-theme="verde-profundo"] .lesson,
+      :root[data-theme="verde-profundo"] .row-item,
+      :root[data-theme="verde-profundo"] .summary-box,
+      :root[data-theme="verde-profundo"] .stat-box,
+      :root[data-theme="verde-profundo"] .rec-box,
+      :root[data-theme="verde-profundo"] .rule-note,
+      :root[data-theme="verde-profundo"] .conflict-card,
+      :root[data-theme="verde-profundo"] .sched-row,
+      :root[data-theme="verde-profundo"] .slot-row,
+      :root[data-theme="verde-profundo"] .em-grid-row,
+      :root[data-theme="verde-profundo"] .backup-banner,
+      :root[data-theme="verde-profundo"] .more-grid button {
+        backdrop-filter: blur(14px) saturate(140%);
+        -webkit-backdrop-filter: blur(14px) saturate(140%);
+        box-shadow: inset 0 1px 0 rgba(170,255,215,.12), var(--shadow);
+      }
+      :root[data-theme="verde-profundo"] .sidebar {
+        background: rgba(4,24,16,.62);
+        backdrop-filter: blur(20px) saturate(140%);
+        -webkit-backdrop-filter: blur(20px) saturate(140%);
+        border-right-color: rgba(110,255,190,.14);
+      }
+      :root[data-theme="verde-profundo"] .mobile-nav {
+        background: rgba(4,24,16,.7);
+        backdrop-filter: blur(20px) saturate(140%);
+        -webkit-backdrop-filter: blur(20px) saturate(140%);
+        border-top-color: rgba(110,255,190,.14);
+      }
+      :root[data-theme="verde-profundo"] .modal-back {
+        background: rgba(2,6,4,.55);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+      :root[data-theme="verde-profundo"] .modal {
+        background: rgba(6,32,22,.82);
+        backdrop-filter: blur(22px) saturate(140%);
+        -webkit-backdrop-filter: blur(22px) saturate(140%);
+        border: 1px solid rgba(110,255,190,.20);
+        box-shadow: 0 24px 60px rgba(0,0,0,.55);
+      }
+      :root[data-theme="verde-profundo"] .btn,
+      :root[data-theme="verde-profundo"] .icon-btn,
+      :root[data-theme="verde-profundo"] .side-foot button {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      :root[data-theme="carvao-limao"] .btn, :root[data-theme="verde-profundo"] .btn,
+      :root[data-theme="carvao-limao"] .nav-btn, :root[data-theme="verde-profundo"] .nav-btn { border-radius: 999px; }
+      @keyframes cardInCT { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+      .card { animation: cardInCT .45s cubic-bezier(.2,.8,.25,1) both; }
       /* Tema Vidro Azul (V3): o vidro azul-marinho luminoso das referências — cartões
          translúcidos com desfoque e brilho ciano sobre um fundo azul profundo com
          curvas de luz. Só aparência. */
@@ -1314,7 +1486,7 @@
       var CONFIG_KEY = "ctpi-config-v1";
       var DEFAULT_CONFIG = { theme: "system", style: "padrao", mode: "system", accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "30" };
       /* Catálogo de estilos visuais — o mesmo da versão do app, mesmos nomes e ordem */
-      var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue"];
+      var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue", "carvao-limao", "verde-profundo"];
       var MODE_KEYS = ["system", "light", "dark"];
       var appConfig = loadConfig();
       function loadConfig() {
@@ -1360,7 +1532,7 @@
       function themeLabel() {
         var s = appConfig.style;
         if (s === "padrao") return "Padrão (" + (appConfig.mode === "dark" ? "Escuro" : appConfig.mode === "light" ? "Claro" : "Automático") + ")";
-        return s === "glass" ? "Vidro (Glass)" : s === "glass-warm" ? "Vidro Quente (V7)" : s === "foundra-light" ? "Foundra Claro" : s === "foundra-dark" ? "Foundra Escuro" : s === "raveno" ? "Raveno" : s === "skeuo" ? "Esqueumórfico" : s === "neon-lime" ? "Lima Neon" : s === "glass-blue" ? "Vidro Azul (V3)" : "Padrão";
+        return s === "glass" ? "Vidro (Glass)" : s === "glass-warm" ? "Vidro Quente (V7)" : s === "foundra-light" ? "Foundra Claro" : s === "foundra-dark" ? "Foundra Escuro" : s === "raveno" ? "Raveno" : s === "skeuo" ? "Esqueumórfico" : s === "neon-lime" ? "Lima Neon" : s === "glass-blue" ? "Vidro Azul (V3)" : s === "carvao-limao" ? "Carvão Limão" : s === "verde-profundo" ? "Verde Profundo" : "Padrão";
       }
       applyConfig();
       var ui = {
@@ -4885,8 +5057,8 @@
         ];
         var html = '<div class="page-head"><div><h1>Configurações</h1><div class="sub">Tema, cores, texto e layout do app. Tudo é aplicado na hora e fica salvo neste aparelho — vale para a versão de computador e a de celular.</div></div></div>';
         html += '<div class="cfg-grid">' +
-          '<div class="card card-pad"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
-          '<div class="cfg-label">Estilo visual</div>' + cfgSegHTML("style", [["padrao", "Padrão"], ["glass", "Vidro (Glass)"], ["glass-warm", "Vidro Quente (V7)"], ["foundra-light", "Foundra Claro"], ["foundra-dark", "Foundra Escuro"], ["raveno", "Raveno"], ["skeuo", "Esqueumórfico"], ["neon-lime", "Lima Neon"], ["glass-blue", "Vidro Azul (V3)"]]) +
+          '<div class="card card-pad"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. O <b>Carvão Limão</b> é o dashboard carvão dos modelos de referência, com acento verde-limão e botões em pílula; o <b>Verde Profundo</b> é o verde quase preto com verde-menta luminoso. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
+          '<div class="cfg-label">Estilo visual</div>' + cfgSegHTML("style", [["padrao", "Padrão"], ["glass", "Vidro (Glass)"], ["glass-warm", "Vidro Quente (V7)"], ["foundra-light", "Foundra Claro"], ["foundra-dark", "Foundra Escuro"], ["raveno", "Raveno"], ["skeuo", "Esqueumórfico"], ["neon-lime", "Lima Neon"], ["glass-blue", "Vidro Azul (V3)"], ["carvao-limao", "Carvão Limão"], ["verde-profundo", "Verde Profundo"]]) +
           '<div class="cfg-label" style="margin-top:16px">Modo claro/escuro</div><div class="cfg-desc">Vale para o estilo Padrão: Automático segue o modo do seu aparelho; Claro e Escuro fixam a sua escolha. Os demais estilos já têm paleta própria, clara ou escura.</div>' + cfgSegHTML("mode", [["system", "Automático (sistema)"], ["light", "Claro"], ["dark", "Escuro"]]) +
           '<div class="cfg-label" style="margin-top:16px">Cor de destaque</div><div class="cfg-desc">Usada em botões, destaques, calendário e progresso.</div>' +
           '<div class="swatches">' + accents.map(function (a) { return '<button class="swatch' + (appConfig.accent === a[0] ? " active" : "") + '" data-cfg="accent" data-val="' + a[0] + '"><span class="ball" style="background:' + a[2] + '"></span>' + a[1] + "</button>"; }).join("") + "</div></div>" +
