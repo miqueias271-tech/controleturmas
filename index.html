@@ -931,7 +931,7 @@
       .side-nav::-webkit-scrollbar { width: 8px; }
       .side-nav::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 999px; }
       .side-nav::-webkit-scrollbar-track { background: transparent; }
-      .side-label { font-family: "Archivo", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); padding: 8px 12px 6px; }
+      .side-label { font-family: "Archivo", system-ui, sans-serif; font-size: 12.5px; font-weight: 700; color: var(--muted); padding: 8px 12px 6px; }
       .nav-btn {
         display: flex; align-items: center; gap: 10px; width: 100%;
         padding: 10px 12px; border: 0; border-radius: 12px; background: transparent;
@@ -1189,7 +1189,7 @@
       .lesson.kind-planejamento { border-left: 4px solid var(--accent); }
       .lesson.kind-evento { border-left: 4px solid var(--night); }
       .day-group { margin-bottom: 18px; }
-      .day-group > h4 { margin: 0 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+      .day-group > h4 { margin: 0 0 8px; font-size: 13.5px; font-weight: 700; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
       .day-group > h4 .h { text-transform: none; letter-spacing: 0; color: var(--ink-2); font-size: 12.5px; }
 
       /* ---------- Lists, bars, tables ---------- */
@@ -1217,7 +1217,7 @@
       .progress > div { height: 100%; background: var(--accent); border-radius: 999px; }
       .progress > div.over { background: var(--amber); }
       table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
-      table.data th { text-align: left; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line-strong); }
+      table.data th { text-align: left; font-size: 12px; font-weight: 700; color: var(--muted); padding: 8px 10px; border-bottom: 1px solid var(--line-strong); }
       table.data td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
       table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
       table.data tr:last-child td { border-bottom: 0; }
@@ -1273,7 +1273,7 @@
       .toast {
         position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(20px);
         background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 12px; font-weight: 700; font-size: 14px;
-        opacity: 0; pointer-events: none; transition: all .25s; z-index: 130; max-width: min(92vw, 520px); text-align: center;
+        opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 130; max-width: min(92vw, 520px); text-align: center;
       }
       .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -2773,7 +2773,7 @@
         document.getElementById("btnInstall").addEventListener("click", installApp);
         var lo = document.getElementById("btnLogout"); if (lo) lo.addEventListener("click", function () {
           openModal("<h2>Sair da conta?</h2><div class='m-sub'>Seus dados ficam salvos na nuvem, na sua conta. Na próxima vez, entre com seu e-mail e senha para continuar de onde parou.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='outYes2'>Sair</button></div>");
-          document.getElementById("outYes2").addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo!"); });
+          document.getElementById("outYes2").addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
         });
       }
 
@@ -4088,7 +4088,7 @@
           emProgressHTML +
           '<div style="margin-top:12px;font-size:14px"><b>' + selKeys.length + "</b> " + (selKeys.length === 1 ? "dia marcado agora" : "dias marcados agora") + " · <b>" + newCount + "</b> " + (newCount === 1 ? "aula nova" : "aulas novas") + " (<b>" + fmtH(newMin) + "</b>)" +
           (remIds.length ? " · <b style='color:var(--red)'>" + remIds.length + (remIds.length === 1 ? " aula" : " aulas") + " para remover (" + fmtH(remMin) + ")</b>" : "") +
-          ((selKeys.length || remIds.length) ? " · após aplicar, restarão <b>" + fmtH(remAfter) + "</b>" + (perDay > 0 ? " = <b>" + daysRemAfter + (daysRemAfter === 1 ? " dia restante" : " dias restantes") + "</b>" : "") + (remAfter === 0 ? " — carga fechada!" : "") : "") +
+          ((selKeys.length || remIds.length) ? " · após aplicar, restarão <b>" + fmtH(remAfter) + "</b>" + (perDay > 0 ? " = <b>" + daysRemAfter + (daysRemAfter === 1 ? " dia restante" : " dias restantes") + "</b>" : "") + (remAfter === 0 ? " — carga fechada" : "") : "") +
           (doneMin - remMin + newMin > totalMin ? ' · <span style="color:var(--amber);font-weight:800">passa ' + fmtH(doneMin - remMin + newMin - totalMin) + " da carga horária (permitido — fica como aviso, não bloqueio)</span>" : "") + "</div>" +
           schedList +
           (problems.length ? '<div class="form-error show" style="margin-top:10px">Conflitos nos dias marcados (esses horários serão pulados ao aplicar):\n• ' + problems.slice(0, 6).join("\n• ") + (problems.length > 6 ? "\n• … e mais " + (problems.length - 6) : "") + "</div>" : "") +
@@ -5018,7 +5018,7 @@
 
         el.innerHTML = html;
         var pwi = document.getElementById("pwaInstallBtn"); if (pwi) pwi.addEventListener("click", installApp);
-        var ao = document.getElementById("accOut"); if (ao) ao.addEventListener("click", function () { authLogout(); toast("Você saiu. Até logo!"); });
+        var ao = document.getElementById("accOut"); if (ao) ao.addEventListener("click", function () { authLogout(); toast("Você saiu. Até logo"); });
         var aa = document.getElementById("accAdmin"); if (aa) aa.addEventListener("click", function () { ui.view = "admin"; render(); window.scrollTo(0, 0); });
         var ap = document.getElementById("accPass"); if (ap) ap.addEventListener("click", function () {
           openModal("<h2>Alterar minha senha</h2><div class='m-sub'>Confirme a senha atual e escolha a nova (mínimo 6 caracteres).</div><div class='form-grid'>" + pwInputHtml("cpCur", "Senha atual", "current-password", "full") + pwInputHtml("cpNew", "Nova senha", "new-password", "full") + "</div><div class='form-error' id='formError'></div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='cpSave'>Salvar nova senha</button></div>");
@@ -5127,7 +5127,7 @@
           '<button data-more-install>' + icon("download", 20) + "<span>" + installLabel() + "</span></button>" +
           '<button data-more-logout>' + icon("x", 20) + "<span>Sair da conta</span></button>" + "</div><div class='foot'><button class='btn' data-close>Fechar</button></div>");
         var mi = document.querySelector("[data-more-install]"); if (mi) mi.addEventListener("click", function () { closeModal(); installApp(); });
-        var ml = document.querySelector("[data-more-logout]"); if (ml) ml.addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo!"); });
+        var ml = document.querySelector("[data-more-logout]"); if (ml) ml.addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
         document.querySelectorAll("[data-more]").forEach(function (b) { b.addEventListener("click", function () { ui.view = b.getAttribute("data-more"); closeModal(); render(); window.scrollTo(0, 0); }); });
       }
 
