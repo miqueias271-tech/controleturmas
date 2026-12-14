@@ -46,3 +46,12 @@ que congela papel/status/e-mail para não-admins.
   permitem enumeração — tornar genéricas.
 - Força bruta: rate limit do Supabase Auth. **[ ]** Captcha/Turnstile só se
   houver abuso.
+
+## Gestão de setor (I.O.) — fase 1 (2026-12-14)
+- Novo papel `io` (Instrutor Orientador), nomeado somente pelo administrador
+  geral em Administração geral → "Tornar I.O." (e removível ali). O I.O. não
+  altera papéis: o gatilho de colunas privilegiadas continua valendo.
+- Professor vinculado vê em "Minha regência" somente o delegado a ele,
+  somente leitura. Vínculo automático pelo e-mail da conta via função
+  `claim_sector_teacher()` (sem parâmetro do cliente; só vincula o próprio
+  e-mail autenticado, se o vínculo estiver sem dono).

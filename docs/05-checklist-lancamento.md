@@ -46,3 +46,9 @@ Repetir a cada recurso novo, antes de publicar — nas duas versões
 - [!] Plano de vazamento formalizado (rotacionar, bloquear, avisar,
   registrar) — falta passo a passo curto
 - [ ] Domínio próprio (controleturmas.com.br) só após testes — decisão registrada
+
+## Fase 1 do setor (I.O.)
+- [ ] Rodar `supabase-setor-io-fase1.sql` no SQL Editor e conferir "Success".
+- [ ] Simular RLS com dois professores e confirmar isolamento.
+- [x] Cliente publicado com degradação amigável se o SQL ainda não rodou.
+- [ ] Nomear o primeiro I.O. e testar com conta de professor real.

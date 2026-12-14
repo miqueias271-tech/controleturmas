@@ -33,3 +33,12 @@ Nenhuma além do necessário: sem telefone/documento, sem analytics, sem
 cookies de terceiros. Nomes de professores/turmas são dados que o próprio
 usuário cadastra para trabalhar — responsabilidade compartilhada registrada
 na Política de Privacidade.
+
+## Tabelas do setor (fase 1)
+`sector_classes`, `sector_teachers` (nome, e-mail, conta vinculada),
+`sector_ucs` (turma, professor, carga horária) e `sector_lessons` (data,
+horários, sala). RLS: I.O./admin ativos leem e escrevem tudo do setor;
+professor lê somente linhas ligadas ao vínculo dele
+(`sector_teachers.user_id = auth.uid()`); ninguém mais lê; professor não
+escreve nada do setor. A gestão pessoal (`app_data`) segue isolada por dono,
+sem relação com as tabelas do setor.

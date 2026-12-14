@@ -36,3 +36,14 @@ de backup é lida no navegador).
 | Perda de dados (sem backup do banco) | Média | Contas sem recuperação | — | **[!]** Exportação periódica do banco; usuário tem backup JSON próprio |
 
 Simulações só com contas de teste, nunca em produção nem contra terceiros.
+
+## Ameaças novas consideradas (setor/I.O.)
+- Professor tentando ler a regência de outro: bloqueado por RLS
+  (teste de simulação documentado no SQL da fase 1).
+- Professor tentando escrever/delegar: sem política de escrita para ele.
+- I.O. tentando virar admin ou nomear outro I.O.: gatilho de colunas
+  privilegiadas congela `role` para não-admin.
+- Vínculo roubado por e-mail alheio: `claim_sector_teacher()` usa o e-mail
+  da sessão autenticada no servidor, nunca um valor enviado pelo cliente.
+- Conta pendente/bloqueada acessando o setor: políticas exigem papel ativo
+  (io/admin) ou vínculo da própria conta ativa.
