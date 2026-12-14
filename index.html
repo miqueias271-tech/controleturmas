@@ -1162,6 +1162,21 @@
       .cfg-seg button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
       .cfg-label { font-size: 13px; font-weight: 800; color: var(--ink-2); }
       .cfg-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+      /* Configurações por categorias: abas em pílula no topo (fileira rolável
+         no celular); cada aba mostra só os cartões da sua categoria. */
+      .cfg-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+      .cfg-tabs::-webkit-scrollbar { display: none; }
+      .cfg-tab { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 9px 16px; font-weight: 800; font-size: 13.5px; min-height: 42px; font-family: "Archivo", system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+      .cfg-tab:hover { color: var(--ink); border-color: var(--accent); }
+      .cfg-tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+      .cfg-grid > .card[hidden] { display: none; }
+      /* Categorias de um cartão só ocupam a largura toda no computador,
+         sem deixar metade da grade vazia. */
+      @media (min-width: 761px) {
+        .cfg-grid > .card[data-cfgcat="aparencia"],
+        .cfg-grid > .card[data-cfgcat="agenda"],
+        .cfg-grid > .card[data-cfgcat="privacidade"] { grid-column: 1 / -1; }
+      }
       @media (max-width: 760px) {
         .cfg-grid { grid-template-columns: minmax(0, 1fr); }
         .cfg-seg { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
@@ -1605,6 +1620,7 @@
         cfType: "todos", cfPeriod: "todas", cfTeacher: "", cfClass: "", cfRoom: "", cfShift: "", cfDate: "",
         ucSearch: "", ucClass: "", ucTeacher: "", ucStatus: "",
         cycleAnchor: dateKey(new Date()),
+        cfgTab: "aparencia",
         globalSearch: "",
         reportCycleAnchor: null
       };
@@ -5113,33 +5129,57 @@
           ["verde", "Verde-petróleo", "#0c4a42"], ["azul", "Azul", "#1d4ed8"], ["laranja", "Âmbar", "#b45309"], ["vinho", "Vinho", "#881337"], ["grafite", "Grafite", "#374151"]
         ];
         var html = '<div class="page-head"><div><h1>Configurações</h1><div class="sub">Tema, cores, texto e layout do app. Tudo é aplicado na hora e fica salvo neste aparelho — vale para a versão de computador e a de celular.</div></div></div>';
-        html += '<div class="cfg-grid">' +
-          '<div class="card card-pad"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. O <b>Carvão Limão</b> é o dashboard carvão dos modelos de referência, com acento verde-limão e botões em pílula; o <b>Verde Profundo</b> é o verde quase preto com verde-menta luminoso. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
+        /* Categorias com abas: cada cartão leva data-cfgcat e só os da aba
+           ativa aparecem; a aba escolhida fica em ui.cfgTab (sessão), então
+           aplicar uma opção não volta para a primeira categoria. */
+        var cfgCats = [["aparencia", "Aparência"], ["leitura", "Leitura"], ["agenda", "Agenda e regras"], ["privacidade", "Privacidade e sessão"], ["guia", "Guia e ajuda"]];
+        if (!cfgCats.some(function (c) { return c[0] === ui.cfgTab; })) ui.cfgTab = "aparencia";
+        html += '<div class="cfg-tabs" role="tablist" aria-label="Categorias de configurações">' + cfgCats.map(function (c) {
+          var on = ui.cfgTab === c[0];
+          return '<button type="button" class="cfg-tab' + (on ? " active" : "") + '" role="tab" id="cfg-tab-' + c[0] + '" aria-selected="' + on + '" aria-controls="cfg-panel" data-cfgtab="' + c[0] + '" tabindex="' + (on ? "0" : "-1") + '">' + c[1] + "</button>";
+        }).join("") + "</div>";
+        html += '<div class="cfg-grid" id="cfg-panel" role="tabpanel" aria-labelledby="cfg-tab-' + ui.cfgTab + '">' +
+          '<div class="card card-pad" data-cfgcat="aparencia"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. O <b>Carvão Limão</b> é o dashboard carvão dos modelos de referência, com acento verde-limão e botões em pílula; o <b>Verde Profundo</b> é o verde quase preto com verde-menta luminoso. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
           '<div class="cfg-label">Estilo visual</div>' + cfgSegHTML("style", [["padrao", "Padrão"], ["glass", "Vidro (Glass)"], ["glass-warm", "Vidro Quente (V7)"], ["foundra-light", "Foundra Claro"], ["foundra-dark", "Foundra Escuro"], ["raveno", "Raveno"], ["skeuo", "Esqueumórfico"], ["neon-lime", "Lima Neon"], ["glass-blue", "Vidro Azul (V3)"], ["carvao-limao", "Carvão Limão"], ["verde-profundo", "Verde Profundo"]]) +
           '<div class="cfg-label" style="margin-top:16px">Modo claro/escuro</div><div class="cfg-desc">Vale para o estilo Padrão: Automático segue o modo do seu aparelho; Claro e Escuro fixam a sua escolha. Os demais estilos já têm paleta própria, clara ou escura.</div>' + cfgSegHTML("mode", [["system", "Automático (sistema)"], ["light", "Claro"], ["dark", "Escuro"]]) +
           '<div class="cfg-label" style="margin-top:16px">Cor de destaque</div><div class="cfg-desc">Usada em botões, destaques, calendário e progresso.</div>' +
           '<div class="swatches">' + accents.map(function (a) { return '<button class="swatch' + (appConfig.accent === a[0] ? " active" : "") + '" data-cfg="accent" data-val="' + a[0] + '"><span class="ball" style="background:' + a[2] + '"></span>' + a[1] + "</button>"; }).join("") + "</div></div>" +
-          '<div class="card card-pad"><h3>' + icon("clock", 17) + ' Cortes de turno</h3><div class="card-sub">O turno de cada compromisso é derivado do horário de <b>início e de fim</b>: uma aula das 18:00 às 19:30, com o corte abaixo, aparece como “Tarde → Noite”, e não só tarde. Ajuste os cortes se a sua escola usa outros limites — vale para selos, filtros, calendário e para a Central de Conflitos.</div>' +
+          '<div class="card card-pad" data-cfgcat="agenda"><h3>' + icon("clock", 17) + ' Cortes de turno</h3><div class="card-sub">O turno de cada compromisso é derivado do horário de <b>início e de fim</b>: uma aula das 18:00 às 19:30, com o corte abaixo, aparece como “Tarde → Noite”, e não só tarde. Ajuste os cortes se a sua escola usa outros limites — vale para selos, filtros, calendário e para a Central de Conflitos.</div>' +
           '<div class="form-grid"><div class="field"><label>A manhã vai até</label><input type="time" id="cfgCutM" value="' + esc(appConfig.shiftManhaFim || "12:00") + '"></div>' +
           '<div class="field"><label>A tarde vai até (a noite começa depois)</label><input type="time" id="cfgCutT" value="' + esc(appConfig.shiftTardeFim || "18:30") + '"></div></div>' +
           '<div style="font-size:13px;color:var(--ink-2);margin-top:10px">Hoje: manhã antes das <b>' + esc(appConfig.shiftManhaFim || "12:00") + '</b> · tarde até as <b>' + esc(appConfig.shiftTardeFim || "18:30") + '</b> · noite depois disso. Mudar o corte não cria nem apaga conflito: conflito continua sendo só sobreposição de horário com mesmo professor, turma ou sala.</div></div>' +
-          '<div class="card card-pad"><h3>Texto e leitura</h3><div class="card-sub">Ajuste o tamanho e o estilo das letras para ler com mais conforto.</div>' +
+          '<div class="card card-pad" data-cfgcat="leitura"><h3>Texto e leitura</h3><div class="card-sub">Ajuste o tamanho e o estilo das letras para ler com mais conforto.</div>' +
           '<div class="cfg-label">Tamanho do texto</div>' + cfgSegHTML("fontSize", [["pequeno", "Pequeno"], ["normal", "Normal"], ["grande", "Grande"], ["extra", "Extra grande"]]) +
           '<div class="cfg-label" style="margin-top:16px">Fonte</div>' + cfgSegHTML("font", [["padrao", "Padrão do app"], ["sistema", "Do sistema"], ["serifada", "Serifada"], ["leitura", "Leitura fácil"]]) +
           '<div style="margin-top:16px;background:var(--surface-2);border-radius:11px;padding:12px 14px"><b style="display:block">Exemplo de leitura</b><span style="color:var(--ink-2)">Aula de Matemática Aplicada — Turma Técnico em Informática, das 19:00 às 21:00 (2h, turno Noite). Faltam 10h = 5 dias para fechar a U.C.</span></div></div>' +
-          '<div class="card card-pad"><h3>Layout e espaçamento</h3><div class="card-sub">A versão de computador usa a barra lateral; no celular, a navegação vai para a parte de baixo da tela automaticamente.</div>' +
+          '<div class="card card-pad" data-cfgcat="leitura"><h3>Layout e espaçamento</h3><div class="card-sub">A versão de computador usa a barra lateral; no celular, a navegação vai para a parte de baixo da tela automaticamente.</div>' +
           '<div class="cfg-label">Densidade</div>' + cfgSegHTML("density", [["confortavel", "Confortável"], ["compacta", "Compacta (mais conteúdo por tela)"]]) +
           '<div class="cfg-label" style="margin-top:16px">Movimento</div><div class="cfg-desc">Reduzir animações deixa as transições instantâneas.</div>' +
           '<div class="cfg-seg"><button data-cfg="reduceMotion" data-val="false"' + (!appConfig.reduceMotion ? ' class="active"' : "") + '>Animações normais</button><button data-cfg="reduceMotion" data-val="true"' + (appConfig.reduceMotion ? ' class="active"' : "") + ">Reduzir animações</button></div></div>" +
-          '<div class="card card-pad"><h3>' + icon("shield", 17) + ' Privacidade e sessão</h3><div class="card-sub">Por segurança, a sua conta é <b>desconectada automaticamente</b> depois desse tempo sem uso neste aparelho — assim, se você esquecer o app aberto num computador compartilhado, ninguém entra na sua conta. O ajuste vale para este aparelho: num computador da escola, escolha um tempo menor; no seu celular, um tempo maior.</div>' +
+          '<div class="card card-pad" data-cfgcat="privacidade"><h3>' + icon("shield", 17) + ' Privacidade e sessão</h3><div class="card-sub">Por segurança, a sua conta é <b>desconectada automaticamente</b> depois desse tempo sem uso neste aparelho — assim, se você esquecer o app aberto num computador compartilhado, ninguém entra na sua conta. O ajuste vale para este aparelho: num computador da escola, escolha um tempo menor; no seu celular, um tempo maior.</div>' +
           '<div class="cfg-label">Desconectar após inatividade de</div>' + cfgSegHTML("sessionTimeout", [["30", "30 minutos"], ["60", "1 hora"], ["240", "4 horas"], ["480", "8 horas"], ["1440", "24 horas"], ["0", "Nunca"]]) + "</div>" +
-          '<div class="card card-pad" id="cfgGuideCard"><h3>' + icon("book", 17) + ' Guia de uso</h3><div class="card-sub">Um passeio rápido pelas telas principais — Dashboard, turmas e professores, U.C.s, agenda, ciclo, conflitos e backup. Ele aparece sozinho só no primeiro acesso de uma conta nova; aqui você revê quando quiser.</div>' +
+          '<div class="card card-pad" id="cfgGuideCard" data-cfgcat="guia"><h3>' + icon("book", 17) + ' Guia de uso</h3><div class="card-sub">Um passeio rápido pelas telas principais — Dashboard, turmas e professores, U.C.s, agenda, ciclo, conflitos e backup. Ele aparece sozinho só no primeiro acesso de uma conta nova; aqui você revê quando quiser.</div>' +
           '<button class="btn primary" id="btnGuideConfig" type="button">Ver guia de uso</button></div>' +
-          '<div class="card card-pad"><h3>Restaurar</h3><div class="card-sub">Volta a aparência ao padrão original. Seus dados (professores, turmas, U.C.s e aulas) não são afetados.</div>' +
+          '<div class="card card-pad" data-cfgcat="guia"><h3>Restaurar</h3><div class="card-sub">Volta a aparência ao padrão original. Seus dados (professores, turmas, U.C.s e aulas) não são afetados.</div>' +
           '<button class="btn" id="cfgReset">Restaurar aparência padrão</button>' +
           '<div style="margin-top:14px;font-size:13.5px;color:var(--ink-2)">Estilo visual: <b>' + themeLabel() + '</b> · Cor: <b>' + esc(appConfig.accent) + '</b> · Texto: <b>' + esc(appConfig.fontSize) + '</b></div></div>' +
           "</div>";
         el.innerHTML = html;
+        el.querySelectorAll("[data-cfgcat]").forEach(function (card) {
+          card.hidden = card.getAttribute("data-cfgcat") !== ui.cfgTab;
+        });
+        var cfgTabBtns = Array.prototype.slice.call(el.querySelectorAll("[data-cfgtab]"));
+        cfgTabBtns.forEach(function (b, idx) {
+          b.addEventListener("click", function () { ui.cfgTab = b.getAttribute("data-cfgtab"); renderConfig(); });
+          b.addEventListener("keydown", function (e) {
+            var n = null;
+            if (e.key === "ArrowRight") n = cfgTabBtns[(idx + 1) % cfgTabBtns.length];
+            else if (e.key === "ArrowLeft") n = cfgTabBtns[(idx - 1 + cfgTabBtns.length) % cfgTabBtns.length];
+            else if (e.key === "Home") n = cfgTabBtns[0];
+            else if (e.key === "End") n = cfgTabBtns[cfgTabBtns.length - 1];
+            if (n) { e.preventDefault(); ui.cfgTab = n.getAttribute("data-cfgtab"); renderConfig(); var nb = el.querySelector('[data-cfgtab="' + ui.cfgTab + '"]'); if (nb) nb.focus(); }
+          });
+        });
         el.querySelectorAll("[data-cfg]").forEach(function (b) {
           b.addEventListener("click", function () {
             var key = b.getAttribute("data-cfg"), val = b.getAttribute("data-val");
