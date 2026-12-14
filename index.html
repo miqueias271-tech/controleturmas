@@ -1922,6 +1922,11 @@
       var sectorData = null;
       var secSelSector = null;
       try { secSelSector = localStorage.getItem("ctpi-sector") || null; } catch (e) {}
+      /* Aba ativa do Painel do setor (modo I.O.), lembrada na sessão:
+         visao | turmas | professores. */
+      var secIoTab = "visao";
+      try { secIoTab = sessionStorage.getItem("ctpi-io-tab") || "visao"; } catch (e) {}
+      if (["visao", "turmas", "professores"].indexOf(secIoTab) < 0) secIoTab = "visao";
       function secIsAdmin() { return !!(cloudProfile && cloudProfile.role === "admin"); }
       function isIOorAdmin() {
         if (!cloudProfile) return false;
@@ -3075,7 +3080,7 @@
         function contractLine(t) {
           if (!sectorData.jornada) return '';
           var c = secContract(t);
-          if (c.hours == null) return '<div class="card-sub" style="margin:4px 0 0">Contrato não configurado — use o botão <b>Contrato</b> na lista de professores. Regras padrão ativas: interjornada ' + secFmtH(c.inter) + ', limite ' + secFmtH(c.maxDay) + '/dia.</div>';
+          if (c.hours == null) return '<div class="card-sub" style="margin:4px 0 0">Contrato não configurado — use o botão <b>Contrato</b> na aba Professores. Regras padrão ativas: interjornada ' + secFmtH(c.inter) + ', limite ' + secFmtH(c.maxDay) + '/dia.</div>';
           var periodHours = secTeacherPeriodHours(t.id, c.period);
           var pctC = c.hours > 0 ? Math.min(100, Math.round(periodHours / c.hours * 100)) : 0;
           var label = c.period === "monthly" ? "neste mês" : "nesta semana";
@@ -3085,7 +3090,7 @@
             '<div class="progress" style="margin-top:4px"><div style="width:' + pctC + '%"></div></div>';
         }
         h += '<div class="card card-pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Carga horária por professor — ciclo atual</h3><button class="btn small" id="secCsv">Exportar fechamento (CSV)</button></div>';
-        if (!rows.length) h += '<div class="empty"><b>Nenhum professor vinculado</b>Vincule professores ao setor abaixo para acompanhar a carga de cada um.</div>';
+        if (!rows.length) h += '<div class="empty"><b>Nenhum professor vinculado</b>Vincule professores ao setor na aba Professores para acompanhar a carga de cada um.</div>';
         rows.forEach(function (r) {
           var pct = r.delegated > 0 ? Math.min(100, Math.round(r.done / r.delegated * 100)) : 0;
           h += '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>' + esc(r.t.name) + '</b> · ' + esc(r.t.email) + (r.t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') + '</span><span>' + r.ucs + (r.ucs === 1 ? " U.C." : " U.C.s") + ' · cumpridas <b>' + secFmtH(r.done) + '</b> de <b>' + secFmtH(r.delegated) + '</b> delegadas (' + pct + '%)</span></div>' +
@@ -3182,14 +3187,45 @@
           h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">' + esc(cur.name) + '</h1>' +
             (secInstName(cur.id) ? '<div class="sub">' + esc(secInstName(cur.id)) + '</div>' : '') + '</div></div>';
         }
-        h += sectorDashboardHtml(D);
+        /* Categorias do Painel do setor em abas de pílula (mesmo padrão das
+           Configurações): cada aba mostra só a sua parte, sem rolagem longa.
+           O seletor de setor acima vale para todas as abas. */
+        var secTabs = [["visao", "Visão geral"], ["turmas", "Turmas e U.C.s"], ["professores", "Professores"]];
+        h += '<div class="cfg-tabs" role="tablist" aria-label="Categorias do painel do setor" style="margin-top:6px">' + secTabs.map(function (c) {
+          var on = secIoTab === c[0];
+          return '<button type="button" class="cfg-tab' + (on ? " active" : "") + '" role="tab" id="sec-tab-' + c[0] + '" aria-selected="' + on + '" aria-controls="sec-panel-' + c[0] + '" data-sectab="' + c[0] + '" tabindex="' + (on ? "0" : "-1") + '">' + c[1] + "</button>";
+        }).join("") + "</div>";
+        function secPanel(id) {
+          return '<div id="sec-panel-' + id + '" role="tabpanel" aria-labelledby="sec-tab-' + id + '" data-secpanel="' + id + '"' +
+            (secIoTab === id ? "" : ' hidden style="display:none"') + ">";
+        }
+        h += secPanel("visao") + sectorDashboardHtml(D) + "</div>";
         var classOpts = D.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
         var teacherOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
         var ucOpts = D.ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("");
-        h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Gestão do setor</h1><div class="sub">Turmas do setor, professores vinculados, contratos, U.C.s delegadas e aulas. O professor vinculado vê somente o que for delegado a ele. Se ele já tiver delegação no mesmo dia e horário em outro setor, a delegação é impedida.</div></div></div>';
+        h += secPanel("turmas") + '<div class="page-head" style="margin-top:8px"><div><h1 style="font-size:22px">Turmas e U.C.s</h1><div class="sub">Turmas do setor, U.C.s delegadas com os dias que faltam, Marcar dias em lote e delegação de aula. O professor vinculado vê somente o que for delegado a ele. Se ele já tiver delegação no mesmo dia e horário em outro setor, a delegação é impedida.</div></div></div>';
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor (' + D.classes.length + ')</h3>' +
           D.classes.map(function (c) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span><b>' + esc(c.name) + '</b>' + (c.shift ? ' · ' + esc(c.shift) : '') + '</span>' + del("sector_classes", c.id) + '</div>'; }).join("") +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px"><select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select><button class="btn primary" id="secClassAdd">Adicionar turma</button></div></div>';
+        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar U.C.</h3>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secUcClass" style="flex:1;min-width:150px">' + classOpts + '</select><select id="secUcTeacher" style="flex:1;min-width:180px">' + teacherOpts + '</select><input id="secUcName" placeholder="Nome da U.C." style="flex:2;min-width:180px"><input id="secUcHours" type="number" min="0" step="0.5" placeholder="Carga (h)" style="width:110px"></div>' +
+          (sectorData.jornada ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="card-sub">Bloco padrão da aula:</span><input id="secUcStart" type="time" value="19:00"><span>até</span><input id="secUcEnd" type="time" value="22:00"><input id="secUcRoom" placeholder="Sala padrão" style="width:130px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>' +
+            '<div class="card-sub" style="margin-top:6px">Com a carga e o bloco padrão, o sistema calcula quantos dias de aula são necessários e o botão Marcar dias agenda em lote conferindo conflito e jornada.</div>'
+            : '<div style="margin-top:8px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>') +
+          D.ucs.map(function (u) {
+            var need = secUcDaysNeeded(u);
+            var sched = secUcScheduledHours(u.id);
+            var info = ' · agendadas ' + secFmtH(sched) + ' de ' + secFmtH(Number(u.workload_hours || 0));
+            if (need) info += need.days > 0 ? ' · faltam ' + secFmtH(need.remaining) + ' = <b>' + need.days + (need.days === 1 ? " dia" : " dias") + ' de ' + secFmtH(need.block) + '</b>' : ' · carga completa';
+            else if (sectorData.jornada) info += ' · sem bloco padrão (defina em Marcar dias)';
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span>' + esc(secClassName(u.class_id)) + ' · <b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + info + '</span><span>' +
+              '<button class="btn small" data-sec-mark="' + u.id + '">Marcar dias</button> ' +
+              '<button class="btn small" data-sec-uc-teacher="' + u.id + '">Trocar professor</button>' + del("sector_ucs", u.id) + '</span></div>';
+          }).join("") + '</div>';
+        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar aula</h3>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
+          D.lessons.slice(-12).reverse().map(function (l) { var u = D.ucs.filter(function (x) { return x.id === l.uc_id; })[0]; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' + del("sector_lessons", l.id) + '</div>'; }).join("") + '</div></div>';
+        h += secPanel("professores") + '<div class="page-head" style="margin-top:8px"><div><h1 style="font-size:22px">Professores</h1><div class="sub">Vincule contas já aprovadas ao setor (sem convite), marque o setor de atuação e configure o contrato de cada professor — carga, limite por dia, interjornada e intrajornada.</div></div></div>';
         /* Professores: vínculo de conta aprovada (sem convite, sem digitar e-mail) */
         var memberByTeacher = {};
         (D.members || []).forEach(function (m) { if (m.teacher_id) memberByTeacher[m.teacher_id] = m; });
@@ -3231,24 +3267,7 @@
             (sectorData.accounts || []).map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
             '</select><button class="btn primary" id="secIoAdd">Nomear I.O. deste setor</button></div></div>';
         }
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar U.C.</h3>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secUcClass" style="flex:1;min-width:150px">' + classOpts + '</select><select id="secUcTeacher" style="flex:1;min-width:180px">' + teacherOpts + '</select><input id="secUcName" placeholder="Nome da U.C." style="flex:2;min-width:180px"><input id="secUcHours" type="number" min="0" step="0.5" placeholder="Carga (h)" style="width:110px"></div>' +
-          (sectorData.jornada ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="card-sub">Bloco padrão da aula:</span><input id="secUcStart" type="time" value="19:00"><span>até</span><input id="secUcEnd" type="time" value="22:00"><input id="secUcRoom" placeholder="Sala padrão" style="width:130px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>' +
-            '<div class="card-sub" style="margin-top:6px">Com a carga e o bloco padrão, o sistema calcula quantos dias de aula são necessários e o botão Marcar dias agenda em lote conferindo conflito e jornada.</div>'
-            : '<div style="margin-top:8px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>') +
-          D.ucs.map(function (u) {
-            var need = secUcDaysNeeded(u);
-            var sched = secUcScheduledHours(u.id);
-            var info = ' · agendadas ' + secFmtH(sched) + ' de ' + secFmtH(Number(u.workload_hours || 0));
-            if (need) info += need.days > 0 ? ' · faltam ' + secFmtH(need.remaining) + ' = <b>' + need.days + (need.days === 1 ? " dia" : " dias") + ' de ' + secFmtH(need.block) + '</b>' : ' · carga completa';
-            else if (sectorData.jornada) info += ' · sem bloco padrão (defina em Marcar dias)';
-            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span>' + esc(secClassName(u.class_id)) + ' · <b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + info + '</span><span>' +
-              '<button class="btn small" data-sec-mark="' + u.id + '">Marcar dias</button> ' +
-              '<button class="btn small" data-sec-uc-teacher="' + u.id + '">Trocar professor</button>' + del("sector_ucs", u.id) + '</span></div>';
-          }).join("") + '</div>';
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar aula</h3>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
-          D.lessons.slice(-12).reverse().map(function (l) { var u = D.ucs.filter(function (x) { return x.id === l.uc_id; })[0]; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' + del("sector_lessons", l.id) + '</div>'; }).join("") + '</div>';
+        h += "</div>";
         return h;
       }
       function sectorInstitutionsHtml() {
@@ -3280,6 +3299,34 @@
             done(okMsg);
           });
         }
+        var secTabBtns = Array.prototype.slice.call(el.querySelectorAll("[data-sectab]"));
+        function secShowTab(id, focus) {
+          secIoTab = id;
+          try { sessionStorage.setItem("ctpi-io-tab", id); } catch (e) {}
+          secTabBtns.forEach(function (btn) {
+            var on = btn.getAttribute("data-sectab") === id;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-selected", on ? "true" : "false");
+            btn.tabIndex = on ? 0 : -1;
+            if (on && focus) btn.focus();
+          });
+          el.querySelectorAll("[data-secpanel]").forEach(function (panel) {
+            var on = panel.getAttribute("data-secpanel") === id;
+            panel.hidden = !on;
+            panel.style.display = on ? "" : "none";
+          });
+        }
+        secTabBtns.forEach(function (btn, idx) {
+          btn.addEventListener("click", function () { secShowTab(btn.getAttribute("data-sectab"), false); });
+          btn.addEventListener("keydown", function (e) {
+            var n = null;
+            if (e.key === "ArrowRight") n = secTabBtns[(idx + 1) % secTabBtns.length];
+            else if (e.key === "ArrowLeft") n = secTabBtns[(idx - 1 + secTabBtns.length) % secTabBtns.length];
+            else if (e.key === "Home") n = secTabBtns[0];
+            else if (e.key === "End") n = secTabBtns[secTabBtns.length - 1];
+            if (n) { e.preventDefault(); secShowTab(n.getAttribute("data-sectab"), true); }
+          });
+        });
         var b;
         b = document.getElementById("secSectorSel");
         if (b) b.addEventListener("change", function () {
@@ -3680,7 +3727,7 @@
           return;
         }
         var cur = secCurrentSector();
-        var html = '<div class="page-head"><div><h1>Painel do setor</h1><div class="sub">Modo I.O.: visão geral' + (cur ? ' de <b>' + esc(cur.name) + '</b>' : '') + ', turmas, professores vinculados, contratos, U.C.s e aulas delegadas. O professor vê somente o que for delegado a ele, em Minha regência.</div></div>' +
+        var html = '<div class="page-head"><div><h1>Painel do setor</h1><div class="sub">Modo I.O.' + (cur ? ' · <b>' + esc(cur.name) + '</b>' : '') + ': use as abas Visão geral, Turmas e U.C.s e Professores. O professor vê somente o que for delegado a ele, em Minha regência.</div></div>' +
           '<button class="btn small" id="secReload">Atualizar</button></div>';
         html += sectorAdminHtml();
         el.innerHTML = html;
@@ -6394,7 +6441,7 @@
         }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "setor", target: null, title: "Painel do setor (modo I.O.)",
-            text: "No modo I.O., o Painel do setor reúne a gestão: visão geral com professores, turmas e U.C.s delegadas, aulas da semana, carga de cada professor no ciclo 21→20 com exportação em CSV, conflitos e próximas aulas. Ali você vincula professores escolhendo contas já aprovadas (sem convite), configura o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada), cadastra turmas e delega U.C.s — com bloco padrão, o sistema calcula quantos dias faltam e Marcar dias agenda em lote. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+            text: "No modo I.O., o Painel do setor é dividido em três abas. Visão geral: indicadores, carga de cada professor no ciclo 21→20 e em relação ao contrato, com exportação em CSV, conflitos e próximas aulas. Turmas e U.C.s: cadastre as turmas e delegue as U.C.s — com bloco padrão, o sistema calcula quantos dias faltam e Marcar dias agenda em lote — e delegue aulas avulsas. Professores: vincule contas já aprovadas (sem convite), marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). O seletor de setor no topo vale para as três abas. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
         }
         if (typeof secIsAdmin === "function" && secIsAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",
