@@ -80,3 +80,19 @@ que congela papel/status/e-mail para não-admins.
 - RLS por setor: I.O. só lê/escreve o(s) setor(es) dele e só vincula/
   desvincula professores (não nomeia I.O.); professor lê somente o delegado
   a ele em cada setor.
+
+## Contrato do professor e jornada (2026-12-14)
+- O contrato fica em colunas de `sector_teachers` (carga semanal/mensal,
+  limite de horas/dia, interjornada, intrajornada e modo bloquear/avisar
+  por regra). Só o I.O. do setor do professor (ou o admin) edita: a
+  política de escrita de `sector_teachers` foi dividida em
+  insert/update/delete, com update/delete restritos a quem gerencia um
+  setor do professor.
+- A conferência de jornada é no servidor (`teacher_lesson_issues()` +
+  gatilhos de aula e de troca de professor da U.C.), somando todos os
+  setores: sobreposição sempre bloqueia; interjornada/limite do dia/
+  intrajornada bloqueiam ou avisam conforme o contrato. A RPC
+  `teacher_lesson_check()` (só I.O./admin) devolve apenas mensagens
+  genéricas para a tela, sem detalhe de outro setor.
+- Reversível: SQL aditivo; o cliente degrada sem ele e o rollback do
+  cliente é o commit d19d3ef.

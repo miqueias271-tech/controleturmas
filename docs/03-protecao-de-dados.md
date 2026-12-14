@@ -50,3 +50,11 @@ instituição → setores → professores e quem é I.O./professor em cada setor
 Migração cria "Faculdade SENAI Roberto Mange" → "Energia e Automação" e
 move tudo já delegado para esse setor. A lista de contas vinculáveis expõe
 apenas nome e e-mail de contas ativas, somente a I.O./administrador.
+
+## Contrato e jornada (2026-12-14)
+`sector_teachers` ganhou os dados de contrato do professor (carga
+contratada e parâmetros de jornada) e `sector_ucs` o bloco padrão da aula
+(início, término, sala). São dados de gestão do setor: leitura e escrita
+seguem a RLS existente (I.O. do setor/admin; professor lê só o dele).
+Nenhum dado novo é exposto a outros professores; mensagens de impedimento
+não revelam detalhes de outro setor.

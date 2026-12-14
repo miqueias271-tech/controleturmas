@@ -60,3 +60,16 @@ Simulações só com contas de teste, nunca em produção nem contra terceiros.
   do admin (`set_sector_io()`); vínculo exige conta ativa e gestão do setor.
 - Vazamento de carga de outro setor: `teacher_day_hours()` devolve só o
   total de horas do dia (alerta de 10h), nenhum detalhe.
+
+## Ameaças novas consideradas (contrato/jornada)
+- Delegar quebrando interjornada ou limite do dia em outro setor: gatilho
+  no servidor confere somando todos os setores, com trava consultiva por
+  professor contra envios simultâneos; modo "avisar" exige confirmação na
+  tela, modo "bloquear" recusa no banco mesmo via API direta.
+- I.O. de outro setor alterando o contrato de um professor: update de
+  `sector_teachers` restrito ao I.O. de um setor do professor ou admin.
+- Vazamento pela conferência prévia: `teacher_lesson_check()` exige
+  I.O./admin e devolve só mensagens genéricas (horário em que o descanso
+  se completa), sem turma, U.C. ou setor alheio.
+- Marcar dias em lote furando regra: cada aula é inserida individualmente
+  e passa pelo mesmo gatilho; dias impedidos são pulados com o motivo.

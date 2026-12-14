@@ -62,3 +62,15 @@ Repetir a cada recurso novo, antes de publicar — nas duas versões
   sobreposta deve ser impedida, sem detalhe do outro setor).
 - [x] Cliente publicado com degradação amigável (modo legado) se o SQL
   ainda não rodou.
+
+## Contrato do professor e jornada
+- [ ] Rodar `docs/supabase-jornada-contrato.sql` no SQL Editor e conferir
+  "Success. No rows returned".
+- [ ] Testar interjornada: aula até 22h30 e delegação às 7h do dia
+  seguinte deve ser impedida, indicando 9h30.
+- [ ] Testar Marcar dias em lote com um dia em conflito (deve pular com
+  motivo) e troca de professor de U.C. com impedimento.
+- [x] Cliente publicado com degradação se o SQL ainda não rodou (sem
+  botão de contrato; conferência anterior mantida).
+- [x] Rollback registrado: commit d19d3ef (cliente anterior) em
+  `workspace/cloud-build/rollback-d19d3ef/`.
