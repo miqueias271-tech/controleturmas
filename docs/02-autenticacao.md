@@ -55,3 +55,12 @@ que congela papel/status/e-mail para não-admins.
   somente leitura. Vínculo automático pelo e-mail da conta via função
   `claim_sector_teacher()` (sem parâmetro do cliente; só vincula o próprio
   e-mail autenticado, se o vínculo estiver sem dono).
+
+## Gestão de setor (I.O.) — fase 2 (2026-12-14)
+- Dashboard "Visão geral do setor" (indicadores, carga por professor no ciclo
+  21→20, conflitos do setor, próximas aulas e exportação CSV do fechamento)
+  visível somente para `io` e para o administrador geral, que usa a área do
+  setor exatamente como um I.O. — sem nenhum selo ou rótulo adicional na
+  interface. Nenhuma regra de segurança mudou: a leitura continua filtrada
+  pela RLS das tabelas `sector_*` e o professor não tem acesso a essa tela
+  nem aos dados de outros professores.
