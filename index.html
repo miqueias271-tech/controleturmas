@@ -1454,6 +1454,44 @@
       .time, .stat-box b, .cal-day .dnum, td.num, .summary-box b { font-variant-numeric: tabular-nums; }
       .btn:active, .nav-btn:active, .icon-btn:active { transform: scale(.98); }
       .btn, .nav-btn, .icon-btn { transition: background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease; }
+
+      /* ===== guia de primeiro acesso (tour) ===== */
+      .side-foot-row #btnInstall { flex: 1.35; }
+      .side-foot-row #btnGuideTop { flex: 0 0 42px; font-weight: 900; justify-content: center; }
+      .tour-block { position: fixed; inset: 0; z-index: 140; background: transparent; }
+      .tour-spot { position: fixed; z-index: 141; border: 3px solid var(--accent); border-radius: 16px; pointer-events: none;
+        box-shadow: 0 0 0 9999px rgba(10, 26, 22, .55), 0 0 0 6px rgba(45, 212, 191, .30); transition: all .35s ease; animation: tourPulse 1.6s ease-in-out infinite; }
+      @keyframes tourPulse { 0%,100% { box-shadow: 0 0 0 9999px rgba(10,26,22,.55), 0 0 0 4px rgba(45,212,191,.40); } 50% { box-shadow: 0 0 0 9999px rgba(10,26,22,.55), 0 0 0 10px rgba(45,212,191,.16); } }
+      .tour-dim { position: fixed; inset: 0; z-index: 141; background: rgba(10, 26, 22, .55); pointer-events: none; }
+      .tour-card { position: fixed; z-index: 142; width: min(92vw, 390px); background: #fffdf6; color: #1e2a27; border: 1px solid rgba(12, 74, 66, .30);
+        border-radius: 20px; box-shadow: 0 28px 60px rgba(0,0,0,.45); padding: 20px; transition: top .35s ease, left .35s ease; }
+      :root[data-theme="dark"] .tour-card, :root[data-theme="glass"] .tour-card, :root[data-theme="foundra-dark"] .tour-card,
+      :root[data-theme="glass-warm"] .tour-card, :root[data-theme="raveno"] .tour-card, :root[data-theme="neon-lime"] .tour-card,
+      :root[data-theme="carvao-limao"] .tour-card, :root[data-theme="verde-profundo"] .tour-card, :root[data-theme="glass-blue"] .tour-card {
+        background: #1d2823; color: #eef2f0; border-color: rgba(94, 234, 212, .35); }
+      @media (prefers-color-scheme: dark) {
+        :root[data-theme="system"] .tour-card { background: #1d2823; color: #eef2f0; border-color: rgba(94, 234, 212, .35); }
+        :root[data-theme="system"] .tour-count { color: #5eead4; }
+        :root[data-theme="system"] .tour-dots span { background: rgba(94, 234, 212, .28); }
+      }
+      .tour-card h3 { font-size: 19px; letter-spacing: -.01em; margin: 0 0 7px; }
+      .tour-card p { margin: 0; color: inherit; opacity: .88; font-size: 14.5px; line-height: 1.55; }
+      .tour-count { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-dark); margin-bottom: 8px; }
+      :root[data-theme="dark"] .tour-count, :root[data-theme="glass"] .tour-count, :root[data-theme="foundra-dark"] .tour-count,
+      :root[data-theme="glass-warm"] .tour-count, :root[data-theme="raveno"] .tour-count, :root[data-theme="neon-lime"] .tour-count,
+      :root[data-theme="carvao-limao"] .tour-count, :root[data-theme="verde-profundo"] .tour-count, :root[data-theme="glass-blue"] .tour-count { color: #5eead4; }
+      .tour-dots { display: flex; gap: 6px; margin: 16px 0 14px; }
+      .tour-dots span { width: 8px; height: 8px; border-radius: 999px; background: rgba(12, 74, 66, .25); }
+      :root[data-theme="dark"] .tour-dots span, :root[data-theme="glass"] .tour-dots span, :root[data-theme="foundra-dark"] .tour-dots span,
+      :root[data-theme="glass-warm"] .tour-dots span, :root[data-theme="raveno"] .tour-dots span, :root[data-theme="neon-lime"] .tour-dots span,
+      :root[data-theme="carvao-limao"] .tour-dots span, :root[data-theme="verde-profundo"] .tour-dots span, :root[data-theme="glass-blue"] .tour-dots span { background: rgba(94, 234, 212, .28); }
+      .tour-dots span.on { background: var(--accent); width: 22px; }
+      .tour-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .tour-acts .spacer { flex: 1; }
+      .tour-skip { border: 0; background: transparent; color: inherit; opacity: .75; font-weight: 700; padding: 9px 6px; min-height: 42px; font-family: "Archivo", system-ui, sans-serif; }
+      .tour-skip:hover { opacity: 1; text-decoration: underline; }
+      @media (max-width: 560px) { .tour-card { padding: 17px; } .tour-card h3 { font-size: 17.5px; } }
+      @media print { .tour-block, .tour-spot, .tour-dim, .tour-card { display: none !important; } }
 </style>
   </head>
   <body>
@@ -2736,6 +2774,7 @@
           '<div class="side-foot-row">' +
           '<button id="btnTheme" title="Estilo visual: ' + esc(themeLabel()) + '">' + icon((appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "moon" : "sun", 16) + " Tema</button>" +
           '<button id="btnInstall">' + icon("download", 16) + (" " + installLabel()) + "</button>" +
+          '<button id="btnGuideTop" type="button" aria-label="Ver guia de uso" title="Ver guia de uso">?</button>' +
           "</div>" +
           (au ? '<button id="btnLogout" style="justify-content:center">' + icon("x", 16) + " Sair</button>" : "") +
           "</div>";
@@ -2771,6 +2810,8 @@
         var buc = document.getElementById("btnUserCard");
         if (buc) buc.addEventListener("click", function () { ui.view = "dados"; render(); window.scrollTo(0, 0); });
         document.getElementById("btnInstall").addEventListener("click", installApp);
+        var bgt = document.getElementById("btnGuideTop");
+        if (bgt) bgt.addEventListener("click", function () { startTour(true); });
         var lo = document.getElementById("btnLogout"); if (lo) lo.addEventListener("click", function () {
           openModal("<h2>Sair da conta?</h2><div class='m-sub'>Seus dados ficam salvos na nuvem, na sua conta. Na próxima vez, entre com seu e-mail e senha para continuar de onde parou.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='outYes2'>Sair</button></div>");
           document.getElementById("outYes2").addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
@@ -5082,6 +5123,8 @@
           '<div class="cfg-seg"><button data-cfg="reduceMotion" data-val="false"' + (!appConfig.reduceMotion ? ' class="active"' : "") + '>Animações normais</button><button data-cfg="reduceMotion" data-val="true"' + (appConfig.reduceMotion ? ' class="active"' : "") + ">Reduzir animações</button></div></div>" +
           '<div class="card card-pad"><h3>' + icon("shield", 17) + ' Privacidade e sessão</h3><div class="card-sub">Por segurança, a sua conta é <b>desconectada automaticamente</b> depois desse tempo sem uso neste aparelho — assim, se você esquecer o app aberto num computador compartilhado, ninguém entra na sua conta. O ajuste vale para este aparelho: num computador da escola, escolha um tempo menor; no seu celular, um tempo maior.</div>' +
           '<div class="cfg-label">Desconectar após inatividade de</div>' + cfgSegHTML("sessionTimeout", [["30", "30 minutos"], ["60", "1 hora"], ["240", "4 horas"], ["480", "8 horas"], ["1440", "24 horas"], ["0", "Nunca"]]) + "</div>" +
+          '<div class="card card-pad" id="cfgGuideCard"><h3>' + icon("book", 17) + ' Guia de uso</h3><div class="card-sub">Um passeio rápido pelas telas principais — Dashboard, turmas e professores, U.C.s, agenda, ciclo, conflitos e backup. Ele aparece sozinho só no primeiro acesso de uma conta nova; aqui você revê quando quiser.</div>' +
+          '<button class="btn primary" id="btnGuideConfig" type="button">Ver guia de uso</button></div>' +
           '<div class="card card-pad"><h3>Restaurar</h3><div class="card-sub">Volta a aparência ao padrão original. Seus dados (professores, turmas, U.C.s e aulas) não são afetados.</div>' +
           '<button class="btn" id="cfgReset">Restaurar aparência padrão</button>' +
           '<div style="margin-top:14px;font-size:13.5px;color:var(--ink-2)">Estilo visual: <b>' + themeLabel() + '</b> · Cor: <b>' + esc(appConfig.accent) + '</b> · Texto: <b>' + esc(appConfig.fontSize) + '</b></div></div>' +
@@ -5104,6 +5147,8 @@
             toast("Cortes de turno atualizados: manhã até " + m + " · tarde até " + t + " · noite depois.");
           });
         });
+        var bgc = document.getElementById("btnGuideConfig");
+        if (bgc) bgc.addEventListener("click", function () { startTour(true); });
         document.getElementById("cfgReset").addEventListener("click", function () {
           appConfig = Object.assign({}, DEFAULT_CONFIG); applyConfig(); render(); toast("Aparência restaurada ao padrão.");
         });
@@ -5124,8 +5169,10 @@
         if (au2 && au2.role === "admin") items.push({ id: "admin", label: "Administração geral", icon: "shield" });
         openModal("<h2>Mais opções</h2><div class='m-sub'>Turmas, professores, ciclo, backup, configurações e a busca global.</div><div class='more-grid'>" +
           items.map(function (n) { return '<button data-more="' + n.id + '">' + icon(n.icon, 20) + "<span>" + n.label + "</span></button>"; }).join("") +
+          '<button data-more-guide>' + icon("book", 20) + "<span>Ver guia de uso</span></button>" +
           '<button data-more-install>' + icon("download", 20) + "<span>" + installLabel() + "</span></button>" +
           '<button data-more-logout>' + icon("x", 20) + "<span>Sair da conta</span></button>" + "</div><div class='foot'><button class='btn' data-close>Fechar</button></div>");
+        var mg = document.querySelector("[data-more-guide]"); if (mg) mg.addEventListener("click", function () { closeModal(); startTour(true); });
         var mi = document.querySelector("[data-more-install]"); if (mi) mi.addEventListener("click", function () { closeModal(); installApp(); });
         var ml = document.querySelector("[data-more-logout]"); if (ml) ml.addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
         document.querySelectorAll("[data-more]").forEach(function (b) { b.addEventListener("click", function () { ui.view = b.getAttribute("data-more"); closeModal(); render(); window.scrollTo(0, 0); }); });
@@ -5202,6 +5249,201 @@
         });
       }
 
+      /* ================= Guia de primeiro acesso (tour guiado) =================
+         Mesmo tipo de guia da Agenda de Laboratórios: destaque visual no
+         elemento de cada passo, Próximo/Anterior/Pular/Concluir, contador,
+         ESC fecha. Conta nova sem dados vê o guia na primeira entrada;
+         quem já tem dados/uso neste aparelho não é incomodado (marcado
+         como visto em silêncio). Para rever: Configurações → Guia de uso,
+         botão "?" no menu lateral ou "Ver guia de uso" no menu Mais. */
+      var tourState = { open: false, idx: 0, steps: [], lastFocus: null, checkedFor: null, pendingFor: null };
+      function tourUser() {
+        var au = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
+        return (au && au.email) ? au : null;
+      }
+      function tourSeenKey(email) { return "ctpi-tour-seen-" + normEmail(email); }
+      function markTourSeen(email) { try { localStorage.setItem(tourSeenKey(email), "1"); } catch (e) {} }
+      function tourHasData(d) {
+        return !!(d && (((d.teachers || []).length) || ((d.classes || []).length) || ((d.ucs || []).length) || ((d.lessons || []).length)));
+      }
+      function maybeShowTour() {
+        if (tourState.open) return;
+        var au = tourUser();
+        if (!au) return;
+        var email = normEmail(au.email);
+        if (tourState.checkedFor === email || tourState.pendingFor === email) return;
+        var seen = null;
+        try { seen = localStorage.getItem(tourSeenKey(email)); } catch (e) {}
+        if (seen) { tourState.checkedFor = email; return; }
+        /* Quem já usa não é incomodado: já tem dados na conta ou neste aparelho */
+        if (tourHasData(state) || tourHasData(getSnapshot(email))) {
+          markTourSeen(email); tourState.checkedFor = email; return;
+        }
+        tourState.pendingFor = email;
+        var tries = 0;
+        (function attempt() {
+          setTimeout(function () {
+            var now = tourUser();
+            if (tourState.open || !now || normEmail(now.email) !== email) { tourState.pendingFor = null; return; }
+            /* Espera um modal aberto fechar (ex.: oferta de importar dados
+               deste aparelho para a nuvem) antes de decidir */
+            if (isModalOpen() && tries < 20) { tries++; attempt(); return; }
+            tourState.pendingFor = null;
+            tourState.checkedFor = email;
+            var seen2 = null;
+            try { seen2 = localStorage.getItem(tourSeenKey(email)); } catch (e) {}
+            if (seen2) return;
+            if (tourHasData(state) || tourHasData(getSnapshot(email))) { markTourSeen(email); return; }
+            startTour(false);
+          }, tries ? 1500 : 700);
+        })();
+      }
+      function tourSteps() {
+        return [
+          { view: "dashboard", target: null, title: "Bem-vindo ao Controle de Turmas e Professores",
+            text: "Aqui você organiza turmas, professores, unidades curriculares (U.C.s), a agenda dos três turnos e o fechamento do ciclo 21→20 — com alertas quando algo se sobrepõe. Este guia rápido mostra o caminho; você pode pular e rever depois em Configurações." },
+          { view: "dashboard", target: "#view-dashboard .kpis", title: "Dashboard: o mês de relance",
+            text: "Os indicadores mostram horas de aula, aulas, planejamento e eventos do mês. Logo abaixo fica o calendário do mês — toque num dia para ver os compromissos dele — e os próximos compromissos. Os filtros no topo recortam tudo por professor, turma e turno." },
+          { view: "turmas", target: "#clsNew", title: "Turmas e professores",
+            text: "Comece cadastrando os professores (menu Professores) e as turmas aqui, com nome e turno — manhã, tarde ou noite. Eles são a base de tudo: sem turma e professor, não há U.C. nem aula para agendar." },
+          { view: "unidades", target: "#ucNew", title: "Unidades curriculares (U.C.s)",
+            text: "Cada U.C. liga uma turma, um professor e uma carga horária. Ao criar, escolha o tipo: Ensino Médio (aulas na grade, com recorrência por dia da semana), Curso Técnico (blocos de horário) ou Outros cursos (horários livres). Depois, em Marcar dias, você agenda muitos dias de uma vez e acompanha o progresso até fechar a carga." },
+          { view: "agenda", target: "#agSeg", title: "Agenda",
+            text: "Veja os compromissos por dia, semana ou mês, com filtros por professor, turma, turno e tipo. Daqui você também cria uma aula avulsa, um planejamento ou um evento fora de sala." },
+          { view: "ciclo", target: "#view-ciclo .kpis", title: "Ciclo 21→20",
+            text: "O fechamento conta as horas de 21 de um mês a 20 do mês seguinte: totais por professor e por turma, horas por semana e o relatório imprimível para o fechamento. Se um mês precisar de datas diferentes (férias, recesso), personalize só aquele ciclo." },
+          { view: "conflitos", target: "#view-conflitos .rule-note", title: "Central de Conflitos",
+            text: "Só há conflito quando dois compromissos se sobrepõem no horário com o mesmo professor, a mesma turma ou a mesma sala — manhã, tarde e noite no mesmo dia, sem sobreposição, não é conflito. Separado disso, ninguém passa de 10h de aula por dia. Aqui você resolve cada problema editando ou excluindo o compromisso." },
+          { view: "dados", target: "#bkNow", title: "Conta, backup e configurações",
+            text: "Em Conta e backup você exporta e importa o arquivo JSON com todos os seus dados — faça backup de vez em quando e guarde o arquivo. Em Configurações ficam o tema claro/escuro, o estilo visual e o tempo de sessão. E para rever este guia quando quiser: Configurações → Ver guia de uso, ou o botão \"?\" do menu." }
+        ];
+      }
+      function tourVisibleEl(sel) {
+        if (!sel) return null;
+        var els = document.querySelectorAll(sel);
+        for (var i = 0; i < els.length; i++) {
+          var r = els[i].getBoundingClientRect();
+          if (r.width > 0 && r.height > 0 && getComputedStyle(els[i]).display !== "none" && getComputedStyle(els[i]).visibility !== "hidden") return els[i];
+        }
+        return null;
+      }
+      function startTour(manual) {
+        if (!tourUser() || tourState.open) return;
+        closeModal();
+        tourState.steps = tourSteps();
+        tourState.idx = 0;
+        tourState.open = true;
+        tourState.lastFocus = document.activeElement;
+        var block = document.createElement("div");
+        block.className = "tour-block"; block.id = "tourBlock";
+        block.setAttribute("aria-hidden", "true");
+        document.body.appendChild(block);
+        var spot = document.createElement("div");
+        spot.className = "tour-spot"; spot.id = "tourSpot"; spot.style.display = "none";
+        document.body.appendChild(spot);
+        var dim = document.createElement("div");
+        dim.className = "tour-dim"; dim.id = "tourDim"; dim.style.display = "none";
+        document.body.appendChild(dim);
+        var card = document.createElement("div");
+        card.className = "tour-card"; card.id = "tourCard";
+        card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", "Guia de uso do Controle de Turmas e Professores");
+        document.body.appendChild(card);
+        window.addEventListener("resize", tourReposition);
+        showTourStep();
+      }
+      function showTourStep() {
+        var step = tourState.steps[tourState.idx];
+        if (!step) { closeTour(true); return; }
+        if (step.view && ui.view !== step.view) { ui.view = step.view; render(); window.scrollTo(0, 0); }
+        var el = tourVisibleEl(step.target);
+        if (el) { try { el.scrollIntoView({ block: "center", inline: "nearest" }); } catch (e) { el.scrollIntoView(); } }
+        setTimeout(function () { if (tourState.open) renderTourCard(step, tourVisibleEl(step.target)); }, el ? 380 : 60);
+      }
+      function renderTourCard(step, el) {
+        var card = document.getElementById("tourCard");
+        if (!card) return;
+        var total = tourState.steps.length, idx = tourState.idx, last = idx === total - 1;
+        var dots = tourState.steps.map(function (_, i) { return "<span class='" + (i === idx ? "on" : "") + "'></span>"; }).join("");
+        card.innerHTML =
+          "<div class='tour-count'>Guia de uso · passo " + (idx + 1) + " de " + total + "</div>" +
+          "<h3>" + esc(step.title) + "</h3><p>" + esc(step.text) + "</p>" +
+          "<div class='tour-dots' aria-hidden='true'>" + dots + "</div>" +
+          "<div class='tour-acts'>" +
+            (last ? "" : "<button type='button' class='tour-skip' id='tourSkip'>Pular guia</button>") +
+            "<span class='spacer'></span>" +
+            (idx > 0 ? "<button type='button' class='btn' id='tourPrev'>Anterior</button>" : "") +
+            "<button type='button' class='btn primary' id='tourNext'>" + (last ? "Concluir" : "Próximo") + "</button>" +
+          "</div>";
+        document.getElementById("tourNext").addEventListener("click", function () {
+          if (last) closeTour(true); else { tourState.idx++; showTourStep(); }
+        });
+        var prev = document.getElementById("tourPrev");
+        if (prev) prev.addEventListener("click", function () { tourState.idx--; showTourStep(); });
+        var skip = document.getElementById("tourSkip");
+        if (skip) skip.addEventListener("click", function () { closeTour(true); });
+        tourPlace(el);
+        var nextBtn = document.getElementById("tourNext");
+        if (nextBtn) nextBtn.focus();
+      }
+      function tourPlace(el) {
+        var card = document.getElementById("tourCard");
+        var spot = document.getElementById("tourSpot");
+        var dim = document.getElementById("tourDim");
+        if (!card) return;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var cw = Math.min(vw * 0.92, 390);
+        card.style.width = cw + "px";
+        var ch = card.offsetHeight || 260;
+        if (el) {
+          var r = el.getBoundingClientRect(), pad = 7;
+          var sx = Math.max(4, r.left - pad), sy = Math.max(4, r.top - pad);
+          var sw = Math.min(vw - sx - 4, r.width + pad * 2), sh = Math.min(vh - sy - 4, r.height + pad * 2);
+          spot.style.display = "block"; dim.style.display = "none";
+          spot.style.left = sx + "px"; spot.style.top = sy + "px";
+          spot.style.width = sw + "px"; spot.style.height = sh + "px";
+          var top = sy + sh + 16;
+          if (top + ch > vh - 12) top = sy - ch - 16;
+          if (top < 12) top = Math.max(12, vh - ch - 12);
+          var left = Math.min(Math.max(12, sx), Math.max(12, vw - cw - 12));
+          card.style.top = top + "px"; card.style.left = left + "px";
+        } else {
+          spot.style.display = "none"; dim.style.display = "block";
+          card.style.top = Math.max(12, (vh - ch) / 2) + "px";
+          card.style.left = Math.max(12, (vw - cw) / 2) + "px";
+        }
+      }
+      function tourReposition() {
+        if (!tourState.open) return;
+        var step = tourState.steps[tourState.idx];
+        tourPlace(step ? tourVisibleEl(step.target) : null);
+      }
+      function closeTour(markSeen) {
+        if (!tourState.open) return;
+        tourState.open = false;
+        if (markSeen) { var au = tourUser(); if (au) markTourSeen(au.email); }
+        ["tourBlock", "tourSpot", "tourDim", "tourCard"].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.parentNode.removeChild(el);
+        });
+        window.removeEventListener("resize", tourReposition);
+        if (tourState.lastFocus && tourState.lastFocus.focus) { try { tourState.lastFocus.focus(); } catch (e) {} }
+      }
+      document.addEventListener("keydown", function (e) {
+        if (!tourState.open) return;
+        if (e.key === "Escape") { e.stopPropagation(); closeTour(true); }
+        else if (e.key === "ArrowRight") { var n = document.getElementById("tourNext"); if (n) n.click(); }
+        else if (e.key === "ArrowLeft") { var p = document.getElementById("tourPrev"); if (p) p.click(); }
+        else if (e.key === "Tab") {
+          var card = document.getElementById("tourCard");
+          if (!card) return;
+          var btns = card.querySelectorAll("button");
+          if (!btns.length) return;
+          var first = btns[0], lastBtn = btns[btns.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastBtn.focus(); }
+          else if (!e.shiftKey && document.activeElement === lastBtn) { e.preventDefault(); first.focus(); }
+        }
+      }, true);
+
       /* ================= Render geral ================= */
       function render() {
         var auNow = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
@@ -5223,6 +5465,7 @@
         else if (ui.view === "config") renderConfig();
         else if (ui.view === "busca") renderBusca();
         else if (ui.view === "relatorio") renderRelatorio();
+        maybeShowTour();
       }
       /* Abertura: com sessão ativa e conta liberada, entra direto; senão, tela de login */
       (function authBoot() {
