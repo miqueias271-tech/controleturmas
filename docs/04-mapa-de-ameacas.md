@@ -47,3 +47,16 @@ Simulações só com contas de teste, nunca em produção nem contra terceiros.
   da sessão autenticada no servidor, nunca um valor enviado pelo cliente.
 - Conta pendente/bloqueada acessando o setor: políticas exigem papel ativo
   (io/admin) ou vínculo da própria conta ativa.
+
+## Ameaças novas consideradas (instituições/setores)
+- I.O. de um setor lendo/delegando em outro: RLS por `sector_id`
+  (`is_sector_io()`), sem acesso cruzado.
+- Professor delegado em dois setores no mesmo horário: gatilho
+  `sector_lessons_conflict_guard` impede a delegação sobreposta em qualquer
+  setor (com trava consultiva contra envios simultâneos) e a mensagem não
+  revela detalhes do outro setor. Trocar o professor de uma U.C. passa pela
+  mesma conferência (`sector_ucs_teacher_guard`).
+- I.O. nomeando outro I.O. ou vinculando conta não aprovada: nomeação é só
+  do admin (`set_sector_io()`); vínculo exige conta ativa e gestão do setor.
+- Vazamento de carga de outro setor: `teacher_day_hours()` devolve só o
+  total de horas do dia (alerta de 10h), nenhum detalhe.

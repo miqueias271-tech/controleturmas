@@ -52,3 +52,13 @@ Repetir a cada recurso novo, antes de publicar — nas duas versões
 - [ ] Simular RLS com dois professores e confirmar isolamento.
 - [x] Cliente publicado com degradação amigável se o SQL ainda não rodou.
 - [ ] Nomear o primeiro I.O. e testar com conta de professor real.
+
+## Instituição → Setores → Professores
+- [ ] Rodar `docs/supabase-instituicoes-setores.sql` no SQL Editor e
+  conferir "Success. No rows returned".
+- [ ] Conferir migração: instituição/setor criados e delegações antigas
+  dentro de Energia e Automação.
+- [ ] Testar conflito entre setores com professor em dois setores (delegação
+  sobreposta deve ser impedida, sem detalhe do outro setor).
+- [x] Cliente publicado com degradação amigável (modo legado) se o SQL
+  ainda não rodou.

@@ -42,3 +42,11 @@ professor lê somente linhas ligadas ao vínculo dele
 (`sector_teachers.user_id = auth.uid()`); ninguém mais lê; professor não
 escreve nada do setor. A gestão pessoal (`app_data`) segue isolada por dono,
 sem relação com as tabelas do setor.
+
+## Instituições e setores (2026-12-14)
+`institutions`, `sectors` e `sector_members` guardam a estrutura
+instituição → setores → professores e quem é I.O./professor em cada setor.
+`sector_classes`/`sector_ucs`/`sector_lessons` ganharam `sector_id`.
+Migração cria "Faculdade SENAI Roberto Mange" → "Energia e Automação" e
+move tudo já delegado para esse setor. A lista de contas vinculáveis expõe
+apenas nome e e-mail de contas ativas, somente a I.O./administrador.

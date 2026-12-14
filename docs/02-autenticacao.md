@@ -64,3 +64,19 @@ que congela papel/status/e-mail para não-admins.
   interface. Nenhuma regra de segurança mudou: a leitura continua filtrada
   pela RLS das tabelas `sector_*` e o professor não tem acesso a essa tela
   nem aos dados de outros professores.
+
+## Instituição → Setores → Professores (2026-12-14)
+- Novas tabelas `institutions`, `sectors` e `sector_members` (vínculo
+  conta/professor ↔ setor, papel `io` ou `teacher` por setor). Um professor
+  pode estar em vários setores; o I.O. é nomeado por setor, só pelo
+  administrador geral (`set_sector_io()`), que também mantém `profiles.role`
+  em sincronia. O administrador gerencia todas as instituições/setores sem
+  selo adicional na interface.
+- Vínculo sem convite: I.O./admin escolhe uma conta já aprovada
+  (`list_linkable_accounts()` devolve só nome/e-mail de contas ativas, e só
+  para I.O./admin) e vincula com `link_account_to_sector()`, que confere no
+  servidor se quem chama gerencia aquele setor. Vínculos antigos por e-mail
+  (`claim_sector_teacher()`) continuam valendo.
+- RLS por setor: I.O. só lê/escreve o(s) setor(es) dele e só vincula/
+  desvincula professores (não nomeia I.O.); professor lê somente o delegado
+  a ele em cada setor.

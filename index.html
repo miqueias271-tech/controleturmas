@@ -1906,16 +1906,28 @@
         });
       }
 
-      /* ================= Setor (I.O.) — fase 1 =================
-         Tabelas sector_* no Supabase com RLS: I.O./admin gerenciam tudo;
-         professor lê somente o delegado ao vínculo dele (somente leitura).
-         A gestão pessoal (app_data) continua separada e intacta. */
+      /* ================= Instituição → Setores → Professores =================
+         Tabelas institutions/sectors/sector_members + sector_* no Supabase
+         com RLS: I.O. só gerencia o(s) setor(es) dele; professor lê somente
+         o delegado a ele em cada setor; admin gerencia tudo discretamente.
+         Conflito de professor entre setores é bloqueado no servidor.
+         Antes do SQL novo, cai para o modo legado (setor único). */
       var sectorData = null;
-      function isIOorAdmin() { return !!(cloudProfile && (cloudProfile.role === "io" || cloudProfile.role === "admin")); }
+      var secSelSector = null;
+      try { secSelSector = localStorage.getItem("ctpi-sector") || null; } catch (e) {}
+      function secIsAdmin() { return !!(cloudProfile && cloudProfile.role === "admin"); }
+      function isIOorAdmin() {
+        if (!cloudProfile) return false;
+        if (cloudProfile.role === "io" || cloudProfile.role === "admin") return true;
+        return !!(sectorData && (sectorData.members || []).some(function (m) { return m.user_id === cloudProfile.id && m.member_role === "io"; }));
+      }
       function sectorLoad() {
         if (!supa || !cloudProfile) return Promise.resolve(null);
         return supa.rpc("claim_sector_teacher").then(function () {
           return Promise.all([
+            supa.from("institutions").select("*").order("name"),
+            supa.from("sectors").select("*").order("name"),
+            supa.from("sector_members").select("*"),
             supa.from("sector_classes").select("*").order("name"),
             supa.from("sector_teachers").select("*").order("name"),
             supa.from("sector_ucs").select("*").order("name"),
@@ -1923,9 +1935,59 @@
           ]);
         }).then(function (rs) {
           for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
-          sectorData = { classes: rs[0].data || [], teachers: rs[1].data || [], ucs: rs[2].data || [], lessons: rs[3].data || [] };
-          return sectorData;
-        }).catch(function (e) { sectorData = { error: (e && e.message) || "erro" }; return sectorData; });
+          sectorData = { legacy: false, institutions: rs[0].data || [], sectors: rs[1].data || [], members: rs[2].data || [],
+            classes: rs[3].data || [], teachers: rs[4].data || [], ucs: rs[5].data || [], lessons: rs[6].data || [], accounts: [] };
+          if (!isIOorAdmin()) return sectorData;
+          return supa.rpc("list_linkable_accounts").then(function (r) {
+            sectorData.accounts = (r && !r.error && r.data) || [];
+            return sectorData;
+          }).catch(function () { return sectorData; });
+        }).catch(function () {
+          /* SQL de instituições/setores ainda não rodado: modo legado. */
+          return Promise.all([
+            supa.from("sector_classes").select("*").order("name"),
+            supa.from("sector_teachers").select("*").order("name"),
+            supa.from("sector_ucs").select("*").order("name"),
+            supa.from("sector_lessons").select("*").order("lesson_date").order("start_time")
+          ]).then(function (rs) {
+            for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
+            sectorData = { legacy: true, institutions: [], sectors: [], members: [], accounts: [],
+              classes: rs[0].data || [], teachers: rs[1].data || [], ucs: rs[2].data || [], lessons: rs[3].data || [] };
+            return sectorData;
+          }).catch(function (e) { sectorData = { error: (e && e.message) || "erro" }; return sectorData; });
+        });
+      }
+      function secMyTeacher() { return (sectorData.teachers || []).filter(function (t) { return t.user_id === cloudProfile.id; })[0] || null; }
+      function secManageableSectors() {
+        if (!sectorData || sectorData.legacy) return [];
+        if (secIsAdmin()) return sectorData.sectors;
+        var mine = {};
+        (sectorData.members || []).forEach(function (m) { if (m.user_id === cloudProfile.id && m.member_role === "io") mine[m.sector_id] = 1; });
+        return sectorData.sectors.filter(function (s) { return mine[s.id]; });
+      }
+      function secCurrentSector() {
+        var list = secManageableSectors();
+        if (!list.length) return null;
+        var cur = list.filter(function (s) { return s.id === secSelSector; })[0] || list[0];
+        secSelSector = cur.id;
+        return cur;
+      }
+      function secSectorName(id) { var s = (sectorData.sectors || []).filter(function (x) { return x.id === id; })[0]; return s ? s.name : "Setor"; }
+      function secInstName(sectorId) {
+        var s = (sectorData.sectors || []).filter(function (x) { return x.id === sectorId; })[0];
+        var i = s && (sectorData.institutions || []).filter(function (x) { return x.id === s.institution_id; })[0];
+        return i ? i.name : "";
+      }
+      function secFiltered(sectorId) {
+        if (!sectorData || sectorData.legacy || !sectorId) return sectorData;
+        var members = (sectorData.members || []).filter(function (m) { return m.sector_id === sectorId; });
+        var tids = {}; members.forEach(function (m) { if (m.teacher_id) tids[m.teacher_id] = 1; });
+        return { legacy: false, institutions: sectorData.institutions, sectors: sectorData.sectors,
+          members: members, accounts: sectorData.accounts,
+          classes: sectorData.classes.filter(function (c) { return c.sector_id === sectorId; }),
+          teachers: sectorData.teachers.filter(function (t) { return tids[t.id]; }),
+          ucs: sectorData.ucs.filter(function (u) { return u.sector_id === sectorId; }),
+          lessons: sectorData.lessons.filter(function (l) { return l.sector_id === sectorId; }) };
       }
       function secClassName(id) { var c = (sectorData.classes || []).filter(function (x) { return x.id === id; })[0]; return c ? c.name : "Turma"; }
       function secTeacherName(id) { var t = (sectorData.teachers || []).filter(function (x) { return x.id === id; })[0]; return t ? t.name : "—"; }
@@ -2795,7 +2857,8 @@
 
       /* Minha regência (setor/I.O.): na versão em nuvem esta função é
          substituída pela tela real ligada ao banco do setor. */
-            function renderRegencia() {
+      
+      function renderRegencia() {
         var el = document.getElementById("view-regencia");
         if (!el) return;
         if (!cloudProfile) { el.innerHTML = '<div class="card"><div class="empty"><b>Entre com sua conta</b>A regência do setor aparece depois do login.</div></div>'; return; }
@@ -2809,32 +2872,46 @@
           return;
         }
         var today = new Date(); today.setHours(0, 0, 0, 0);
-        var todayK = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
-        var myTeacher = sectorData.teachers.filter(function (t) { return t.user_id === cloudProfile.id; })[0] || null;
-        var html = '<div class="page-head"><div><h1>Minha regência</h1><div class="sub">O que o I.O. (Instrutor Orientador) delegou para você no setor — somente leitura. Sua gestão pessoal continua separada nas outras telas.</div></div>' +
+        var todayK = secKey(today);
+        var myTeacher = secMyTeacher();
+        var myUcs = myTeacher ? sectorData.ucs.filter(function (u) { return u.teacher_id === myTeacher.id; }) : [];
+        var html = '<div class="page-head"><div><h1>Minha regência</h1><div class="sub">O que o I.O. (Instrutor Orientador) delegou para você — somente leitura. Sua gestão pessoal continua separada nas outras telas.</div></div>' +
           '<button class="btn small" id="secReload">Atualizar</button></div>';
-        if (!sectorData.ucs.length && !isIOorAdmin()) {
+        if (!myUcs.length && !isIOorAdmin()) {
           html += '<div class="card"><div class="empty"><b>Nada delegado ainda</b>' +
-            (myTeacher ? 'Seu vínculo de professor já está ativo (' + esc(myTeacher.email) + '), mas o I.O. ainda não delegou turmas ou U.C.s para você.' :
-              'Quando o I.O. cadastrar seu e-mail (' + esc(cloudProfile.email) + ') e delegar turmas e U.C.s, elas aparecem aqui automaticamente.') +
+            (myTeacher ? 'Seu vínculo de professor já está ativo (' + esc(myTeacher.email) + '), mas ainda não delegaram turmas ou U.C.s para você.' :
+              'Quando o I.O. do seu setor vincular sua conta (' + esc(cloudProfile.email) + ') e delegar turmas e U.C.s, elas aparecem aqui automaticamente.') +
             '</div></div>';
         }
-        /* U.C.s visíveis (RLS já filtra: professor só vê as dele) */
-        sectorData.ucs.forEach(function (u) {
+        /* Minhas U.C.s, separadas por setor quando houver mais de um */
+        var mySectorIds = [];
+        myUcs.forEach(function (u) { if (u.sector_id && mySectorIds.indexOf(u.sector_id) < 0) mySectorIds.push(u.sector_id); });
+        function ucCard(u) {
           var lessons = sectorData.lessons.filter(function (l) { return l.uc_id === u.id; });
           var done = lessons.filter(function (l) { return l.lesson_date < todayK; }).reduce(function (a, l) { return a + secHours(l); }, 0);
           var total = Number(u.workload_hours || 0);
           var pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
           var next = lessons.filter(function (l) { return l.lesson_date >= todayK; }).slice(0, 6);
-          html += '<div class="card card-pad" style="margin-bottom:12px"><h3>' + esc(u.name) + '</h3>' +
-            '<div class="card-sub">Turma <b>' + esc(secClassName(u.class_id)) + '</b>' + (isIOorAdmin() ? ' · Professor: <b>' + esc(secTeacherName(u.teacher_id)) + '</b>' : '') +
+          return '<div class="card card-pad" style="margin-bottom:12px"><h3>' + esc(u.name) + '</h3>' +
+            '<div class="card-sub">Turma <b>' + esc(secClassName(u.class_id)) + '</b>' +
+            (u.sector_id ? ' · Setor <b>' + esc(secSectorName(u.sector_id)) + '</b>' : '') +
             ' · Carga horária: <b>' + total + 'h</b> · Cumpridas: <b>' + (Math.round(done * 10) / 10) + 'h</b> (' + pct + '%)</div>' +
             '<div style="height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0"><div style="height:100%;width:' + pct + '%;background:var(--accent,#0c7a5c)"></div></div>' +
             (next.length ? '<div style="display:grid;gap:6px">' + next.map(function (l) {
               return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="status-pill active">' + esc(secDate(l.lesson_date)) + '</span><b>' + secTime(l.start_time) + '–' + secTime(l.end_time) + '</b>' + (l.room ? '<span>Sala ' + esc(l.room) + '</span>' : '') + '</div>';
             }).join("") + '</div>' : '<div class="card-sub">Nenhuma aula futura delegada nesta U.C.</div>') +
             '</div>';
-        });
+        }
+        if (mySectorIds.length > 1) {
+          mySectorIds.forEach(function (sid) {
+            html += '<div class="page-head" style="margin-top:16px"><div><h1 style="font-size:20px">' + esc(secSectorName(sid)) + '</h1>' +
+              (secInstName(sid) ? '<div class="sub">' + esc(secInstName(sid)) + '</div>' : '') + '</div></div>';
+            myUcs.filter(function (u) { return u.sector_id === sid; }).forEach(function (u) { html += ucCard(u); });
+          });
+          myUcs.filter(function (u) { return !u.sector_id; }).forEach(function (u) { html += ucCard(u); });
+        } else {
+          myUcs.forEach(function (u) { html += ucCard(u); });
+        }
         if (isIOorAdmin()) html += sectorAdminHtml();
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
@@ -2842,43 +2919,44 @@
         if (isIOorAdmin()) sectorBindAdmin(el);
       }
 
-
       function secFmtH(h) { h = Math.round(h * 10) / 10; return String(h).replace(".", ",") + "h"; }
       function secKey(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-      function sectorDashboardHtml() {
+      function secCycle() {
         var now = new Date(); now.setHours(0, 0, 0, 0);
-        var todayK = secKey(now);
+        var s, e;
+        if (now.getDate() >= 21) { s = new Date(now.getFullYear(), now.getMonth(), 21); e = new Date(now.getFullYear(), now.getMonth() + 1, 20); }
+        else { s = new Date(now.getFullYear(), now.getMonth() - 1, 21); e = new Date(now.getFullYear(), now.getMonth(), 20); }
+        return { todayK: secKey(now), startK: secKey(s), endK: secKey(e) };
+      }
+      function sectorDashboardHtml(D) {
+        var now = new Date(); now.setHours(0, 0, 0, 0);
+        var cyc = secCycle();
         var monday = new Date(now); var dow = (now.getDay() + 6) % 7; monday.setDate(now.getDate() - dow);
         var sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
         var weekStartK = secKey(monday), weekEndK = secKey(sunday);
-        var cycStart, cycEnd;
-        if (now.getDate() >= 21) { cycStart = new Date(now.getFullYear(), now.getMonth(), 21); cycEnd = new Date(now.getFullYear(), now.getMonth() + 1, 20); }
-        else { cycStart = new Date(now.getFullYear(), now.getMonth() - 1, 21); cycEnd = new Date(now.getFullYear(), now.getMonth(), 20); }
-        var cycStartK = secKey(cycStart), cycEndK = secKey(cycEnd);
-        var ucById = {}; sectorData.ucs.forEach(function (u) { ucById[u.id] = u; });
-        var lessons = sectorData.lessons.map(function (l) { var u = ucById[l.uc_id] || {}; return { l: l, uc: u, teacherId: u.teacher_id || null, classId: u.class_id || null, hours: secHours(l) }; });
-        var linked = sectorData.teachers.filter(function (t) { return !!t.user_id; }).length;
-        var waiting = sectorData.teachers.length - linked;
+        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
+        var lessons = D.lessons.map(function (l) { var u = ucById[l.uc_id] || {}; return { l: l, uc: u, teacherId: u.teacher_id || null, classId: u.class_id || null, hours: secHours(l) }; });
+        var linked = D.teachers.filter(function (t) { return !!t.user_id; }).length;
+        var waiting = D.teachers.length - linked;
         var weekLessons = lessons.filter(function (x) { return x.l.lesson_date >= weekStartK && x.l.lesson_date <= weekEndK; });
         function kpiS(label, value, hint) { return '<div class="card kpi"><div class="k-label">' + label + '</div><div class="k-value">' + value + '</div><div class="k-hint">' + hint + '</div></div>'; }
-        var h = '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Visão geral do setor</h1><div class="sub">Ciclo atual: ' + secDate(cycStartK) + ' a ' + secDate(cycEndK) + ' (21→20).</div></div></div>';
+        var h = '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Visão geral do setor</h1><div class="sub">Ciclo atual: ' + secDate(cyc.startK) + ' a ' + secDate(cyc.endK) + ' (21→20).</div></div></div>';
         h += '<div class="kpis">' +
-          kpiS("Professores do setor", sectorData.teachers.length, linked + " com conta vinculada · " + waiting + " aguardando conta") +
-          kpiS("Turmas do setor", sectorData.classes.length, "turmas cadastradas pelo I.O.") +
-          kpiS("U.C.s delegadas", sectorData.ucs.length, secFmtH(sectorData.ucs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0)) + " de carga delegada") +
+          kpiS("Professores do setor", D.teachers.length, linked + " com conta vinculada · " + waiting + " aguardando conta") +
+          kpiS("Turmas do setor", D.classes.length, "turmas cadastradas pelo I.O.") +
+          kpiS("U.C.s delegadas", D.ucs.length, secFmtH(D.ucs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0)) + " de carga delegada") +
           kpiS("Aulas na semana", weekLessons.length, secFmtH(weekLessons.reduce(function (a, x) { return a + x.hours; }, 0)) + " de segunda a domingo") +
           '</div>';
-        /* Carga por professor + fechamento do ciclo */
-        var rows = sectorData.teachers.map(function (t) {
-          var myUcs = sectorData.ucs.filter(function (u) { return u.teacher_id === t.id; });
+        var rows = D.teachers.map(function (t) {
+          var myUcs = D.ucs.filter(function (u) { return u.teacher_id === t.id; });
           var delegated = myUcs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
-          var cyc = lessons.filter(function (x) { return x.teacherId === t.id && x.l.lesson_date >= cycStartK && x.l.lesson_date <= cycEndK; });
-          var scheduled = cyc.reduce(function (a, x) { return a + x.hours; }, 0);
-          var done = cyc.filter(function (x) { return x.l.lesson_date < todayK; }).reduce(function (a, x) { return a + x.hours; }, 0);
+          var c = lessons.filter(function (x) { return x.teacherId === t.id && x.l.lesson_date >= cyc.startK && x.l.lesson_date <= cyc.endK; });
+          var scheduled = c.reduce(function (a, x) { return a + x.hours; }, 0);
+          var done = c.filter(function (x) { return x.l.lesson_date < cyc.todayK; }).reduce(function (a, x) { return a + x.hours; }, 0);
           return { t: t, ucs: myUcs.length, delegated: delegated, scheduled: scheduled, done: done, remaining: Math.max(0, delegated - scheduled) };
         });
         h += '<div class="card card-pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Carga horária por professor — ciclo atual</h3><button class="btn small" id="secCsv">Exportar fechamento (CSV)</button></div>';
-        if (!rows.length) h += '<div class="empty"><b>Nenhum professor cadastrado</b>Cadastre os professores abaixo para acompanhar a carga de cada um.</div>';
+        if (!rows.length) h += '<div class="empty"><b>Nenhum professor vinculado</b>Vincule professores ao setor abaixo para acompanhar a carga de cada um.</div>';
         rows.forEach(function (r) {
           var pct = r.delegated > 0 ? Math.min(100, Math.round(r.done / r.delegated * 100)) : 0;
           h += '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>' + esc(r.t.name) + '</b> · ' + esc(r.t.email) + (r.t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') + '</span><span>' + r.ucs + (r.ucs === 1 ? " U.C." : " U.C.s") + ' · cumpridas <b>' + secFmtH(r.done) + '</b> de <b>' + secFmtH(r.delegated) + '</b> delegadas (' + pct + '%)</span></div>' +
@@ -2886,7 +2964,6 @@
             '<div class="card-sub" style="margin:6px 0 0">No ciclo: ' + secFmtH(r.scheduled) + ' agendadas · faltam agendar ' + secFmtH(r.remaining) + ' para fechar a carga delegada.</div></div>';
         });
         h += '</div>';
-        /* Conflitos do setor */
         var conflicts = [];
         var byDate = {};
         lessons.forEach(function (x) { (byDate[x.l.lesson_date] = byDate[x.l.lesson_date] || []).push(x); });
@@ -2908,103 +2985,232 @@
         });
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Conflitos do setor (' + conflicts.length + ')</h3>' +
           (conflicts.length ? conflicts.slice(0, 30).map(function (c) { return '<div style="padding:6px 0;border-bottom:1px solid var(--line)">' + esc(c) + '</div>'; }).join("") + (conflicts.length > 30 ? '<div class="card-sub" style="margin-top:8px">…e mais ' + (conflicts.length - 30) + ' conflitos.</div>' : '')
-            : '<div class="card-sub">Nenhum conflito: nenhum professor ou turma com aulas sobrepostas e ninguém acima de 10h num dia.</div>') + '</div>';
-        /* Próximas aulas do setor */
-        var upcoming = lessons.filter(function (x) { return x.l.lesson_date >= todayK; }).slice(0, 10);
+            : '<div class="card-sub">Nenhum conflito: nenhum professor ou turma com aulas sobrepostas e ninguém acima de 10h num dia. Delegações sobrepostas do mesmo professor em outro setor são impedidas na hora de delegar.</div>') + '</div>';
+        var upcoming = lessons.filter(function (x) { return x.l.lesson_date >= cyc.todayK; }).slice(0, 10);
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Próximas aulas do setor</h3>' +
           (upcoming.length ? upcoming.map(function (x) {
             return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span class="status-pill active">' + esc(secDate(x.l.lesson_date)) + '</span><b>' + secTime(x.l.start_time) + '–' + secTime(x.l.end_time) + '</b><span>' + esc(secClassName(x.classId)) + ' · ' + esc(x.uc.name || "") + ' · ' + esc(secTeacherName(x.teacherId)) + (x.l.room ? ' · Sala ' + esc(x.l.room) : '') + '</span></div>';
           }).join("") : '<div class="card-sub">Nenhuma aula futura delegada no setor.</div>') + '</div>';
         return h;
       }
-      function sectorExportCsv() {
-        var now = new Date(); now.setHours(0, 0, 0, 0);
-        var todayK = secKey(now);
-        var cycStart, cycEnd;
-        if (now.getDate() >= 21) { cycStart = new Date(now.getFullYear(), now.getMonth(), 21); cycEnd = new Date(now.getFullYear(), now.getMonth() + 1, 20); }
-        else { cycStart = new Date(now.getFullYear(), now.getMonth() - 1, 21); cycEnd = new Date(now.getFullYear(), now.getMonth(), 20); }
-        var cycStartK = secKey(cycStart), cycEndK = secKey(cycEnd);
-        var ucById = {}; sectorData.ucs.forEach(function (u) { ucById[u.id] = u; });
+      function sectorExportCsv(D) {
+        var cyc = secCycle();
+        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
         function q(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
         function num(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
         var lines = [["Professor", "E-mail", "Conta vinculada", "U.C.s delegadas", "Carga delegada (h)", "Horas agendadas no ciclo (h)", "Horas cumpridas no ciclo (h)", "Faltam agendar (h)", "Ciclo início", "Ciclo fim"].map(q).join(";")];
-        sectorData.teachers.forEach(function (t) {
-          var myUcs = sectorData.ucs.filter(function (u) { return u.teacher_id === t.id; });
+        D.teachers.forEach(function (t) {
+          var myUcs = D.ucs.filter(function (u) { return u.teacher_id === t.id; });
           var delegated = myUcs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
-          var cyc = sectorData.lessons.filter(function (l) { var u = ucById[l.uc_id]; return u && u.teacher_id === t.id && l.lesson_date >= cycStartK && l.lesson_date <= cycEndK; });
-          var scheduled = cyc.reduce(function (a, l) { return a + secHours(l); }, 0);
-          var done = cyc.filter(function (l) { return l.lesson_date < todayK; }).reduce(function (a, l) { return a + secHours(l); }, 0);
-          lines.push([t.name, t.email, t.user_id ? "sim" : "não", myUcs.length, num(delegated), num(scheduled), num(done), num(Math.max(0, delegated - scheduled)), cycStartK, cycEndK].map(q).join(";"));
+          var c = D.lessons.filter(function (l) { var u = ucById[l.uc_id]; return u && u.teacher_id === t.id && l.lesson_date >= cyc.startK && l.lesson_date <= cyc.endK; });
+          var scheduled = c.reduce(function (a, l) { return a + secHours(l); }, 0);
+          var done = c.filter(function (l) { return l.lesson_date < cyc.todayK; }).reduce(function (a, l) { return a + secHours(l); }, 0);
+          lines.push([t.name, t.email, t.user_id ? "sim" : "não", myUcs.length, num(delegated), num(scheduled), num(done), num(Math.max(0, delegated - scheduled)), cyc.startK, cyc.endK].map(q).join(";"));
         });
         var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-        a.download = "fechamento-setor-" + cycStartK + "-a-" + cycEndK + ".csv";
+        a.download = "fechamento-setor-" + cyc.startK + "-a-" + cyc.endK + ".csv";
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
         toast("Fechamento do ciclo exportado em CSV.");
       }
 
       function sectorAdminHtml() {
-        var classOpts = sectorData.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
-        var teacherOpts = '<option value="">— sem professor —</option>' + sectorData.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
-        var ucOpts = sectorData.ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("");
-        function del(kind, id) { return ' <button class="btn small danger-ghost" data-sec-del="' + kind + '" data-id="' + id + '">Excluir</button>'; }
-        var h = sectorDashboardHtml();
-        h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Setor (I.O.)</h1><div class="sub">Turmas do setor, professores, U.C.s delegadas e aulas. O professor vinculado pelo e-mail vê somente o que for delegado a ele.</div></div></div>';
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor (' + sectorData.classes.length + ')</h3>' +
-          sectorData.classes.map(function (c) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span><b>' + esc(c.name) + '</b>' + (c.shift ? ' · ' + esc(c.shift) : '') + '</span>' + del("sector_classes", c.id) + '</div>'; }).join("") +
+        var cur = secCurrentSector();
+        var D = secFiltered(cur ? cur.id : null);
+        var manageable = secManageableSectors();
+        function del(kind, id, label) { return ' <button class="btn small danger-ghost" data-sec-del="' + kind + '" data-id="' + id + '">' + (label || "Excluir") + '</button>'; }
+        var h = "";
+        if (!sectorData.legacy && manageable.length > 1) {
+          h += '<div class="card card-pad" style="margin-bottom:12px"><div class="cfg-label">Setor</div><select id="secSectorSel" style="width:100%">' +
+            manageable.map(function (s) { return '<option value="' + s.id + '"' + (cur && s.id === cur.id ? ' selected' : '') + '>' + esc(secInstName(s.id) ? secInstName(s.id) + " · " : "") + esc(s.name) + '</option>'; }).join("") + '</select></div>';
+        } else if (!sectorData.legacy && cur) {
+          h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">' + esc(cur.name) + '</h1>' +
+            (secInstName(cur.id) ? '<div class="sub">' + esc(secInstName(cur.id)) + '</div>' : '') + '</div></div>';
+        }
+        if (secIsAdmin() && !sectorData.legacy) h += sectorInstitutionsHtml();
+        h += sectorDashboardHtml(D);
+        var classOpts = D.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
+        var teacherOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
+        var ucOpts = D.ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("");
+        h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Setor (I.O.)</h1><div class="sub">Turmas do setor, professores vinculados, U.C.s delegadas e aulas. O professor vinculado vê somente o que for delegado a ele. Se ele já tiver delegação no mesmo dia e horário em outro setor, a delegação é impedida.</div></div></div>';
+        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor (' + D.classes.length + ')</h3>' +
+          D.classes.map(function (c) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span><b>' + esc(c.name) + '</b>' + (c.shift ? ' · ' + esc(c.shift) : '') + '</span>' + del("sector_classes", c.id) + '</div>'; }).join("") +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px"><select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select><button class="btn primary" id="secClassAdd">Adicionar turma</button></div></div>';
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Professores do setor (' + sectorData.teachers.length + ')</h3>' +
-          sectorData.teachers.map(function (t) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span><b>' + esc(t.name) + '</b> · ' + esc(t.email) + (t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') + '</span>' + del("sector_teachers", t.id) + '</div>'; }).join("") +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secTeacherName" placeholder="Nome do professor" style="flex:2;min-width:180px"><input id="secTeacherEmail" type="email" placeholder="E-mail da conta dele" style="flex:2;min-width:180px"><button class="btn primary" id="secTeacherAdd">Adicionar professor</button></div></div>';
+        /* Professores: vínculo de conta aprovada (sem convite, sem digitar e-mail) */
+        var memberByTeacher = {};
+        (D.members || []).forEach(function (m) { if (m.teacher_id) memberByTeacher[m.teacher_id] = m; });
+        var memberUserIds = {};
+        (D.members || []).forEach(function (m) { if (m.user_id) memberUserIds[m.user_id] = 1; });
+        var linkable = (sectorData.accounts || []).filter(function (a) { return !memberUserIds[a.id]; });
+        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Professores do setor (' + D.teachers.length + ')</h3>' +
+          D.teachers.map(function (t) {
+            var m = memberByTeacher[t.id];
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span><b>' + esc(t.name) + '</b> · ' + esc(t.email) +
+              (m && m.member_role === "io" ? ' <span class="status-pill admin">I.O. deste setor</span>' : '') +
+              (t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') + '</span><span>' +
+              (!sectorData.legacy && m ? '<button class="btn small danger-ghost" data-sec-unlink="' + m.id + '">Desvincular</button>' : del("sector_teachers", t.id)) + '</span></div>';
+          }).join("");
+        if (!sectorData.legacy) {
+          h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="secLinkAccount" style="flex:2;min-width:220px"><option value="">Escolha uma conta aprovada…</option>' +
+            linkable.map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
+            '</select><button class="btn primary" id="secLinkAdd">Vincular ao setor</button></div>' +
+            '<div class="card-sub" style="margin-top:8px">Sem convite: a pessoa se cadastra, o administrador aprova a conta e você vincula aqui. Um professor pode estar em vários setores.</div>';
+        }
+        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secTeacherName" placeholder="Nome do professor" style="flex:2;min-width:180px"><input id="secTeacherEmail" type="email" placeholder="E-mail da conta dele" style="flex:2;min-width:180px"><button class="btn" id="secTeacherAdd">Cadastrar por e-mail</button></div></div>';
+        if (secIsAdmin() && !sectorData.legacy && cur) {
+          var ios = (D.members || []).filter(function (m) { return m.member_role === "io"; });
+          h += '<div class="card card-pad" style="margin-bottom:12px"><h3>I.O. deste setor</h3>' +
+            (ios.length ? ios.map(function (m) {
+              var acc = (sectorData.accounts || []).filter(function (a) { return a.id === m.user_id; })[0];
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span><b>' + esc(acc ? (acc.display_name || acc.email) : secTeacherName(m.teacher_id)) + '</b>' + (acc ? ' · ' + esc(acc.email) : '') + '</span><button class="btn small danger-ghost" data-sec-io-off="' + m.user_id + '">Remover I.O.</button></div>';
+            }).join("") : '<div class="card-sub">Nenhum I.O. nomeado neste setor ainda.</div>') +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="secIoAccount" style="flex:2;min-width:220px"><option value="">Escolha uma conta aprovada…</option>' +
+            (sectorData.accounts || []).map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
+            '</select><button class="btn primary" id="secIoAdd">Nomear I.O. deste setor</button></div></div>';
+        }
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar U.C.</h3>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secUcClass" style="flex:1;min-width:150px">' + classOpts + '</select><select id="secUcTeacher" style="flex:1;min-width:180px">' + teacherOpts + '</select><input id="secUcName" placeholder="Nome da U.C." style="flex:2;min-width:180px"><input id="secUcHours" type="number" min="0" step="0.5" placeholder="Carga (h)" style="width:110px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>' +
-          sectorData.ucs.map(function (u) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secClassName(u.class_id)) + ' · <b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + ' · ' + Number(u.workload_hours || 0) + 'h</span>' + del("sector_ucs", u.id) + '</div>'; }).join("") + '</div>';
+          D.ucs.map(function (u) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secClassName(u.class_id)) + ' · <b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + ' · ' + Number(u.workload_hours || 0) + 'h</span>' + del("sector_ucs", u.id) + '</div>'; }).join("") + '</div>';
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar aula</h3>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
-          sectorData.lessons.slice(-12).reverse().map(function (l) { var u = sectorData.ucs.filter(function (x) { return x.id === l.uc_id; })[0]; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' + del("sector_lessons", l.id) + '</div>'; }).join("") + '</div>';
+          D.lessons.slice(-12).reverse().map(function (l) { var u = D.ucs.filter(function (x) { return x.id === l.uc_id; })[0]; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' + del("sector_lessons", l.id) + '</div>'; }).join("") + '</div>';
+        return h;
+      }
+      function sectorInstitutionsHtml() {
+        var h = '<div class="card card-pad" style="margin-bottom:12px"><h3>Instituições e setores</h3>';
+        sectorData.institutions.forEach(function (inst) {
+          h += '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(inst.name) + '</b>' +
+            sectorData.sectors.filter(function (s) { return s.institution_id === inst.id; }).map(function (s) {
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 16px"><span>' + esc(s.name) + '</span><button class="btn small danger-ghost" data-sec-del="sectors" data-id="' + s.id + '">Excluir setor</button></div>';
+            }).join("") +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px 16px"><input id="secNewSector-' + inst.id + '" placeholder="Novo setor (ex.: Mecânica)" style="flex:2;min-width:180px"><button class="btn small primary" data-sec-sector-add="' + inst.id + '">Adicionar setor</button></div></div>';
+        });
+        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secNewInst" placeholder="Nova instituição" style="flex:2;min-width:200px"><button class="btn primary" id="secInstAdd">Adicionar instituição</button></div></div>';
         return h;
       }
       function sectorBindAdmin(el) {
+        var cur = secCurrentSector();
+        var D = secFiltered(cur ? cur.id : null);
         function val(id) { var n = document.getElementById(id); return n ? String(n.value || "").trim() : ""; }
+        function done(msg) { sectorData = null; renderRegencia(); toast(msg); }
         function insert(table, row, okMsg) {
           supa.from(table).insert(row).then(function (r) {
             if (r.error) { toast("Não foi possível salvar: " + (r.error.message || "")); return; }
-            sectorData = null; renderRegencia(); toast(okMsg);
+            done(okMsg);
           });
         }
         var b;
-        b = document.getElementById("secCsv"); if (b) b.addEventListener("click", sectorExportCsv);
+        b = document.getElementById("secSectorSel");
+        if (b) b.addEventListener("change", function () {
+          secSelSector = b.value;
+          try { localStorage.setItem("ctpi-sector", secSelSector); } catch (e) {}
+          renderRegencia();
+        });
+        b = document.getElementById("secCsv"); if (b) b.addEventListener("click", function () { sectorExportCsv(D); });
+        b = document.getElementById("secInstAdd"); if (b) b.addEventListener("click", function () {
+          if (!val("secNewInst")) { toast("Informe o nome da instituição."); return; }
+          insert("institutions", { name: val("secNewInst") }, "Instituição criada.");
+        });
+        el.querySelectorAll("[data-sec-sector-add]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var instId = btn.getAttribute("data-sec-sector-add");
+            var name = val("secNewSector-" + instId);
+            if (!name) { toast("Informe o nome do setor."); return; }
+            insert("sectors", { institution_id: instId, name: name }, "Setor criado. Agora nomeie o I.O. dele.");
+          });
+        });
         b = document.getElementById("secClassAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secClassName")) { toast("Informe o nome da turma."); return; }
-          insert("sector_classes", { name: val("secClassName"), shift: val("secClassShift") || null, created_by: cloudProfile.id }, "Turma do setor criada.");
+          var row = { name: val("secClassName"), shift: val("secClassShift") || null, created_by: cloudProfile.id };
+          if (cur) row.sector_id = cur.id;
+          insert("sector_classes", row, "Turma do setor criada.");
+        });
+        b = document.getElementById("secLinkAdd"); if (b) b.addEventListener("click", function () {
+          if (!cur || !val("secLinkAccount")) { toast("Escolha uma conta aprovada para vincular."); return; }
+          supa.rpc("link_account_to_sector", { p_sector: cur.id, p_user: val("secLinkAccount") }).then(function (r) {
+            if (r.error) { toast("Não foi possível vincular: " + (r.error.message || "")); return; }
+            done("Professor vinculado ao setor. A regência dele já aparece na conta dele.");
+          });
+        });
+        el.querySelectorAll("[data-sec-unlink]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openModal("<h2>Desvincular este professor do setor?</h2><div class='m-sub'>Ele deixa de ver a regência deste setor. U.C.s e aulas já delegadas continuam registradas; outros setores dele não são afetados.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secUnlinkYes' style='background:var(--red);border-color:var(--red)'>Desvincular</button></div>");
+            document.getElementById("secUnlinkYes").addEventListener("click", function () {
+              supa.from("sector_members").delete().eq("id", btn.getAttribute("data-sec-unlink")).then(function (r) {
+                closeModal();
+                if (r.error) { toast("Não foi possível desvincular: " + (r.error.message || "")); return; }
+                done("Professor desvinculado do setor.");
+              });
+            });
+          });
         });
         b = document.getElementById("secTeacherAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secTeacherName") || val("secTeacherEmail").indexOf("@") < 1) { toast("Informe nome e e-mail válido do professor."); return; }
-          insert("sector_teachers", { name: val("secTeacherName"), email: val("secTeacherEmail").toLowerCase() }, "Professor cadastrado. Ao entrar com esse e-mail, a regência aparece para ele.");
+          supa.from("sector_teachers").insert({ name: val("secTeacherName"), email: val("secTeacherEmail").toLowerCase() })
+            .select("id").single().then(function (r) {
+              if (r.error) { toast("Não foi possível cadastrar: " + (r.error.message || "")); return; }
+              if (sectorData.legacy || !cur) { done("Professor cadastrado. Ao entrar com esse e-mail, a regência aparece para ele."); return; }
+              supa.from("sector_members").insert({ sector_id: cur.id, teacher_id: r.data.id, member_role: "teacher" }).then(function (r2) {
+                if (r2.error) { toast("Professor cadastrado, mas o vínculo falhou: " + (r2.error.message || "")); return; }
+                done("Professor cadastrado e vinculado ao setor. Ao entrar com esse e-mail, a regência aparece para ele.");
+              });
+            });
+        });
+        b = document.getElementById("secIoAdd"); if (b) b.addEventListener("click", function () {
+          if (!cur || !val("secIoAccount")) { toast("Escolha uma conta aprovada para nomear I.O."); return; }
+          supa.rpc("set_sector_io", { p_sector: cur.id, p_user: val("secIoAccount"), p_enable: true }).then(function (r) {
+            if (r.error) { toast("Não foi possível nomear o I.O.: " + (r.error.message || "")); return; }
+            done("I.O. deste setor nomeado.");
+          });
+        });
+        el.querySelectorAll("[data-sec-io-off]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!cur) return;
+            supa.rpc("set_sector_io", { p_sector: cur.id, p_user: btn.getAttribute("data-sec-io-off"), p_enable: false }).then(function (r) {
+              if (r.error) { toast("Não foi possível remover o I.O.: " + (r.error.message || "")); return; }
+              done("I.O. removido deste setor (continua professor vinculado).");
+            });
+          });
         });
         b = document.getElementById("secUcAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secUcClass") || !val("secUcName")) { toast("Escolha a turma e informe o nome da U.C."); return; }
-          insert("sector_ucs", { class_id: val("secUcClass"), teacher_id: val("secUcTeacher") || null, name: val("secUcName"), workload_hours: Number(val("secUcHours") || 0) }, "U.C. delegada.");
+          var row = { class_id: val("secUcClass"), teacher_id: val("secUcTeacher") || null, name: val("secUcName"), workload_hours: Number(val("secUcHours") || 0) };
+          if (cur) row.sector_id = cur.id;
+          insert("sector_ucs", row, "U.C. delegada.");
         });
         b = document.getElementById("secLessonAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secLessonUc") || !val("secLessonDate") || !val("secLessonStart") || !val("secLessonEnd")) { toast("Escolha a U.C., o dia e os horários."); return; }
           if (val("secLessonEnd") <= val("secLessonStart")) { toast("O término precisa ser depois do início."); return; }
-          insert("sector_lessons", { uc_id: val("secLessonUc"), lesson_date: val("secLessonDate"), start_time: val("secLessonStart"), end_time: val("secLessonEnd"), room: val("secLessonRoom") || null }, "Aula delegada.");
+          var row = { uc_id: val("secLessonUc"), lesson_date: val("secLessonDate"), start_time: val("secLessonStart"), end_time: val("secLessonEnd"), room: val("secLessonRoom") || null };
+          if (cur) row.sector_id = cur.id;
+          var uc = D.ucs.filter(function (u) { return u.id === row.uc_id; })[0];
+          function doInsert() { insert("sector_lessons", row, "Aula delegada."); }
+          if (sectorData.legacy || !uc || !uc.teacher_id) { doInsert(); return; }
+          /* Alerta (sem bloquear) se somar mais de 10h no dia em todos os setores */
+          supa.rpc("teacher_day_hours", { p_teacher: uc.teacher_id, p_date: row.lesson_date }).then(function (r) {
+            var current = (!r.error && r.data != null) ? Number(r.data) : null;
+            var add = secHours(row);
+            if (current != null && current + add > 10) {
+              openModal("<h2>Professor acima de 10h neste dia</h2><div class='m-sub'>Somando todos os setores, " + esc(secTeacherName(uc.teacher_id)) + " já tem " + secFmtH(current) + " delegadas em " + esc(secDate(row.lesson_date)) + "; com esta aula serão " + secFmtH(current + add) + ", acima do limite de 10h/dia. Delegar mesmo assim?</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secLessonYes'>Delegar mesmo assim</button></div>");
+              document.getElementById("secLessonYes").addEventListener("click", function () { closeModal(); doInsert(); });
+            } else doInsert();
+          }).catch(doInsert);
         });
         el.querySelectorAll("[data-sec-del]").forEach(function (btn) {
           btn.addEventListener("click", function () {
-            openModal("<h2>Excluir este item do setor?</h2><div class='m-sub'>Itens ligados a ele (U.C.s e aulas) também podem ser removidos. Isso não pode ser desfeito.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secDelYes' style='background:var(--red);border-color:var(--red)'>Excluir</button></div>");
+            openModal("<h2>Excluir este item?</h2><div class='m-sub'>Itens ligados a ele (setores, turmas, U.C.s e aulas) também podem ser removidos. Isso não pode ser desfeito.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secDelYes' style='background:var(--red);border-color:var(--red)'>Excluir</button></div>");
             document.getElementById("secDelYes").addEventListener("click", function () {
               supa.from(btn.getAttribute("data-sec-del")).delete().eq("id", btn.getAttribute("data-id")).then(function (r) {
                 closeModal();
                 if (r.error) { toast("Não foi possível excluir: " + (r.error.message || "")); return; }
-                sectorData = null; renderRegencia(); toast("Item excluído.");
+                done("Item excluído.");
               });
             });
           });
         });
       }
+
 
 
       /* ================= Navegação ================= */
@@ -5613,7 +5819,7 @@
           { view: "conflitos", target: "#view-conflitos .rule-note", title: "Central de Conflitos",
             text: "Só há conflito quando dois compromissos se sobrepõem no horário com o mesmo professor, a mesma turma ou a mesma sala — manhã, tarde e noite no mesmo dia, sem sobreposição, não é conflito. Separado disso, ninguém passa de 10h de aula por dia. Aqui você resolve cada problema editando ou excluindo o compromisso." },
           { view: "regencia", target: null, title: "Minha regência",
-            text: "Se o I.O. (Instrutor Orientador) do seu setor delegar turmas e U.C.s para você, elas aparecem aqui em Minha regência: turma, U.C., dias, horários, sala e carga horária — só as suas, em somente leitura. Sua gestão pessoal continua separada, como sempre." },
+            text: "Se o I.O. (Instrutor Orientador) do seu setor delegar turmas e U.C.s para você, elas aparecem aqui em Minha regência: turma, U.C., dias, horários, sala e carga horária — só as suas, em somente leitura. Se você estiver em mais de um setor, a regência vem separada por setor. Sua gestão pessoal continua separada, como sempre." },
           { view: "dados", target: "#bkNow", title: "Conta, backup e configurações",
             text: "Em Conta e backup você exporta e importa o arquivo JSON com todos os seus dados — faça backup de vez em quando e guarde o arquivo. Em Configurações ficam o tema claro/escuro, o estilo visual e o tempo de sessão. E para rever este guia quando quiser: Configurações → Ver guia de uso, ou o botão \"?\" do menu." }
         ];
@@ -5621,7 +5827,7 @@
            sem nenhum rótulo novo na tela): a dashboard de visão geral. */
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "regencia", target: null, title: "Visão geral do setor",
-            text: "Como gestor do setor, em Minha regência você também vê a visão geral: professores vinculados ou aguardando conta, turmas e U.C.s delegadas, aulas da semana, carga horária de cada professor no ciclo 21→20 com exportação do fechamento em CSV, conflitos do setor e as próximas aulas. Logo abaixo fica o cadastro do setor: turmas, professores, U.C.s e aulas delegadas." });
+            text: "Como gestor do setor, em Minha regência você também vê a visão geral: professores vinculados ou aguardando conta, turmas e U.C.s delegadas, aulas da semana, carga horária de cada professor no ciclo 21→20 com exportação do fechamento em CSV, conflitos do setor e as próximas aulas. Logo abaixo fica o cadastro do setor: vincule professores escolhendo contas já aprovadas (sem convite), cadastre turmas e delegue U.C.s e aulas. Se o professor já tiver delegação no mesmo dia e horário em outro setor, a delegação é impedida." });
         }
         return steps;
       }
