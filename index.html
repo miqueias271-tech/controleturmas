@@ -236,6 +236,11 @@
         scrollbar-color: rgba(255,255,255,.35) transparent;
       }
       :root[data-theme="foundra-light"] .side-label { color: rgba(238,247,238,.55); }
+      .mode-switch { display: flex; gap: 4px; margin: 2px 12px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
+      .mode-switch button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
+      .mode-switch button.active { background: var(--accent, #0c7a5c); color: #fff; }
+      .mode-switch button:focus-visible { outline: 2px solid var(--accent, #0c7a5c); outline-offset: 2px; }
+      .modal .mode-switch, .mode-switch.in-modal { margin: 0 0 14px; }
       :root[data-theme="foundra-light"] .nav-btn { color: #dcecdf; }
       :root[data-theme="foundra-light"] .nav-btn:hover { background: rgba(255,255,255,.10); color: #ffffff; }
       :root[data-theme="foundra-light"] .nav-btn.active { background: #eef7ee; color: #123f2a; }
@@ -1527,6 +1532,8 @@
       <main class="main">
         <section class="view" id="view-dashboard"></section>
         <section class="view" id="view-regencia"></section>
+        <section class="view" id="view-setor"></section>
+        <section class="view" id="view-instituicoes"></section>
         <section class="view" id="view-agenda"></section>
         <section class="view" id="view-conflitos"></section>
         <section class="view" id="view-planejamento"></section>
@@ -1920,6 +1927,32 @@
         if (!cloudProfile) return false;
         if (cloudProfile.role === "io" || cloudProfile.role === "admin") return true;
         return !!(sectorData && (sectorData.members || []).some(function (m) { return m.user_id === cloudProfile.id && m.member_role === "io"; }));
+      }
+      /* ---- Modos de visão (Administrador / I.O. / Usuário) ----
+         Só aparecem os modos que a conta tem; o seletor só surge com
+         mais de um modo. Modo lembrado por aparelho. Sem selo novo:
+         para os outros, o administrador continua só administrador. */
+      function availableModes() {
+        if (!cloudProfile) return ["usuario"];
+        if (cloudProfile.role === "admin") return ["admin", "io", "usuario"];
+        if (cloudProfile.role === "io") return ["io", "usuario"];
+        if (sectorData && (sectorData.members || []).some(function (m) { return m.user_id === cloudProfile.id && m.member_role === "io"; })) return ["io", "usuario"];
+        return ["usuario"];
+      }
+      function currentViewMode() {
+        var modes = availableModes();
+        var saved = null;
+        try { saved = localStorage.getItem("ctpi-view-mode"); } catch (e) {}
+        if (saved && modes.indexOf(saved) !== -1) return saved;
+        return "usuario";
+      }
+      function setViewMode(m) {
+        if (availableModes().indexOf(m) === -1) m = "usuario";
+        try { localStorage.setItem("ctpi-view-mode", m); } catch (e) {}
+        ui.view = m === "admin" ? "admin" : m === "io" ? "setor" : "dashboard";
+        closeModal();
+        render();
+        window.scrollTo(0, 0);
       }
       function sectorLoad() {
         if (!supa || !cloudProfile) return Promise.resolve(null);
@@ -2364,18 +2397,18 @@
         var me = currentAuthUser();
         if (!isAdminUser(me)) { el.innerHTML = '<div class="card"><div class="empty"><b>Acesso restrito</b>Esta tela é só da conta administradora geral.</div></div>'; return; }
         el.innerHTML = '<div class="card"><div class="empty"><b>Carregando contas…</b></div></div>';
-        Promise.all([cloudFetchSettings(), cloudFetchProfiles()]).then(function () {
+        Promise.all([cloudFetchSettings(), cloudFetchProfiles(), sectorData ? Promise.resolve(sectorData) : sectorLoad()]).then(function () {
           var users = authDB.users.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; });
           var nActive = users.filter(function (u) { return u.status === "active"; }).length;
           var nPending = users.filter(function (u) { return u.status === "pending"; }).length;
           var nBlocked = users.filter(function (u) { return u.status === "blocked"; }).length;
-          var html = '<div class="page-head"><div><h1>Administração geral</h1><div class="sub">Usuários cadastrados na nuvem: aprovar cadastros, bloquear e desbloquear contas e acompanhar o uso. O administrador vê os dados da conta (nome, e-mail, situação e último acesso) — não o conteúdo das turmas de cada pessoa.</div></div></div>';
+          var html = '<div class="page-head"><div><h1>Contas e acesso</h1><div class="sub">Modo Administrador: aprove cadastros e, em cada conta, use <b>Tornar I.O. de um setor</b> para nomear o gestor de um setor ou <b>Vincular a um setor como professor</b> para marcar o setor de atuação da pessoa. O administrador vê os dados da conta (nome, e-mail, situação e último acesso) — não o conteúdo das turmas de cada pessoa.</div></div></div>';
           html += '<div class="stat-grid" style="margin-bottom:12px"><div class="stat-box"><b>' + users.length + '</b><span>contas cadastradas</span></div><div class="stat-box"><b>' + nActive + '</b><span>ativas</span></div><div class="stat-box"><b>' + nPending + '</b><span>aguardando aprovação</span></div><div class="stat-box"><b>' + nBlocked + '</b><span>bloqueadas</span></div></div>';
           html += '<div class="card card-pad" style="margin-bottom:12px"><h3>' + icon("shield", 17) + ' Acesso e cadastros</h3><div class="card-sub">Contas bloqueadas ficam guardadas por <b>30 dias</b> e depois podem ser excluídas pelo botão abaixo. O login é feito por e-mail e senha, com confirmação por e-mail.</div>' +
             '<div class="cfg-label">Novos cadastros</div><div class="cfg-seg"><button data-admset="openRegistration" data-val="true"' + (authDB.settings.openRegistration ? ' class="active"' : "") + '>Abertos</button><button data-admset="openRegistration" data-val="false"' + (!authDB.settings.openRegistration ? ' class="active"' : "") + ">Fechados</button></div>" +
             '<div class="cfg-label" style="margin-top:14px">Aprovação de novos cadastros</div><div class="cfg-seg"><button data-admset="requireApproval" data-val="true"' + (authDB.settings.requireApproval ? ' class="active"' : "") + '>Exigir aprovação</button><button data-admset="requireApproval" data-val="false"' + (!authDB.settings.requireApproval ? ' class="active"' : "") + ">Liberar na hora</button></div>" +
             '<div style="margin-top:14px"><button class="btn small" data-adm="cleanup30">Excluir bloqueadas há mais de 30 dias</button></div></div>';
-          html += '<div class="card card-pad"><h3>Usuários (' + users.length + ')</h3><div class="card-sub">Aprove, bloqueie/desbloqueie, promova a administrador ou exclua contas. Conta bloqueada não consegue entrar; conta pendente só entra depois da aprovação. Excluir remove a conta e o acesso; os dados em nuvem dela podem precisar de remoção manual no painel do Supabase.</div>';
+          html += '<div class="card card-pad"><h3>Usuários (' + users.length + ')</h3><div class="card-sub">Em cada conta: <b>Aprovar</b> libera o acesso; <b>Tornar I.O. de um setor</b> nomeia a pessoa gestora do setor escolhido; <b>Vincular a um setor como professor</b> marca onde ela atua e libera a regência dela naquele setor. Conta bloqueada não consegue entrar; conta pendente só entra depois da aprovação.</div>';
           if (!users.length) html += '<div class="empty"><b>Nenhuma conta ainda</b></div>';
           users.forEach(function (u) {
             var isMe = me && u.email === me.email;
@@ -2384,15 +2417,18 @@
               '<div style="font-weight:800;font-family:Archivo,sans-serif">' + esc(u.name) + (isMe ? ' <span style="color:var(--muted);font-weight:700;font-size:12.5px">(você)</span>' : "") + "</div>" +
               '<div style="font-size:13px;color:var(--ink-2)">' + esc(u.email) + "</div>" +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><span class="status-pill ' + u.status + '">' + (u.status === "active" ? "Ativa" : u.status === "pending" ? "Aguardando aprovação" : "Bloqueada") + "</span>" +
-              (u.role === "admin" ? '<span class="status-pill admin">Administrador</span>' : u.role === "io" ? '<span class="status-pill admin">I.O. (Instrutor Orientador)</span>' : u.role === "supervisor" ? '<span class="status-pill">Supervisor</span>' : "") + "</div>" +
+              (u.role === "admin" ? '<span class="status-pill admin">Administrador</span>' : u.role === "io" ? '<span class="status-pill admin">I.O. (Instrutor Orientador)</span>' : u.role === "supervisor" ? '<span class="status-pill">Supervisor</span>' : "") +
+              ((sectorData && !sectorData.legacy && sectorData.members) ? sectorData.members.filter(function (m) { return m.user_id === u.id; }).map(function (m) {
+                return '<span class="status-pill active">' + (m.member_role === "io" ? "I.O. de " : "Professor em ") + esc(secSectorName(m.sector_id)) + "</span>";
+              }).join("") : "") + "</div>" +
               '<div style="font-size:12.5px;color:var(--muted)">Cadastro: ' + (u.createdAt ? new Date(u.createdAt).toLocaleString("pt-BR") : "—") + " · Último acesso: " + (u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("pt-BR") : "nunca") + (u.status === "blocked" && u.blockedAt ? " · Bloqueada em: " + new Date(u.blockedAt).toLocaleString("pt-BR") : "") + "<br>" + (isMe ? ("Uso: " + us.teachers + " professores · " + us.classes + " turmas · " + us.ucs + " U.C.s · " + us.lessons + " compromissos") : "Uso: não visível ao administrador — só a própria pessoa vê os dados dela.") + "</div></div>" +
               '<div class="acts">' +
               (u.status === "pending" ? '<button class="btn small primary" data-adm="approve" data-email="' + esc(u.email) + '">Aprovar</button>' : "") +
               (u.status === "active" && !isMe ? '<button class="btn small" data-adm="block" data-email="' + esc(u.email) + '">Bloquear</button>' : "") +
               (u.status === "blocked" ? '<button class="btn small primary" data-adm="unblock" data-email="' + esc(u.email) + '">Desbloquear</button>' : "") +
               (!isMe && u.role !== "admin" ? '<button class="btn small" data-adm="promote" data-email="' + esc(u.email) + '">Tornar admin</button>' : "") +
-              (!isMe && u.role !== "io" && u.role !== "admin" ? '<button class="btn small" data-adm="makeio" data-email="' + esc(u.email) + '">Tornar I.O.</button>' : "") +
-              (!isMe && u.role === "io" ? '<button class="btn small" data-adm="removeio" data-email="' + esc(u.email) + '">Remover I.O.</button>' : "") +
+              (!isMe && u.role !== "admin" && u.status === "active" ? '<button class="btn small primary" data-adm="makeio" data-email="' + esc(u.email) + '">Tornar I.O. de um setor</button>' : "") +
+              (!isMe && u.status === "active" ? '<button class="btn small" data-adm="linksector" data-email="' + esc(u.email) + '">Vincular a um setor como professor</button>' : "") +
               (!isMe ? '<button class="btn small danger-ghost" data-adm="delete" data-email="' + esc(u.email) + '">Excluir</button>' : "") +
               "</div></div>";
           });
@@ -2418,8 +2454,40 @@
             else if (act === "block") { supa.from("profiles").update({ status: "blocked", blocked_at: new Date().toISOString() }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " bloqueada."); }); }
             else if (act === "unblock") { supa.from("profiles").update({ status: "active", blocked_at: null }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " desbloqueada."); }); }
             else if (act === "promote") { supa.from("profiles").update({ role: "admin" }).eq("id", u.id).then(function () { renderAdmin(); toast(u.name + " agora é administrador."); }); }
-            else if (act === "makeio") { supa.from("profiles").update({ role: "io" }).eq("id", u.id).then(function (r) { if (r.error) { toast("Não foi possível nomear o I.O.: " + (r.error.message || "")); return; } renderAdmin(); toast(u.name + " agora é I.O. (Instrutor Orientador) do setor."); }); }
-            else if (act === "removeio") { supa.from("profiles").update({ role: "user" }).eq("id", u.id).then(function () { renderAdmin(); toast(u.name + " não é mais I.O."); }); }
+            else if (act === "makeio" || act === "linksector") {
+              var asIo = act === "makeio";
+              function openSectorPick() {
+                if (!sectorData || sectorData.legacy || !(sectorData.sectors || []).length) {
+                  openModal("<h2>Nenhum setor cadastrado</h2><div class='m-sub'>Cadastre a instituição e o setor em <b>Instituições e setores</b> (modo Administrador) e volte aqui para " + (asIo ? "nomear o I.O." : "vincular o professor") + ".</div><div class='foot'><button class='btn' data-close>Fechar</button><button class='btn primary' id='admGoInst'>Ir para Instituições e setores</button></div>");
+                  document.getElementById("admGoInst").addEventListener("click", function () { closeModal(); ui.view = "instituicoes"; render(); window.scrollTo(0, 0); });
+                  return;
+                }
+                var mine = (sectorData.members || []).filter(function (m) { return m.user_id === u.id; });
+                openModal("<h2>" + (asIo ? "Tornar I.O. de um setor" : "Vincular a um setor como professor") + "</h2>" +
+                  "<div class='m-sub'><b>" + esc(u.name) + "</b> (" + esc(u.email) + "). " +
+                  (asIo ? "O I.O. (Instrutor Orientador) gere o setor: cria turmas e U.C.s, vincula professores, configura contratos e delega aulas. Ele só enxerga o setor dele e alterna entre o modo I.O. e o modo Usuário."
+                        : "O professor vinculado passa a ver, em Minha regência, só o que o I.O. delegar para ele neste setor. Ele pode atuar em mais de um setor.") +
+                  (mine.length ? "<br><br>Vínculos atuais: " + mine.map(function (m) { return (m.member_role === "io" ? "I.O. de " : "professor em ") + esc(secSectorName(m.sector_id)); }).join("; ") + "." : "") +
+                  "</div>" +
+                  '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Instituição e setor<select id="admSectorPick" style="width:100%">' +
+                  sectorData.sectors.map(function (sec) { return '<option value="' + sec.id + '">' + esc(secInstName(sec.id) ? secInstName(sec.id) + " · " : "") + esc(sec.name) + "</option>"; }).join("") +
+                  "</select></label>" +
+                  "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='admSectorYes'>" + (asIo ? "Nomear I.O. deste setor" : "Vincular como professor") + "</button></div>");
+                document.getElementById("admSectorYes").addEventListener("click", function () {
+                  var sectorId = document.getElementById("admSectorPick").value;
+                  var call = asIo ? supa.rpc("set_sector_io", { p_sector: sectorId, p_user: u.id, p_enable: true })
+                                  : supa.rpc("link_account_to_sector", { p_sector: sectorId, p_user: u.id });
+                  call.then(function (r) {
+                    if (r.error) { toast("Não foi possível: " + (r.error.message || "")); return; }
+                    closeModal(); sectorData = null; renderAdmin();
+                    toast(asIo ? (u.name + " agora é I.O. de " + secSectorName(sectorId) + ". Ao entrar, ele alterna entre os modos I.O. e Usuário.")
+                               : (u.name + " vinculado como professor em " + secSectorName(sectorId) + ". A regência dele aparece na conta dele."));
+                  });
+                });
+              }
+              if (sectorData) openSectorPick();
+              else sectorLoad().then(openSectorPick);
+            }
             else if (act === "delete") {
               openModal("<h2>Excluir a conta de " + esc(u.name) + "?</h2><div class='m-sub'>A conta e o acesso dela serão removidos. Os dados em nuvem dela podem precisar de remoção manual no painel do Supabase. Isso não pode ser desfeito.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='admDelYes' style='background:var(--red);border-color:var(--red)'>Excluir conta</button></div>");
               document.getElementById("admDelYes").addEventListener("click", function () {
@@ -2925,7 +2993,7 @@
         var myUcs = myTeacher ? sectorData.ucs.filter(function (u) { return u.teacher_id === myTeacher.id; }) : [];
         var html = '<div class="page-head"><div><h1>Minha regência</h1><div class="sub">O que o I.O. (Instrutor Orientador) delegou para você — somente leitura. Sua gestão pessoal continua separada nas outras telas.</div></div>' +
           '<button class="btn small" id="secReload">Atualizar</button></div>';
-        if (!myUcs.length && !isIOorAdmin()) {
+        if (!myUcs.length) {
           html += '<div class="card"><div class="empty"><b>Nada delegado ainda</b>' +
             (myTeacher ? 'Seu vínculo de professor já está ativo (' + esc(myTeacher.email) + '), mas ainda não delegaram turmas ou U.C.s para você.' :
               'Quando o I.O. do seu setor vincular sua conta (' + esc(cloudProfile.email) + ') e delegar turmas e U.C.s, elas aparecem aqui automaticamente.') +
@@ -2960,11 +3028,12 @@
         } else {
           myUcs.forEach(function (u) { html += ucCard(u); });
         }
-        if (isIOorAdmin()) html += sectorAdminHtml();
+        if (isIOorAdmin()) {
+          html += '<div class="card card-pad" style="margin-top:12px"><div class="card-sub">Você também gere setor: alterne para o modo <b>' + (secIsAdmin() ? "I.O." : "I.O.") + '</b> no seletor do menu para abrir o Painel do setor (turmas, professores, contratos e delegações). Aqui, no modo Usuário, fica só a sua regência, em somente leitura.</div></div>';
+        }
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
-        if (rb) rb.addEventListener("click", function () { sectorData = null; renderRegencia(); });
-        if (isIOorAdmin()) sectorBindAdmin(el);
+        if (rb) rb.addEventListener("click", function () { sectorData = null; rerender(); });
       }
 
       function secFmtH(h) { h = Math.round(h * 10) / 10; return String(h).replace(".", ",") + "h"; }
@@ -3113,12 +3182,11 @@
           h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">' + esc(cur.name) + '</h1>' +
             (secInstName(cur.id) ? '<div class="sub">' + esc(secInstName(cur.id)) + '</div>' : '') + '</div></div>';
         }
-        if (secIsAdmin() && !sectorData.legacy) h += sectorInstitutionsHtml();
         h += sectorDashboardHtml(D);
         var classOpts = D.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
         var teacherOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
         var ucOpts = D.ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("");
-        h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Setor (I.O.)</h1><div class="sub">Turmas do setor, professores vinculados, U.C.s delegadas e aulas. O professor vinculado vê somente o que for delegado a ele. Se ele já tiver delegação no mesmo dia e horário em outro setor, a delegação é impedida.</div></div></div>';
+        h += '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Gestão do setor</h1><div class="sub">Turmas do setor, professores vinculados, contratos, U.C.s delegadas e aulas. O professor vinculado vê somente o que for delegado a ele. Se ele já tiver delegação no mesmo dia e horário em outro setor, a delegação é impedida.</div></div></div>';
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor (' + D.classes.length + ')</h3>' +
           D.classes.map(function (c) { return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span><b>' + esc(c.name) + '</b>' + (c.shift ? ' · ' + esc(c.shift) : '') + '</span>' + del("sector_classes", c.id) + '</div>'; }).join("") +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px"><select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select><button class="btn primary" id="secClassAdd">Adicionar turma</button></div></div>';
@@ -3135,18 +3203,21 @@
             var contractTxt = !sectorData.jornada ? '' :
               ' · Contrato: ' + (c.hours == null ? 'não configurado' : secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/semana")) +
               ' · interjornada ' + secFmtH(c.inter) + ' · até ' + secFmtH(c.maxDay) + '/dia';
+            var mySectors = (sectorData.members || []).filter(function (mm) { return mm.teacher_id === t.id; })
+              .map(function (mm) { return (mm.member_role === "io" ? "I.O. de " : "") + secSectorName(mm.sector_id); });
             return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span><b>' + esc(t.name) + '</b> · ' + esc(t.email) +
               (m && m.member_role === "io" ? ' <span class="status-pill admin">I.O. deste setor</span>' : '') +
               (t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') +
-              '<span class="card-sub">' + esc(contractTxt) + '</span></span><span>' +
+              '<span class="card-sub">' + esc(contractTxt) + (mySectors.length ? ' · Atua em: ' + esc(mySectors.join("; ")) : '') + '</span></span><span>' +
+              (!sectorData.legacy ? '<button class="btn small" data-sec-teacher-sectors="' + t.id + '">Setor de atuação</button> ' : '') +
               (sectorData.jornada ? '<button class="btn small" data-sec-contract="' + t.id + '">Contrato</button> ' : '') +
               (!sectorData.legacy && m ? '<button class="btn small danger-ghost" data-sec-unlink="' + m.id + '">Desvincular</button>' : del("sector_teachers", t.id)) + '</span></div>';
           }).join("");
         if (!sectorData.legacy) {
           h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="secLinkAccount" style="flex:2;min-width:220px"><option value="">Escolha uma conta aprovada…</option>' +
             linkable.map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
-            '</select><button class="btn primary" id="secLinkAdd">Vincular ao setor</button></div>' +
-            '<div class="card-sub" style="margin-top:8px">Sem convite: a pessoa se cadastra, o administrador aprova a conta e você vincula aqui. Um professor pode estar em vários setores.</div>';
+            '</select><button class="btn primary" id="secLinkAdd">Vincular como professor deste setor</button></div>' +
+            '<div class="card-sub" style="margin-top:8px"><b>Vincular conta aprovada como professor deste setor</b> — sem convite: a pessoa se cadastra, o administrador aprova a conta e você vincula aqui, marcando o setor de atuação dela. Um professor pode estar em vários setores; use <b>Setor de atuação</b> em cada professor para ver e alterar os vínculos.</div>';
         }
         h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secTeacherName" placeholder="Nome do professor" style="flex:2;min-width:180px"><input id="secTeacherEmail" type="email" placeholder="E-mail da conta dele" style="flex:2;min-width:180px"><button class="btn" id="secTeacherAdd">Cadastrar por e-mail</button></div></div>';
         if (secIsAdmin() && !sectorData.legacy && cur) {
@@ -3196,7 +3267,13 @@
         var cur = secCurrentSector();
         var D = secFiltered(cur ? cur.id : null);
         function val(id) { var n = document.getElementById(id); return n ? String(n.value || "").trim() : ""; }
-        function done(msg) { sectorData = null; renderRegencia(); toast(msg); }
+        function rerender() {
+          if (ui.view === "setor") renderSetor();
+          else if (ui.view === "instituicoes") renderInstituicoes();
+          else if (ui.view === "admin") renderAdmin();
+          else renderRegencia();
+        }
+        function done(msg) { sectorData = null; rerender(); toast(msg); }
         function insert(table, row, okMsg) {
           supa.from(table).insert(row).then(function (r) {
             if (r.error) { toast("Não foi possível salvar: " + (r.error.message || "")); return; }
@@ -3208,7 +3285,7 @@
         if (b) b.addEventListener("change", function () {
           secSelSector = b.value;
           try { localStorage.setItem("ctpi-sector", secSelSector); } catch (e) {}
-          renderRegencia();
+          rerender();
         });
         b = document.getElementById("secCsv"); if (b) b.addEventListener("click", function () { sectorExportCsv(D); });
         b = document.getElementById("secInstAdd"); if (b) b.addEventListener("click", function () {
@@ -3322,6 +3399,47 @@
               document.getElementById("secLessonYes").addEventListener("click", function () { closeModal(); doInsert(); });
             } else doInsert();
           }).catch(doInsert);
+        });
+        /* ---- Setor de atuação do professor: ver e alterar vínculos ---- */
+        el.querySelectorAll("[data-sec-teacher-sectors]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var t = (sectorData.teachers || []).filter(function (x) { return x.id === btn.getAttribute("data-sec-teacher-sectors"); })[0];
+            if (!t) return;
+            var mine = (sectorData.members || []).filter(function (m) { return m.teacher_id === t.id; });
+            var manageableIds = {};
+            secManageableSectors().forEach(function (sec) { manageableIds[sec.id] = 1; });
+            openModal("<h2>Setor de atuação — " + esc(t.name) + "</h2>" +
+              "<div class='m-sub'>" + esc(t.email) + ". " +
+              (t.user_id ? "Conta vinculada: ele vê a regência dos setores abaixo em Minha regência. Vincular em outro setor não remove os atuais — desvincular é por setor."
+                         : "Ainda sem conta vinculada: quando ele entrar com este e-mail, o vínculo se completa sozinho.") + "</div>" +
+              (mine.length ? mine.map(function (m) {
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span><b>' + esc(secSectorName(m.sector_id)) + '</b>' +
+                  (secInstName(m.sector_id) ? ' · ' + esc(secInstName(m.sector_id)) : '') +
+                  ' <span class="status-pill ' + (m.member_role === "io" ? "admin" : "active") + '">' + (m.member_role === "io" ? "I.O." : "Professor") + '</span></span>' +
+                  (manageableIds[m.sector_id] && m.member_role !== "io" ? '<button class="btn small danger-ghost" data-sec-ts-unlink="' + m.id + '">Desvincular deste setor</button>' : '') + '</div>';
+              }).join("") : '<div class="card-sub">Nenhum vínculo de setor ainda.</div>') +
+              (t.user_id ? '<label style="display:grid;gap:4px;font-size:13px;margin-top:12px">Vincular também em outro setor<select id="secTsSector" style="width:100%">' +
+                secManageableSectors().map(function (sec) { return '<option value="' + sec.id + '">' + esc(secInstName(sec.id) ? secInstName(sec.id) + " · " : "") + esc(sec.name) + '</option>'; }).join("") +
+                '</select></label>' : "") +
+              "<div class='foot'><button class='btn' data-close>Fechar</button>" +
+              (t.user_id ? "<button class='btn primary' id='secTsYes'>Vincular neste setor</button>" : "") + "</div>");
+            document.querySelectorAll("[data-sec-ts-unlink]").forEach(function (ub) {
+              ub.addEventListener("click", function () {
+                supa.from("sector_members").delete().eq("id", ub.getAttribute("data-sec-ts-unlink")).then(function (r) {
+                  if (r.error) { toast("Não foi possível desvincular: " + (r.error.message || "")); return; }
+                  closeModal(); done(t.name + " desvinculado do setor.");
+                });
+              });
+            });
+            var yes = document.getElementById("secTsYes");
+            if (yes) yes.addEventListener("click", function () {
+              var sectorId = document.getElementById("secTsSector").value;
+              supa.rpc("link_account_to_sector", { p_sector: sectorId, p_user: t.user_id }).then(function (r) {
+                if (r.error) { toast("Não foi possível vincular: " + (r.error.message || "")); return; }
+                closeModal(); done(t.name + " agora atua também em " + secSectorName(sectorId) + ".");
+              });
+            });
+          });
         });
         /* ---- Contrato do professor ---- */
         el.querySelectorAll("[data-sec-contract]").forEach(function (btn) {
@@ -3545,36 +3663,128 @@
       }
 
 
+      /* Painel do I.O. e instituições: na nuvem, substituídos pelas telas reais. */
+      
+      function renderSetor() {
+        var el = document.getElementById("view-setor");
+        if (!el) return;
+        if (!cloudProfile) { el.innerHTML = '<div class="card"><div class="empty"><b>Entre com sua conta</b>O painel do setor aparece depois do login.</div></div>'; return; }
+        if (!isIOorAdmin()) { el.innerHTML = '<div class="card"><div class="empty"><b>Acesso restrito</b>Esta tela é do I.O. (Instrutor Orientador) do setor. Sua regência fica no modo Usuário, em Minha regência.</div></div>'; return; }
+        if (!sectorData) {
+          el.innerHTML = '<div class="card"><div class="empty"><b>Carregando o painel do setor…</b></div></div>';
+          sectorLoad().then(function () { if (ui.view === "setor") renderSetor(); });
+          return;
+        }
+        if (sectorData.error) {
+          el.innerHTML = '<div class="page-head"><div><h1>Painel do setor</h1></div></div><div class="card"><div class="empty"><b>Setor ainda não ativado</b>A estrutura do setor ainda não foi liberada no servidor. Avise o administrador geral.</div></div>';
+          return;
+        }
+        var cur = secCurrentSector();
+        var html = '<div class="page-head"><div><h1>Painel do setor</h1><div class="sub">Modo I.O.: visão geral' + (cur ? ' de <b>' + esc(cur.name) + '</b>' : '') + ', turmas, professores vinculados, contratos, U.C.s e aulas delegadas. O professor vê somente o que for delegado a ele, em Minha regência.</div></div>' +
+          '<button class="btn small" id="secReload">Atualizar</button></div>';
+        html += sectorAdminHtml();
+        el.innerHTML = html;
+        var rb = document.getElementById("secReload");
+        if (rb) rb.addEventListener("click", function () { sectorData = null; renderSetor(); });
+        sectorBindAdmin(el);
+      }
+
+      
+      function renderInstituicoes() {
+        var el = document.getElementById("view-instituicoes");
+        if (!el) return;
+        if (!secIsAdmin()) { el.innerHTML = '<div class="card"><div class="empty"><b>Acesso restrito</b>Esta tela é do modo Administrador.</div></div>'; return; }
+        if (!sectorData) {
+          el.innerHTML = '<div class="card"><div class="empty"><b>Carregando instituições e setores…</b></div></div>';
+          sectorLoad().then(function () { if (ui.view === "instituicoes") renderInstituicoes(); });
+          return;
+        }
+        if (sectorData.error || sectorData.legacy) {
+          el.innerHTML = '<div class="page-head"><div><h1>Instituições e setores</h1></div></div><div class="card"><div class="empty"><b>Estrutura ainda não ativada</b>A estrutura de instituições e setores ainda não foi liberada no servidor.</div></div>';
+          return;
+        }
+        var cur = secCurrentSector();
+        var D = secFiltered(cur ? cur.id : null);
+        var html = '<div class="page-head"><div><h1>Instituições e setores</h1><div class="sub">Modo Administrador: cadastre instituições e setores e veja a visão geral de cada setor. Para nomear o I.O. ou vincular um professor, use os botões em <b>Contas e acesso</b>, na conta da pessoa; para gerenciar um setor, alterne para o modo <b>I.O.</b></div></div>' +
+          '<button class="btn small" id="secReload">Atualizar</button></div>';
+        if (sectorData.sectors.length > 1) {
+          html += '<div class="card card-pad" style="margin-bottom:12px"><div class="cfg-label">Setor em exibição</div><select id="secSectorSel" style="width:100%">' +
+            sectorData.sectors.map(function (sec) { return '<option value="' + sec.id + '"' + (cur && sec.id === cur.id ? ' selected' : '') + '>' + esc(secInstName(sec.id) ? secInstName(sec.id) + " · " : "") + esc(sec.name) + '</option>'; }).join("") + '</select></div>';
+        } else if (cur) {
+          html += '<div class="page-head" style="margin-top:4px"><div><h1 style="font-size:22px">' + esc(cur.name) + '</h1>' +
+            (secInstName(cur.id) ? '<div class="sub">' + esc(secInstName(cur.id)) + '</div>' : '') + '</div></div>';
+        }
+        html += sectorDashboardHtml(D);
+        html += sectorInstitutionsHtml();
+        el.innerHTML = html;
+        var rb = document.getElementById("secReload");
+        if (rb) rb.addEventListener("click", function () { sectorData = null; renderInstituicoes(); });
+        sectorBindAdmin(el);
+      }
+
 
       /* ================= Navegação ================= */
-      var NAV = [
-        { id: "dashboard", label: "Dashboard", short: "Início", icon: "dash" },
-        { id: "regencia", label: "Minha regência", short: "Regência", icon: "clip" },
-        { id: "agenda", label: "Agenda", short: "Agenda", icon: "cal" },
-        { id: "conflitos", label: "Central de Conflitos", short: "Conflitos", icon: "warn" },
-        { id: "planejamento", label: "Planejamento", short: "Planos", icon: "clip" },
-        { id: "unidades", label: "Central de U.C.s", short: "U.C.s", icon: "book" },
-        { id: "turmas", label: "Turmas", short: "Turmas", icon: "users" },
-        { id: "professores", label: "Professores", short: "Profs", icon: "user" },
-        { id: "ciclo", label: "Ciclo 21→20", short: "Ciclo", icon: "cycle" },
-        { id: "dados", label: "Conta e backup", short: "Backup", icon: "cloud" },
-        { id: "config", label: "Configurações", short: "Config", icon: "gear" }
+      /* Modos de visão: cada modo mostra só as suas páginas.
+         - "usuario": painel pessoal + Minha regência (somente leitura)
+         - "io": painel do gestor do setor
+         - "admin": controle geral (contas, instituições e setores)
+         Quem tem mais de um modo vê o seletor no topo do menu; usuário
+         comum não vê seletor nenhum. As funções availableModes() e
+         currentViewMode()/setViewMode() vivem na camada de nuvem. */
+      var VIEW_MODES = [
+        { id: "admin", label: "Administrador", home: "admin" },
+        { id: "io", label: "I.O.", home: "setor" },
+        { id: "usuario", label: "Usuário", home: "dashboard" }
       ];
+      var NAV = [
+        { id: "admin", label: "Contas e acesso", short: "Contas", icon: "shield", modes: ["admin"] },
+        { id: "instituicoes", label: "Instituições e setores", short: "Setores", icon: "users", modes: ["admin"] },
+        { id: "setor", label: "Painel do setor", short: "Setor", icon: "clip", modes: ["io"] },
+        { id: "dashboard", label: "Dashboard", short: "Início", icon: "dash", modes: ["usuario"] },
+        { id: "regencia", label: "Minha regência", short: "Regência", icon: "clip", modes: ["usuario"] },
+        { id: "agenda", label: "Agenda", short: "Agenda", icon: "cal", modes: ["usuario"] },
+        { id: "conflitos", label: "Central de Conflitos", short: "Conflitos", icon: "warn", modes: ["usuario"] },
+        { id: "planejamento", label: "Planejamento", short: "Planos", icon: "clip", modes: ["usuario"] },
+        { id: "unidades", label: "Central de U.C.s", short: "U.C.s", icon: "book", modes: ["usuario"] },
+        { id: "turmas", label: "Turmas", short: "Turmas", icon: "users", modes: ["usuario"] },
+        { id: "professores", label: "Professores", short: "Profs", icon: "user", modes: ["usuario"] },
+        { id: "ciclo", label: "Ciclo 21→20", short: "Ciclo", icon: "cycle", modes: ["usuario"] },
+        { id: "dados", label: "Conta e backup", short: "Backup", icon: "cloud", modes: ["admin", "io", "usuario"] },
+        { id: "config", label: "Configurações", short: "Config", icon: "gear", modes: ["admin", "io", "usuario"] }
+      ];
+      function navMode() { return (typeof currentViewMode === "function") ? currentViewMode() : "usuario"; }
+      function navModes() { return (typeof availableModes === "function") ? availableModes() : ["usuario"]; }
+      function modeSelectorHtml() {
+        var modes = navModes();
+        if (!modes || modes.length < 2) return "";
+        var cur = navMode();
+        return '<div class="mode-switch" role="group" aria-label="Modo de visão">' +
+          VIEW_MODES.filter(function (m) { return modes.indexOf(m.id) !== -1; }).map(function (m) {
+            return '<button type="button" data-mode="' + m.id + '" class="' + (cur === m.id ? "active" : "") + '" aria-pressed="' + (cur === m.id) + '">' + m.label + '</button>';
+          }).join("") + '</div>';
+      }
+      function bindModeSelector(root) {
+        (root || document).querySelectorAll("[data-mode]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var m = b.getAttribute("data-mode");
+            if (typeof setViewMode === "function") setViewMode(m);
+          });
+        });
+      }
       function renderNav() {
         var alerts = alertCount();
         var confN = conflictTotal();
-        var html = '<div class="side-label">Central de controle</div>' +
-          '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' +
+        var mode = navMode();
+        var html = '<div class="side-label">Central de controle</div>' + modeSelectorHtml() +
+          (mode === "usuario" ? '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' : "") +
           '<div class="side-nav">';
-        NAV.forEach(function (n) {
+        NAV.filter(function (n) { return !n.modes || n.modes.indexOf(mode) !== -1; }).forEach(function (n) {
           html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") +
-            (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") + "</button>";
+            (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") +
+            (n.id === "admin" && typeof authDB !== "undefined" && authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
         });
         var au = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
-        if (au && au.role === "admin") {
-          html += '<button class="nav-btn' + (ui.view === "admin" ? " active" : "") + '" data-nav="admin">' + icon("shield") + "<span>Administração geral</span>" + (authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
-        }
         html += "</div>";
         /* Rodapé fixo e enxuto: usuário (leva a Conta e backup), tema,
            instalar e Sair — sempre visível. Backup/importar/apagar moram
@@ -3592,8 +3802,17 @@
           (au ? '<button id="btnLogout" style="justify-content:center">' + icon("x", 16) + " Sair</button>" : "") +
           "</div>";
         document.getElementById("sidebar").innerHTML = html;
+        bindModeSelector(document.getElementById("sidebar"));
         /* Menu inferior fixo no celular: 4 atalhos principais + busca + “Mais” — sem rolagem lateral */
-        var mobileMain = [
+        var mobileMain = mode === "admin" ? [
+          { id: "admin", label: "Contas", icon: "shield" },
+          { id: "instituicoes", label: "Setores", icon: "users" },
+          { id: "dados", label: "Conta", icon: "cloud" }
+        ] : mode === "io" ? [
+          { id: "setor", label: "Setor", icon: "clip" },
+          { id: "dados", label: "Conta", icon: "cloud" },
+          { id: "config", label: "Config", icon: "gear" }
+        ] : [
           { id: "dashboard", label: "Início", icon: "dash" },
           { id: "agenda", label: "Agenda", icon: "cal" },
           { id: "planejamento", label: "Planos", icon: "clip" },
@@ -3604,7 +3823,7 @@
           m += '<button data-nav="' + n.id + '" class="' + (ui.view === n.id ? "active" : "") + '">' + icon(n.icon, 22) + "<span>" + n.label + "</span>" +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") + "</button>";
         });
-        m += '<button id="mobileMoreBtn" class="' + (["turmas", "professores", "ciclo", "dados", "config", "busca", "conflitos", "admin"].indexOf(ui.view) !== -1 ? "active" : "") + '">' + icon("gear", 22) + "<span>Mais</span>" + (confN ? '<span class="badge">' + confN + "</span>" : "") + "</button>";
+        m += '<button id="mobileMoreBtn" class="' + (["turmas", "professores", "ciclo", "dados", "config", "busca", "conflitos", "admin", "regencia", "setor", "instituicoes"].indexOf(ui.view) !== -1 ? "active" : "") + '">' + icon("gear", 22) + "<span>Mais</span>" + (mode === "usuario" && confN ? '<span class="badge">' + confN + "</span>" : "") + "</button>";
         document.getElementById("mobileNav").innerHTML = m;
         document.querySelectorAll("[data-nav]").forEach(function (b) {
           b.addEventListener("click", function () { ui.view = b.getAttribute("data-nav"); render(); window.scrollTo(0, 0); });
@@ -5837,7 +6056,7 @@
         if (au3) {
           html += '<div class="card card-pad" style="margin-bottom:12px"><h3>' + icon("shield", 17) + ' Minha conta de acesso</h3><div class="card-sub">Conta local deste aparelho, com senha protegida por hash. Cada conta só enxerga os próprios dados.</div>' +
             '<div class="profile-hero"><span class="profile-photo">' + esc(initials(au3.name || au3.email)) + '</span><div class="grow"><div class="pname">' + esc(au3.name) + '</div><div class="pmeta">' + esc(au3.email) + (au3.role === "admin" ? " · Administrador geral" : " · Usuário") + '</div><div class="pmeta">Conta criada em ' + new Date(au3.createdAt).toLocaleDateString("pt-BR") + " · Acessos: " + (au3.loginCount || 0) + '</div></div>' +
-            '<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="accPass">Alterar senha</button>' + (au3.role === "admin" ? '<button class="btn small" id="accAdmin">Administração geral</button>' : "") + '<button class="btn small danger-ghost" id="accOut">Sair</button></span></div></div>';
+            '<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="accPass">Alterar senha</button>' + (au3.role === "admin" ? '<button class="btn small" id="accAdmin">Modo Administrador</button>' : "") + '<button class="btn small danger-ghost" id="accOut">Sair</button></span></div></div>';
         }
         html += '<div class="install-banner"><div class="grow"><b>Instalar o aplicativo (PWA)</b><div style="font-size:13.5px;opacity:.92">' + (pwaInstalled() ? "O aplicativo já está instalado neste aparelho — abre em tela cheia pelo ícone na tela inicial." : "Instale o Controle Turmas na tela inicial do Android ou do iPhone: abre em tela cheia, como um app, sem passar por loja.") + '</div></div><button class="btn" id="pwaInstallBtn">' + icon("download", 16) + (" " + installLabel()) + '</button></div>';
 
@@ -5873,7 +6092,7 @@
         el.innerHTML = html;
         var pwi = document.getElementById("pwaInstallBtn"); if (pwi) pwi.addEventListener("click", installApp);
         var ao = document.getElementById("accOut"); if (ao) ao.addEventListener("click", function () { authLogout(); toast("Você saiu. Até logo"); });
-        var aa = document.getElementById("accAdmin"); if (aa) aa.addEventListener("click", function () { ui.view = "admin"; render(); window.scrollTo(0, 0); });
+        var aa = document.getElementById("accAdmin"); if (aa) aa.addEventListener("click", function () { if (typeof setViewMode === "function") setViewMode("admin"); else { ui.view = "admin"; render(); window.scrollTo(0, 0); } });
         var ap = document.getElementById("accPass"); if (ap) ap.addEventListener("click", function () {
           openModal("<h2>Alterar minha senha</h2><div class='m-sub'>Confirme a senha atual e escolha a nova (mínimo 6 caracteres).</div><div class='form-grid'>" + pwInputHtml("cpCur", "Senha atual", "current-password", "full") + pwInputHtml("cpNew", "Nova senha", "new-password", "full") + "</div><div class='form-error' id='formError'></div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='cpSave'>Salvar nova senha</button></div>");
           wirePwEyes(document);
@@ -5993,7 +6212,18 @@
 
       /* ================= Menu “Mais” (celular) ================= */
       function openMoreMenu() {
-        var items = [
+        var mode = navMode();
+        var items = mode === "admin" ? [
+          { id: "admin", label: "Contas e acesso", icon: "shield" },
+          { id: "instituicoes", label: "Instituições e setores", icon: "users" },
+          { id: "dados", label: "Conta e backup", icon: "cloud" },
+          { id: "config", label: "Configurações", icon: "gear" }
+        ] : mode === "io" ? [
+          { id: "setor", label: "Painel do setor", icon: "clip" },
+          { id: "dados", label: "Conta e backup", icon: "cloud" },
+          { id: "config", label: "Configurações", icon: "gear" }
+        ] : [
+          { id: "regencia", label: "Minha regência", icon: "clip" },
           { id: "conflitos", label: "Central de Conflitos", icon: "warn" },
           { id: "busca", label: "Buscar em tudo", icon: "search" },
           { id: "turmas", label: "Turmas", icon: "users" },
@@ -6002,13 +6232,12 @@
           { id: "dados", label: "Conta e backup", icon: "cloud" },
           { id: "config", label: "Configurações", icon: "gear" }
         ];
-        var au2 = currentAuthUser();
-        if (au2 && au2.role === "admin") items.push({ id: "admin", label: "Administração geral", icon: "shield" });
-        openModal("<h2>Mais opções</h2><div class='m-sub'>Turmas, professores, ciclo, backup, configurações e a busca global.</div><div class='more-grid'>" +
+        openModal("<h2>Mais opções</h2>" + (navModes().length > 1 ? "<div class='m-sub'>Modo de visão: alterne entre as visões da sua conta.</div>" + modeSelectorHtml() : "<div class='m-sub'>Turmas, professores, ciclo, backup, configurações e a busca global.</div>") + "<div class='more-grid'>" +
           items.map(function (n) { return '<button data-more="' + n.id + '">' + icon(n.icon, 20) + "<span>" + n.label + "</span></button>"; }).join("") +
           '<button data-more-guide>' + icon("book", 20) + "<span>Ver guia de uso</span></button>" +
           '<button data-more-install>' + icon("download", 20) + "<span>" + installLabel() + "</span></button>" +
           '<button data-more-logout>' + icon("x", 20) + "<span>Sair da conta</span></button>" + "</div><div class='foot'><button class='btn' data-close>Fechar</button></div>");
+        bindModeSelector(document);
         var mg = document.querySelector("[data-more-guide]"); if (mg) mg.addEventListener("click", function () { closeModal(); startTour(true); });
         var mi = document.querySelector("[data-more-install]"); if (mi) mi.addEventListener("click", function () { closeModal(); installApp(); });
         var ml = document.querySelector("[data-more-logout]"); if (ml) ml.addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
@@ -6158,9 +6387,18 @@
         ];
         /* Passo extra só para quem gere o setor (I.O. ou administrador geral,
            sem nenhum rótulo novo na tela): a dashboard de visão geral. */
+        if (typeof availableModes === "function" && availableModes().length > 1) {
+          var modeNames = availableModes().map(function (m) { return m === "admin" ? "Administrador (contas, instituições e setores)" : m === "io" ? "I.O. (painel do gestor do setor)" : "Usuário (seu painel pessoal e Minha regência)"; }).join("; ");
+          steps.splice(1, 0, { view: "dashboard", target: ".mode-switch", title: "Modos de visão",
+            text: "Sua conta tem mais de uma visão, e cada uma mostra só as suas páginas, sem misturar: " + modeNames + ". Alterne pelo seletor no topo do menu (no celular, em Mais). A visão escolhida fica lembrada neste aparelho." });
+        }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
-          steps.splice(steps.length - 1, 0, { view: "regencia", target: null, title: "Visão geral do setor",
-            text: "Como gestor do setor, em Minha regência você também vê a visão geral: professores vinculados ou aguardando conta, turmas e U.C.s delegadas, aulas da semana, carga horária de cada professor no ciclo 21→20 com exportação do fechamento em CSV, conflitos do setor e as próximas aulas. Logo abaixo fica o cadastro do setor: vincule professores escolhendo contas já aprovadas (sem convite), configure o contrato de cada um (carga semanal ou mensal, limite de horas por dia, interjornada de descanso e intrajornada), cadastre turmas e delegue U.C.s — com bloco padrão, o sistema calcula quantos dias faltam e o botão Marcar dias agenda em lote. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar." });
+          steps.splice(steps.length - 1, 0, { view: "setor", target: null, title: "Painel do setor (modo I.O.)",
+            text: "No modo I.O., o Painel do setor reúne a gestão: visão geral com professores, turmas e U.C.s delegadas, aulas da semana, carga de cada professor no ciclo 21→20 com exportação em CSV, conflitos e próximas aulas. Ali você vincula professores escolhendo contas já aprovadas (sem convite), configura o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada), cadastra turmas e delega U.C.s — com bloco padrão, o sistema calcula quantos dias faltam e Marcar dias agenda em lote. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+        }
+        if (typeof secIsAdmin === "function" && secIsAdmin()) {
+          steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",
+            text: "No modo Administrador ficam o controle geral: em Contas e acesso você aprova cadastros e, em cada conta, usa os botões Tornar I.O. de um setor e Vincular a um setor como professor, escolhendo a instituição e o setor na janela que abre. Em Instituições e setores você cadastra instituições e setores e vê todos eles. O modo I.O. mostra o painel do gestor de um setor; o modo Usuário é o seu painel pessoal." });
         }
         return steps;
       }
@@ -6295,11 +6533,13 @@
         var auNow = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
         if (auNow) { auNow.lastSeenAt = new Date().toISOString(); saveAuthDB(); if (ui.view === "admin" && auNow.role !== "admin") ui.view = "dashboard"; }
         renderNav();
-        ["dashboard", "regencia", "agenda", "conflitos", "planejamento", "unidades", "turmas", "professores", "ciclo", "dados", "admin", "config", "busca", "relatorio"].forEach(function (v) {
+        ["dashboard", "regencia", "setor", "instituicoes", "agenda", "conflitos", "planejamento", "unidades", "turmas", "professores", "ciclo", "dados", "admin", "config", "busca", "relatorio"].forEach(function (v) {
           document.getElementById("view-" + v).classList.toggle("active", ui.view === v);
         });
         if (ui.view === "dashboard") renderDashboard();
         else if (ui.view === "regencia") renderRegencia();
+        else if (ui.view === "setor") renderSetor();
+        else if (ui.view === "instituicoes") renderInstituicoes();
         else if (ui.view === "agenda") renderAgenda();
         else if (ui.view === "conflitos") renderConflitos();
         else if (ui.view === "planejamento") renderPlanejamento();

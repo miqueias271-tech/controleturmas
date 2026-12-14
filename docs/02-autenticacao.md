@@ -96,3 +96,17 @@ que congela papel/status/e-mail para não-admins.
   genéricas para a tela, sem detalhe de outro setor.
 - Reversível: SQL aditivo; o cliente degrada sem ele e o rollback do
   cliente é o commit d19d3ef.
+
+## Modos de visão (2026-12-14)
+- Navegação separada por modo, só com os modos que a conta tem (seletor no
+  topo do menu; usuário comum não vê seletor; modo lembrado por aparelho):
+  **Administrador** (contas e acesso, instituições e setores), **I.O.**
+  (painel do gestor do setor) e **Usuário** (painel pessoal + Minha
+  regência somente leitura). Admin alterna entre os três; I.O. entre I.O.
+  e Usuário. É reorganização de interface: nenhuma regra de servidor
+  (RLS, jornada, conflito entre setores) mudou.
+- Nomear I.O. e vincular professor acontecem na conta da pessoa, em
+  Contas e acesso (modo Administrador): "Tornar I.O. de um setor" e
+  "Vincular a um setor como professor", escolhendo instituição/setor na
+  janela — usando `set_sector_io()` e `link_account_to_sector()`, que
+  conferem permissão no servidor.
