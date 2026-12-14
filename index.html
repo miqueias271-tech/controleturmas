@@ -1007,7 +1007,7 @@
       .btn.danger-ghost { color: var(--red); }
       .btn:disabled { opacity: .45; cursor: not-allowed; }
       .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
-      .seg button { border: 0; background: transparent; border-radius: 8px; padding: 6px 13px; font-weight: 700; color: var(--muted); min-height: 34px; }
+      .seg button { flex: 1 1 0; border: 0; background: transparent; border-radius: 8px; padding: 6px 13px; font-weight: 700; color: var(--muted); min-height: 34px; text-align: center; white-space: nowrap; }
       .seg button.active { background: var(--surface); color: var(--ink); box-shadow: none; }
       .field { display: grid; gap: 5px; }
       .field label { font-size: 14px; font-weight: 600; color: var(--ink); }
@@ -1148,17 +1148,27 @@
       .dur-hint { display: none; margin-top: 10px; background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-weight: 700; color: var(--ink); }
       .dur-hint.show { display: block; }
       /* ---------- Configurações ---------- */
-      .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-      .swatches { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
-      .swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 2px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 10px 12px; font-weight: 700; font-size: 12.5px; color: var(--ink-2); min-width: 78px; }
-      .swatch .ball { width: 30px; height: 30px; border-radius: 999px; display: block; }
+      /* Configurações: cartões em colunas iguais, topos alinhados; grupos de
+         botões em grade uniforme ocupando a largura do cartão (antes ficavam
+         encostados à esquerda, cada um com a largura do próprio texto). */
+      .cfg-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .cfg-grid > .card { min-width: 0; }
+      .swatches { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+      .swatch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 2px solid var(--line); background: var(--surface); border-radius: var(--radius); padding: 10px 6px; font-weight: 700; font-size: 12.5px; color: var(--ink-2); min-width: 0; min-height: 76px; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+      .swatch .ball { width: 30px; height: 30px; border-radius: 999px; display: block; flex: none; }
       .swatch.active { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
-      .cfg-seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-      .cfg-seg button { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 12px; padding: 8px 13px; font-weight: 700; min-height: 40px; font-family: "Archivo", system-ui, sans-serif; }
+      .cfg-seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 6px; margin-top: 6px; }
+      .cfg-seg button { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 12px; padding: 8px 10px; font-weight: 700; min-height: 44px; font-family: "Archivo", system-ui, sans-serif; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
       .cfg-seg button.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
       .cfg-label { font-size: 13px; font-weight: 800; color: var(--ink-2); }
       .cfg-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
-      @media (max-width: 760px) { .cfg-grid { grid-template-columns: 1fr; } .summary-boxes { grid-template-columns: repeat(2, 1fr); } }
+      @media (max-width: 760px) {
+        .cfg-grid { grid-template-columns: minmax(0, 1fr); }
+        .cfg-seg { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+        .swatches { gap: 6px; }
+        .swatch { font-size: 11.5px; padding: 8px 3px; min-height: 70px; }
+        .summary-boxes { grid-template-columns: repeat(2, 1fr); }
+      }
 
       /* ---------- Lessons ---------- */
       .lesson {
