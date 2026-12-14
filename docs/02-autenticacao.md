@@ -110,3 +110,26 @@ que congela papel/status/e-mail para não-admins.
   "Vincular a um setor como professor", escolhendo instituição/setor na
   janela — usando `set_sector_io()` e `link_account_to_sector()`, que
   conferem permissão no servidor.
+
+## Modo I.O. em páginas próprias (2026-12-14)
+- O modo I.O. saiu da página única com abas e virou páginas separadas na
+  sidebar, como o restante do site: **Visão geral do setor** (indicadores,
+  carga × contrato, conflitos/atenções de jornada, próximas aulas,
+  exportar fechamento), **Turmas** (criar/editar/excluir turmas do setor;
+  abrir uma turma mostra suas U.C.s), **Unidades Curriculares** (criar/editar
+  U.C. de cada turma, dias que faltam, Marcar dias, delegar aula avulsa,
+  trocar professor) e **Professores** (definir quais professores cadastrados
+  são do setor, setor de atuação e contrato). O seletor de setor no topo da
+  página vale para todas. No celular, as quatro páginas ficam na barra
+  inferior e no menu Mais.
+- Papéis reforçados na interface: quem cria setores e define quem é I.O. é
+  só o modo Administrador. O cartão "I.O. deste setor" saiu do painel do
+  I.O. (inclusive para o administrador em modo I.O.); nomear e remover I.O.
+  acontecem em Contas e acesso ("Tornar I.O. de um setor" / "Remover I.O.
+  de um setor"). No servidor, `set_sector_io()` continua só-admin e a
+  política `sector_members_write` só deixa o I.O. escrever vínculos de
+  professor (`member_role = 'teacher'`): ele não se autodeclara I.O., não
+  se autoremove e não altera o próprio `member_role`. Na página
+  Professores, vínculo de I.O. não mostra botão de desvincular.
+- Reorganização de interface: nenhuma regra de servidor (RLS, jornada,
+  conflito entre setores) mudou; nenhum SQL novo.
