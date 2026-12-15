@@ -4463,17 +4463,17 @@
         b = document.getElementById("mapPrev"); if (b) b.addEventListener("click", function () { mapAnchorShift(-1); });
         b = document.getElementById("mapNext"); if (b) b.addEventListener("click", function () { mapAnchorShift(1); });
         b = document.getElementById("mapToday"); if (b) b.addEventListener("click", function () { secMap.anchor = null; mapRerender(); });
-        b = document.getElementById("mapPeriod"); if (b) b.addEventListener("change", function () { secMap.period = b.value; mapRerender(); });
+        b = document.getElementById("mapPeriod"); if (b) b.addEventListener("change", function (ev) { secMap.period = ev.currentTarget.value; mapRerender(); });
         el.querySelectorAll("[data-map-shift]").forEach(function (btn) { btn.addEventListener("click", function () { secMap.shift = btn.getAttribute("data-map-shift"); mapRerender(); }); });
         b = document.getElementById("mapLimpar"); if (b) b.addEventListener("click", function () {
           secMap.period = "mes"; secMap.anchor = null; secMap.shift = ""; secMap.teacher = ""; secMap.classId = ""; secMap.search = "";
           mapRerender(); toast("Filtros limpos — mapa inteiro de novo.");
         });
-        b = document.getElementById("mapTeacher"); if (b) b.addEventListener("change", function () { secMap.teacher = b.value; mapRerender(); });
-        b = document.getElementById("mapClass"); if (b) b.addEventListener("change", function () { secMap.classId = b.value; mapRerender(); });
-        b = document.getElementById("mapSearch"); if (b) b.addEventListener("input", function () {
-          secMap.search = b.value;
-          var pos = b.selectionStart;
+        b = document.getElementById("mapTeacher"); if (b) b.addEventListener("change", function (ev) { secMap.teacher = ev.currentTarget.value; mapRerender(); });
+        b = document.getElementById("mapClass"); if (b) b.addEventListener("change", function (ev) { secMap.classId = ev.currentTarget.value; mapRerender(); });
+        b = document.getElementById("mapSearch"); if (b) b.addEventListener("input", function (ev) {
+          secMap.search = ev.currentTarget.value;
+          var pos = ev.currentTarget.selectionStart;
           mapRerender();
           var n = document.getElementById("mapSearch");
           if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
@@ -4639,8 +4639,8 @@
           });
         });
         b = document.getElementById("secSectorSel");
-        if (b) b.addEventListener("change", function () {
-          secSelSector = b.value;
+        if (b) b.addEventListener("change", function (ev) {
+          secSelSector = ev.currentTarget.value;
           try { localStorage.setItem("ctpi-sector", secSelSector); } catch (e) {}
           rerender();
         });
@@ -4656,8 +4656,8 @@
         b = document.getElementById("visaoNext"); if (b) b.addEventListener("click", function () { visaoAnchorShift(1); });
         el.querySelectorAll("[data-visao-periodo]").forEach(function (btn) { btn.addEventListener("click", function () { secVisao.periodo = btn.getAttribute("data-visao-periodo"); rerender(); }); });
         el.querySelectorAll("[data-visao-turno]").forEach(function (btn) { btn.addEventListener("click", function () { secVisao.turno = btn.getAttribute("data-visao-turno"); rerender(); }); });
-        b = document.getElementById("visaoProfessor"); if (b) b.addEventListener("change", function () { secVisao.professor = b.value; rerender(); });
-        b = document.getElementById("visaoTurma"); if (b) b.addEventListener("change", function () { secVisao.turma = b.value; rerender(); });
+        b = document.getElementById("visaoProfessor"); if (b) b.addEventListener("change", function (ev) { secVisao.professor = ev.currentTarget.value; rerender(); });
+        b = document.getElementById("visaoTurma"); if (b) b.addEventListener("change", function (ev) { secVisao.turma = ev.currentTarget.value; rerender(); });
         b = document.getElementById("visaoLimpar"); if (b) b.addEventListener("click", function () {
           secVisao.periodo = "mes"; secVisao.anchor = null; secVisao.turno = ""; secVisao.professor = ""; secVisao.turma = ""; rerender();
           toast("Filtros limpos — setor inteiro de novo.");
