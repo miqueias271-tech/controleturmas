@@ -885,6 +885,43 @@
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
       }
+      /* Tema Regência: o visual da prévia do Mapa da Regência — creme quente,
+         verde-petróleo, cartões brancos suaves e as cores por tipo do mapa
+         (aula, SEDUC, planejamento, outra atividade). Só aparência. */
+      :root[data-theme="regencia"] {
+        color-scheme: light;
+        --bg: #f7f3ea;
+        --bg-soft: #efe8d8;
+        --surface: #fffdf8;
+        --surface-2: #f3edde;
+        --ink: #1e2a27;
+        --ink-2: #44564f;
+        --muted: #5d6d67;
+        --line: #e0d7c2;
+        --line-strong: #c9bc9c;
+        --accent: #0c4a42;
+        --accent-dark: #093a34;
+        --accent-soft: #dcebe4;
+        --accent-text: #ffffff;
+        --amber: #b45309; --amber-soft: #fde8c8;
+        --red: #dc2626; --red-soft: #fee2e2;
+        --blue: #0e7c6b; --blue-soft: #ccfbf1;
+        --night: #4338ca; --night-soft: #e3e0f5;
+        --shadow: 0 10px 28px rgba(60,50,25,.10);
+        --radius: 16px;
+      }
+      :root[data-theme="regencia"][data-accent="azul"] { --accent: #1d4ed8; --accent-dark: #1e40af; --accent-soft: #e3e9f8; --accent-text: #ffffff; }
+      :root[data-theme="regencia"][data-accent="laranja"] { --accent: #b45309; --accent-dark: #92400e; --accent-soft: #f7ecdc; --accent-text: #ffffff; }
+      :root[data-theme="regencia"][data-accent="vinho"] { --accent: #881337; --accent-dark: #6d0f2b; --accent-soft: #f6e3e9; --accent-text: #ffffff; }
+      :root[data-theme="regencia"][data-accent="grafite"] { --accent: #374151; --accent-dark: #1f2937; --accent-soft: #e8eaed; --accent-text: #ffffff; }
+      :root[data-theme="regencia"] body { background: linear-gradient(180deg, #faf6ec 0%, #f3edde 100%); background-attachment: fixed; }
+      :root[data-theme="regencia"] .sidebar { background: #fbf8f0; border-right-color: var(--line); }
+      :root[data-theme="regencia"] .nav-btn { border-radius: 999px; }
+      :root[data-theme="regencia"] .btn { border-radius: 999px; }
+      :root[data-theme="regencia"] .mapa-aula { background: #dcebe4; color: #0c4a42; }
+      :root[data-theme="regencia"] .mapa-seduc { background: #fde8c8; color: #7a4a00; }
+      :root[data-theme="regencia"] .mapa-plan { background: #e3e0f5; color: #403a7a; }
+      :root[data-theme="regencia"] .mapa-outra { background: #f3d9e2; color: #7a2a44; }
       /* Na impressão, os temas novos usam a paleta clara no papel */
       @media print {
         :root[data-theme="raveno"], :root[data-theme="skeuo"], :root[data-theme="neon-lime"], :root[data-theme="glass-blue"] {
@@ -1601,7 +1638,7 @@
       var CONFIG_KEY = "ctpi-config-v1";
       var DEFAULT_CONFIG = { theme: "system", style: "padrao", mode: "system", accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "30" };
       /* Catálogo de estilos visuais — o mesmo da versão do app, mesmos nomes e ordem */
-      var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue", "carvao-limao", "verde-profundo"];
+      var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue", "carvao-limao", "verde-profundo", "regencia"];
       var MODE_KEYS = ["system", "light", "dark"];
       var appConfig = loadConfig();
       function loadConfig() {
@@ -1640,14 +1677,14 @@
         r.setAttribute("data-density", appConfig.density);
         if (appConfig.reduceMotion) r.setAttribute("data-motion", "reduced"); else r.removeAttribute("data-motion");
         var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute("content", (appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "dark" : (appConfig.theme === "light" || appConfig.theme === "foundra-light" || appConfig.theme === "skeuo") ? "light" : "light dark");
+        if (meta) meta.setAttribute("content", (appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "dark" : (appConfig.theme === "light" || appConfig.theme === "foundra-light" || appConfig.theme === "skeuo" || appConfig.theme === "regencia") ? "light" : "light dark");
         saveConfig();
       }
       function setConfig(key, value) { appConfig[key] = value; if (key === "sessionTimeout") appConfig.sessionTimeoutChosen = true; applyConfig(); }
       function themeLabel() {
         var s = appConfig.style;
         if (s === "padrao") return "Padrão (" + (appConfig.mode === "dark" ? "Escuro" : appConfig.mode === "light" ? "Claro" : "Automático") + ")";
-        return s === "glass" ? "Vidro (Glass)" : s === "glass-warm" ? "Vidro Quente (V7)" : s === "foundra-light" ? "Foundra Claro" : s === "foundra-dark" ? "Foundra Escuro" : s === "raveno" ? "Raveno" : s === "skeuo" ? "Esqueumórfico" : s === "neon-lime" ? "Lima Neon" : s === "glass-blue" ? "Vidro Azul (V3)" : s === "carvao-limao" ? "Carvão Limão" : s === "verde-profundo" ? "Verde Profundo" : "Padrão";
+        return s === "glass" ? "Vidro (Glass)" : s === "glass-warm" ? "Vidro Quente (V7)" : s === "foundra-light" ? "Foundra Claro" : s === "foundra-dark" ? "Foundra Escuro" : s === "raveno" ? "Raveno" : s === "skeuo" ? "Esqueumórfico" : s === "neon-lime" ? "Lima Neon" : s === "glass-blue" ? "Vidro Azul (V3)" : s === "carvao-limao" ? "Carvão Limão" : s === "verde-profundo" ? "Verde Profundo" : s === "regencia" ? "Regência" : "Padrão";
       }
       applyConfig();
       var ui = {
@@ -2786,7 +2823,34 @@
           : "<p><b>No Android (Chrome):</b></p><div class='step-list'><div><span class='sn'>1</span><span>Toque no menu <b>⋮</b> do Chrome, no canto superior.</span></div><div><span class='sn'>2</span><span>Toque em <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.</span></div><div><span class='sn'>3</span><span>Confirme em <b>Instalar</b>. O ícone aparece na tela inicial e abre em tela cheia, como um app.</span></div></div><p style='margin-top:10px'><b>No computador (Chrome/Edge):</b> use o ícone de instalação na barra de endereços ou o menu ⋮ → “Instalar Controle de Turmas…”.</p>";
         openModal("<h2>" + (pwaIsDesktop() ? "Instalar no PC" : "Instalar o aplicativo") + "</h2><div class='m-sub'>O Controle de Turmas é um PWA: um site que se instala como aplicativo, sem loja, em <b>controleturmas.com.br</b>. Depois de instalado, abre em tela cheia pelo ícone na tela inicial e atualiza sozinho quando sai versão nova.</div>" + steps + "<div class='foot'><button class='btn primary' data-close>Entendi</button></div>");
       }
-      if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(function () {}); } catch (e) {} }
+      if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+        function avisarNovaVersao() {
+          if (document.getElementById("swUpdateBar")) return;
+          var bar = document.createElement("div");
+          bar.id = "swUpdateBar";
+          bar.setAttribute("role", "status");
+          bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:140;background:#0c4a42;color:#fff;border-radius:999px;padding:10px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 14px 34px rgba(0,0,0,.30);font:600 14px Archivo,system-ui,sans-serif;max-width:calc(100vw - 24px)";
+          bar.innerHTML = "<span>Nova versão disponível</span>";
+          var btn = document.createElement("button");
+          btn.type = "button"; btn.textContent = "Atualizar";
+          btn.style.cssText = "background:#fff;color:#0c4a42;border:0;border-radius:999px;padding:7px 14px;font:inherit;font-weight:800;cursor:pointer;min-height:36px";
+          btn.addEventListener("click", function () { window.location.reload(); });
+          bar.appendChild(btn);
+          document.body.appendChild(bar);
+        }
+        if (reg.waiting && navigator.serviceWorker.controller) avisarNovaVersao();
+        reg.addEventListener("updatefound", function () {
+          var novo = reg.installing;
+          if (!novo) return;
+          novo.addEventListener("statechange", function () {
+            if (novo.state === "installed" && navigator.serviceWorker.controller) avisarNovaVersao();
+          });
+        });
+        reg.update().catch(function () {});
+        document.addEventListener("visibilitychange", function () {
+          if (!document.hidden) reg.update().catch(function () {});
+        });
+      }).catch(function () {}); } catch (e) {} }
       /* Pede armazenamento persistente: sem ele, o navegador do celular pode
          apagar os dados salvos (contas e turmas) ao limpar espaço — e o login
          passa a dizer que a conta não existe naquele aparelho. */
@@ -6682,8 +6746,8 @@
           return '<button type="button" class="cfg-tab' + (on ? " active" : "") + '" role="tab" id="cfg-tab-' + c[0] + '" aria-selected="' + on + '" aria-controls="cfg-panel" data-cfgtab="' + c[0] + '" tabindex="' + (on ? "0" : "-1") + '">' + c[1] + "</button>";
         }).join("") + "</div>";
         html += '<div class="cfg-grid" id="cfg-panel" role="tabpanel" aria-labelledby="cfg-tab-' + ui.cfgTab + '">' +
-          '<div class="card card-pad" data-cfgcat="aparencia"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. O <b>Carvão Limão</b> é o dashboard carvão dos modelos de referência, com acento verde-limão e botões em pílula; o <b>Verde Profundo</b> é o verde quase preto com verde-menta luminoso. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
-          '<div class="cfg-label">Estilo visual</div>' + cfgSegHTML("style", [["padrao", "Padrão"], ["glass", "Vidro (Glass)"], ["glass-warm", "Vidro Quente (V7)"], ["foundra-light", "Foundra Claro"], ["foundra-dark", "Foundra Escuro"], ["raveno", "Raveno"], ["skeuo", "Esqueumórfico"], ["neon-lime", "Lima Neon"], ["glass-blue", "Vidro Azul (V3)"], ["carvao-limao", "Carvão Limão"], ["verde-profundo", "Verde Profundo"]]) +
+          '<div class="card card-pad" data-cfgcat="aparencia"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. O <b>Carvão Limão</b> é o dashboard carvão dos modelos de referência, com acento verde-limão e botões em pílula; o <b>Verde Profundo</b> é o verde quase preto com verde-menta luminoso. O <b>Regência</b> é o visual da prévia do Mapa da Regência: creme quente com verde-petróleo e as cores por tipo do mapa. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
+          '<div class="cfg-label">Estilo visual</div>' + cfgSegHTML("style", [["padrao", "Padrão"], ["glass", "Vidro (Glass)"], ["glass-warm", "Vidro Quente (V7)"], ["foundra-light", "Foundra Claro"], ["foundra-dark", "Foundra Escuro"], ["raveno", "Raveno"], ["skeuo", "Esqueumórfico"], ["neon-lime", "Lima Neon"], ["glass-blue", "Vidro Azul (V3)"], ["carvao-limao", "Carvão Limão"], ["verde-profundo", "Verde Profundo"], ["regencia", "Regência"]]) +
           '<div class="cfg-label" style="margin-top:16px">Modo claro/escuro</div><div class="cfg-desc">Vale para o estilo Padrão: Automático segue o modo do seu aparelho; Claro e Escuro fixam a sua escolha. Os demais estilos já têm paleta própria, clara ou escura.</div>' + cfgSegHTML("mode", [["system", "Automático (sistema)"], ["light", "Claro"], ["dark", "Escuro"]]) +
           '<div class="cfg-label" style="margin-top:16px">Cor de destaque</div><div class="cfg-desc">Usada em botões, destaques, calendário e progresso.</div>' +
           '<div class="swatches">' + accents.map(function (a) { return '<button class="swatch' + (appConfig.accent === a[0] ? " active" : "") + '" data-cfg="accent" data-val="' + a[0] + '"><span class="ball" style="background:' + a[2] + '"></span>' + a[1] + "</button>"; }).join("") + "</div></div>" +
