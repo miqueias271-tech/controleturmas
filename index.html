@@ -4536,11 +4536,9 @@
           }).join("") + '</div>';
           /* Aula avulsa desta turma (recurso real, fora da prévia) */
           var ucOpts = ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join("");
-          h += '<div class="card card-pad" style="margin-top:16px"><h3>Delegar aula avulsa</h3>' +
-            '<div class="card-sub" style="margin-bottom:8px">Uma aula só, fora do lote do Marcar dias, com a mesma conferência de jornada.</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-            (sectorData.mapa ? '<select id="secLessonType" aria-label="Tipo de atividade"><option value="aula">Aula em sala</option><option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option></select>' : '') +
-            '<select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
+          h += '<div class="card card-pad" style="margin-top:16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Delegar aula avulsa</h3>' +
+            '<button class="btn primary" id="secLessonNew">+ Delegar aula avulsa</button></div>' +
+            '<div class="card-sub" style="margin:8px 0">Uma aula só, fora do lote do Marcar dias, com a mesma conferência de jornada.</div>' +
             D.lessons.filter(function (l) { return ucs.some(function (u) { return u.id === l.uc_id; }); }).slice(-8).reverse()
               .map(function (l) {
                 var u = ucs.filter(function (x2) { return x2.id === l.uc_id; })[0];
@@ -4599,7 +4597,8 @@
           '<div class="card kpi"><span class="k-label">Finalizadas</span><span class="k-value">' + contSit.finalizada + '</span><span class="k-hint">cursos já encerrados</span></div>' +
           '<div class="card kpi"><span class="k-label">Futuras</span><span class="k-value">' + contSit.futura + '</span><span class="k-hint">ainda não começaram</span></div>' +
           '<div class="card kpi"><span class="k-label">Total do setor</span><span class="k-value">' + D.classes.length + '</span><span class="k-hint">todas as turmas cadastradas</span></div></div>';
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor</h3>' +
+        h += '<div class="card card-pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Turmas do setor</h3>' +
+          '<button class="btn primary" id="secClassNew">+ Nova turma</button></div>' +
           '<div class="visao-filtros" style="margin:10px 0">' +
           '<div class="mapa-segmentos" role="group" aria-label="Situação da turma">' +
             segTurma("situacao", "ativas", "Ativas") + segTurma("situacao", "finalizadas", "Finalizadas") +
@@ -4638,19 +4637,7 @@
                   (need && need.days > 0 ? ' · faltam <b>' + need.days + (need.days === 1 ? " dia" : " dias") + '</b>' : '') + '</div>';
               }).join("") : '<div class="card-sub">Nenhuma U.C. nesta turma ainda. Crie em Unidades Curriculares.</div>') +
               '<div style="margin-top:6px"><button class="btn small" data-sec-goto-ucs="' + c.id + '">Gerenciar U.C.s desta turma</button></div></div></div>';
-          }).join("") : '<div class="card-sub">Nenhuma turma neste filtro. Ajuste a situação, o tipo ou o período — ou cadastre uma turma abaixo.</div>') +
-          '<h3 style="margin-top:16px">Nova turma</h3>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px">' +
-          '<select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Matutino</option><option value="tarde">Vespertino</option><option value="noite">Noturno</option></select>' +
-          (sectorData.cadastro ?
-            '<select id="secClassType" style="flex:1;min-width:170px"><option value="">Tipo de curso…</option>' +
-            Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '">' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select>' +
-            '<input id="secClassStartYear" type="number" min="2000" max="2100" placeholder="Ano de início" style="width:130px">' +
-            '<input id="secClassStartMonth" type="number" min="1" max="12" placeholder="Mês início" style="width:110px">' +
-            '<input id="secClassEndYear" type="number" min="2000" max="2100" placeholder="Ano de término" style="width:140px">' +
-            '<input id="secClassEndMonth" type="number" min="1" max="12" placeholder="Mês término" style="width:120px">' : '') +
-          '<button class="btn primary" id="secClassAdd">Adicionar turma</button></div>' +
-          (sectorData.cadastro ? '' : '<div class="card-sub" style="margin-top:8px">Tipo de curso e anos de início/término aparecem depois da ativação do cadastro ampliado no banco.</div>') +
+          }).join("") : '<div class="card-sub">Nenhuma turma neste filtro. Ajuste a situação, o tipo ou o período — ou cadastre em Nova turma.</div>') +
           '</div>';
         }
         if (page === "ucs") h += sectorUcsHtml(D, cur);
@@ -4736,17 +4723,9 @@
               (!sectorData.legacy && m && m.member_role !== "io" ? '<button class="btn small danger-ghost" data-sec-unlink="' + m.id + '">Desvincular</button>'
                 : !sectorData.legacy && m ? '<span class="card-sub">I.O. definido pelo administrador</span>' : del("sector_teachers", t.id)) + '</span></div>';
           }).join("") : '<div class="card-sub">Nenhum professor neste filtro. Ajuste o vínculo, a busca ou o turno.</div>');
-        if (!sectorData.legacy) {
-          h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="secLinkAccount" style="flex:2;min-width:220px"><option value="">Escolha uma conta aprovada…</option>' +
-            linkable.map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
-            '</select><button class="btn primary" id="secLinkAdd">Vincular como professor deste setor</button></div>' +
-            '<div class="card-sub" style="margin-top:8px"><b>Vincular conta aprovada como professor deste setor</b> — sem convite: a pessoa se cadastra, o administrador aprova a conta e você vincula aqui, marcando o setor de atuação dela. Um professor pode estar em vários setores; use <b>Setor de atuação</b> em cada professor para ver e alterar os vínculos.</div>';
-        }
-        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secTeacherName" placeholder="Nome do professor" style="flex:2;min-width:180px"><input id="secTeacherEmail" type="email" placeholder="E-mail da conta dele" style="flex:2;min-width:180px">' +
-          (sectorData.cadastro ? '<select id="secTeacherBond" style="flex:1;min-width:150px"><option value="quadro">Quadro</option><option value="rpa">RPA (extraquadro)</option></select>' : '') +
-          '<button class="btn" id="secTeacherAdd">Cadastrar por e-mail</button></div>' +
-          (sectorData.cadastro ? '<div class="card-sub" style="margin-top:8px">Professor <b>RPA</b> é extraquadro, contratado por período. Depois de cadastrar, use <b>Vínculo / RPA</b> para registrar tipo de contrato, horas contratadas, valor pago e período — a carência para recontratar é estimada pelo mesmo tempo do contrato, e as regras finais serão confirmadas com a empresa.</div>'
-            : '<div class="card-sub" style="margin-top:8px">A separação quadro × RPA aparece depois da ativação do cadastro ampliado no banco.</div>') +
+        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+          (!sectorData.legacy ? '<button class="btn primary" id="secLinkNew">+ Vincular conta aprovada</button>' : '') +
+          '<button class="btn" id="secTeacherNew">+ Novo professor</button></div>' +
           '</div>';
         }
         return h;
@@ -5123,25 +5102,70 @@
             insert("sectors", { institution_id: instId, name: name }, "Setor criado. Nomeie o I.O. dele em Contas e acesso, na conta da pessoa.");
           });
         });
-        b = document.getElementById("secClassAdd"); if (b) b.addEventListener("click", function () {
-          if (!val("secClassName")) { toast("Informe o nome da turma."); return; }
-          var row = { name: val("secClassName"), shift: val("secClassShift") || null, created_by: cloudProfile.id };
-          if (sectorData.cadastro) {
-            row.course_type = val("secClassType") || null;
-            row.start_year = val("secClassStartYear") ? Number(val("secClassStartYear")) : null;
-            row.start_month = val("secClassStartMonth") ? Number(val("secClassStartMonth")) : null;
-            row.end_year = val("secClassEndYear") ? Number(val("secClassEndYear")) : null;
-            row.end_month = val("secClassEndMonth") ? Number(val("secClassEndMonth")) : null;
-            if (row.start_year && row.end_year && row.end_year < row.start_year) { toast("O ano de término precisa ser igual ou depois do ano de início."); return; }
-          }
-          if (cur) row.sector_id = cur.id;
-          insert("sector_classes", row, "Turma do setor criada.");
-        });
-        b = document.getElementById("secLinkAdd"); if (b) b.addEventListener("click", function () {
-          if (!cur || !val("secLinkAccount")) { toast("Escolha uma conta aprovada para vincular."); return; }
-          supa.rpc("link_account_to_sector", { p_sector: cur.id, p_user: val("secLinkAccount") }).then(function (r) {
-            if (r.error) { toast("Não foi possível vincular: " + (r.error.message || "")); return; }
-            done("Professor vinculado ao setor. A regência dele já aparece na conta dele.");
+        /* Nova turma e Editar turma: mesma janela, no padrão das outras. */
+        function openClassForm(c) {
+          openModal("<h2>" + (c ? "Editar turma" : "Nova turma") + "</h2>" +
+            "<div class='m-sub'>" + (c ? "Ajuste os dados da turma." : "Cadastre a turma do setor; as U.C.s entram depois, dentro dela.") + "</div>" +
+            '<form id="secClassForm">' +
+            '<div class="ucs-field"><label for="secClassFormName">Nome da turma</label><input id="secClassFormName" required placeholder="Ex.: EE-75" value="' + esc(c ? c.name : "") + '"></div>' +
+            '<div class="ucs-frow"><div class="ucs-field"><label for="secClassFormShift">Turno</label><select id="secClassFormShift">' +
+            '<option value=""' + (!c || !c.shift ? " selected" : "") + '>Turno…</option>' +
+            '<option value="manha"' + (c && c.shift === "manha" ? " selected" : "") + '>Matutino</option>' +
+            '<option value="tarde"' + (c && c.shift === "tarde" ? " selected" : "") + '>Vespertino</option>' +
+            '<option value="noite"' + (c && c.shift === "noite" ? " selected" : "") + '>Noturno</option></select></div>' +
+            (sectorData.cadastro ?
+              '<div class="ucs-field"><label for="secClassFormType">Tipo de curso</label><select id="secClassFormType"><option value="">Tipo de curso…</option>' +
+              Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '"' + (c && secCourseType(c) === k ? " selected" : "") + '>' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select></div></div>' +
+              '<div class="ucs-frow"><div class="ucs-field"><label for="secClassFormStartYear">Ano de início</label><input id="secClassFormStartYear" type="number" min="2000" max="2100" placeholder="Ex.: 2026" value="' + (c && c.start_year ? c.start_year : "") + '"></div>' +
+              '<div class="ucs-field"><label for="secClassFormStartMonth">Mês de início</label><input id="secClassFormStartMonth" type="number" min="1" max="12" placeholder="1–12" value="' + (c && c.start_month ? c.start_month : "") + '"></div></div>' +
+              '<div class="ucs-frow"><div class="ucs-field"><label for="secClassFormEndYear">Ano de término</label><input id="secClassFormEndYear" type="number" min="2000" max="2100" placeholder="Ex.: 2028" value="' + (c && c.end_year ? c.end_year : "") + '"></div>' +
+              '<div class="ucs-field"><label for="secClassFormEndMonth">Mês de término</label><input id="secClassFormEndMonth" type="number" min="1" max="12" placeholder="1–12" value="' + (c && c.end_month ? c.end_month : "") + '"></div></div>' +
+              '<div class="card-sub" style="margin-top:8px">A situação (ativa, finalizada ou futura) é calculada dessas datas.</div>'
+              : '</div><div class="card-sub" style="margin-top:8px">Tipo de curso e anos de início/término aparecem depois da ativação do cadastro ampliado no banco.</div>') +
+            "<div class='foot ucs-modal-actions'><button type='button' class='btn cancel' data-close>Cancelar</button><button type='submit' class='btn primary save'>" + (c ? "Salvar turma" : "Criar turma") + "</button></div></form>");
+          document.getElementById("secClassForm").addEventListener("submit", function (ev) { ev.preventDefault();
+            if (!val("secClassFormName")) { toast("Informe o nome da turma."); return; }
+            var row = { name: val("secClassFormName"), shift: val("secClassFormShift") || null };
+            if (sectorData.cadastro) {
+              row.course_type = val("secClassFormType") || null;
+              row.start_year = val("secClassFormStartYear") ? Number(val("secClassFormStartYear")) : null;
+              row.start_month = val("secClassFormStartMonth") ? Number(val("secClassFormStartMonth")) : null;
+              row.end_year = val("secClassFormEndYear") ? Number(val("secClassFormEndYear")) : null;
+              row.end_month = val("secClassFormEndMonth") ? Number(val("secClassFormEndMonth")) : null;
+              if ((row.start_month && (row.start_month < 1 || row.start_month > 12)) || (row.end_month && (row.end_month < 1 || row.end_month > 12))) { toast("O mês precisa ser de 1 a 12."); return; }
+              if (row.start_year && row.end_year && row.end_year < row.start_year) { toast("O ano de término precisa ser igual ou depois do ano de início."); return; }
+            }
+            if (c) {
+              row.updated_at = new Date().toISOString();
+              supa.from("sector_classes").update(row).eq("id", c.id).then(function (r) {
+                if (r.error) { toast("Não foi possível salvar a turma: " + (r.error.message || "")); return; }
+                closeModal(); done("Turma atualizada.");
+              });
+            } else {
+              row.created_by = cloudProfile.id;
+              if (cur) row.sector_id = cur.id;
+              closeModal();
+              insert("sector_classes", row, "Turma do setor criada.");
+            }
+          });
+        }
+        b = document.getElementById("secClassNew"); if (b) b.addEventListener("click", function () { openClassForm(null); });
+        b = document.getElementById("secLinkNew"); if (b) b.addEventListener("click", function () {
+          var memberUserIds2 = {};
+          (D.members || []).forEach(function (m) { if (m.user_id) memberUserIds2[m.user_id] = 1; });
+          var linkable2 = (sectorData.accounts || []).filter(function (a) { return !memberUserIds2[a.id]; });
+          openModal("<h2>Vincular conta aprovada</h2>" +
+            "<div class='m-sub'>Sem convite: a pessoa se cadastra, o administrador aprova a conta e você vincula aqui, marcando o setor de atuação dela. Um professor pode estar em vários setores; use <b>Setor de atuação</b> em cada professor para ver e alterar os vínculos.</div>" +
+            '<form id="secLinkForm"><div class="ucs-field"><label for="secLinkAccount">Conta aprovada</label><select id="secLinkAccount" required><option value="">Escolha uma conta aprovada…</option>' +
+            linkable2.map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
+            '</select></div>' +
+            "<div class='foot ucs-modal-actions'><button type='button' class='btn cancel' data-close>Cancelar</button><button type='submit' class='btn primary save'>Vincular como professor deste setor</button></div></form>");
+          document.getElementById("secLinkForm").addEventListener("submit", function (ev) { ev.preventDefault();
+            if (!cur || !val("secLinkAccount")) { toast("Escolha uma conta aprovada para vincular."); return; }
+            supa.rpc("link_account_to_sector", { p_sector: cur.id, p_user: val("secLinkAccount") }).then(function (r) {
+              if (r.error) { toast("Não foi possível vincular: " + (r.error.message || "")); return; }
+              closeModal(); done("Professor vinculado ao setor. A regência dele já aparece na conta dele.");
+            });
           });
         });
         el.querySelectorAll("[data-sec-unlink]").forEach(function (btn) {
@@ -5156,18 +5180,30 @@
             });
           });
         });
-        b = document.getElementById("secTeacherAdd"); if (b) b.addEventListener("click", function () {
+        b = document.getElementById("secTeacherNew"); if (b) b.addEventListener("click", function () {
+          openModal("<h2>Novo professor</h2>" +
+            "<div class='m-sub'>Cadastre pelo e-mail da conta dele; ao entrar com esse e-mail, a regência aparece para ele.</div>" +
+            '<form id="secTeacherForm">' +
+            '<div class="ucs-field"><label for="secTeacherName">Nome do professor</label><input id="secTeacherName" required placeholder="Nome completo"></div>' +
+            '<div class="ucs-field"><label for="secTeacherEmail">E-mail da conta dele</label><input id="secTeacherEmail" type="email" required placeholder="professor@exemplo.com"></div>' +
+            (sectorData.cadastro ?
+              '<div class="ucs-field"><label for="secTeacherBond">Vínculo</label><select id="secTeacherBond"><option value="quadro">Quadro</option><option value="rpa">RPA (extraquadro)</option></select>' +
+              '<div class="ucs-field-note">Professor <b>RPA</b> é extraquadro, contratado por período. Depois de cadastrar, use <b>Vínculo / RPA</b> para registrar tipo de contrato, horas contratadas, valor pago e período — a carência para recontratar é estimada pelo mesmo tempo do contrato, e as regras finais serão confirmadas com a empresa.</div></div>'
+              : '<div class="card-sub" style="margin-top:8px">A separação quadro × RPA aparece depois da ativação do cadastro ampliado no banco.</div>') +
+            "<div class='foot ucs-modal-actions'><button type='button' class='btn cancel' data-close>Cancelar</button><button type='submit' class='btn primary save'>Cadastrar professor</button></div></form>");
+          document.getElementById("secTeacherForm").addEventListener("submit", function (ev) { ev.preventDefault();
           if (!val("secTeacherName") || val("secTeacherEmail").indexOf("@") < 1) { toast("Informe nome e e-mail válido do professor."); return; }
           supa.from("sector_teachers").insert(Object.assign({ name: val("secTeacherName"), email: val("secTeacherEmail").toLowerCase() },
               sectorData.cadastro ? { bond_type: val("secTeacherBond") || "quadro" } : {}))
             .select("id").single().then(function (r) {
               if (r.error) { toast("Não foi possível cadastrar: " + (r.error.message || "")); return; }
-              if (sectorData.legacy || !cur) { done("Professor cadastrado. Ao entrar com esse e-mail, a regência aparece para ele."); return; }
+              if (sectorData.legacy || !cur) { closeModal(); done("Professor cadastrado. Ao entrar com esse e-mail, a regência aparece para ele."); return; }
               supa.from("sector_members").insert({ sector_id: cur.id, teacher_id: r.data.id, member_role: "teacher" }).then(function (r2) {
                 if (r2.error) { toast("Professor cadastrado, mas o vínculo falhou: " + (r2.error.message || "")); return; }
-                done("Professor cadastrado e vinculado ao setor. Ao entrar com esse e-mail, a regência aparece para ele.");
+                closeModal(); done("Professor cadastrado e vinculado ao setor. Ao entrar com esse e-mail, a regência aparece para ele.");
               });
             });
+          });
         });
         el.querySelectorAll("[data-sec-class-ucs]").forEach(function (btn) {
           btn.addEventListener("click", function () {
@@ -5296,41 +5332,7 @@
         el.querySelectorAll("[data-sec-class-edit]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             var c = D.classes.filter(function (x) { return x.id === btn.getAttribute("data-sec-class-edit"); })[0];
-            if (!c) return;
-            openModal("<h2>Editar turma</h2>" +
-              '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Nome da turma<input id="secClassEditName" value="' + esc(c.name) + '"></label>' +
-              '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Turno<select id="secClassEditShift">' +
-              '<option value=""' + (!c.shift ? " selected" : "") + '>Turno…</option>' +
-              '<option value="manha"' + (c.shift === "manha" ? " selected" : "") + '>Manhã</option>' +
-              '<option value="tarde"' + (c.shift === "tarde" ? " selected" : "") + '>Tarde</option>' +
-              '<option value="noite"' + (c.shift === "noite" ? " selected" : "") + '>Noturno</option></select></label>' +
-              (sectorData.cadastro ?
-                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Tipo de curso<select id="secClassEditType"><option value="">Tipo de curso…</option>' +
-                Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '"' + (secCourseType(c) === k ? " selected" : "") + '>' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select></label>' +
-                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Ano de início<input id="secClassEditStartYear" type="number" min="2000" max="2100" value="' + (c.start_year || "") + '"></label>' +
-                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Mês de início<input id="secClassEditStartMonth" type="number" min="1" max="12" value="' + (c.start_month || "") + '"></label>' +
-                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Ano de término<input id="secClassEditEndYear" type="number" min="2000" max="2100" value="' + (c.end_year || "") + '"></label>' +
-                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Mês de término<input id="secClassEditEndMonth" type="number" min="1" max="12" value="' + (c.end_month || "") + '"></label></div>' +
-                '<div class="card-sub" style="margin-top:8px">A situação (ativa, finalizada ou futura) é calculada dessas datas.</div>' : '') +
-              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secClassEditYes'>Salvar turma</button></div>");
-            document.getElementById("secClassEditYes").addEventListener("click", function () {
-              if (!val("secClassEditName")) { toast("Informe o nome da turma."); return; }
-              var classRow = { name: val("secClassEditName"), shift: val("secClassEditShift") || null, updated_at: new Date().toISOString() };
-              if (sectorData.cadastro) {
-                classRow.course_type = val("secClassEditType") || null;
-                classRow.start_year = val("secClassEditStartYear") ? Number(val("secClassEditStartYear")) : null;
-                classRow.start_month = val("secClassEditStartMonth") ? Number(val("secClassEditStartMonth")) : null;
-                classRow.end_year = val("secClassEditEndYear") ? Number(val("secClassEditEndYear")) : null;
-                classRow.end_month = val("secClassEditEndMonth") ? Number(val("secClassEditEndMonth")) : null;
-                if (classRow.start_year && classRow.end_year && classRow.end_year < classRow.start_year) { toast("O ano de término precisa ser igual ou depois do ano de início."); return; }
-              }
-              supa.from("sector_classes").update(classRow)
-                .eq("id", c.id).then(function (r) {
-                  if (r.error) { toast("Não foi possível salvar a turma: " + (r.error.message || "")); return; }
-                  closeModal(); done("Turma atualizada.");
-                });
-            });
+            if (c) openClassForm(c);
           });
         });
         el.querySelectorAll("[data-sec-uc-edit]").forEach(function (btn) {
@@ -5370,7 +5372,20 @@
             });
           });
         });
-        b = document.getElementById("secLessonAdd"); if (b) b.addEventListener("click", function () {
+        b = document.getElementById("secLessonNew"); if (b) b.addEventListener("click", function () {
+          var classUcs = D.ucs.filter(function (u) { return u.class_id === secUcClassFilter; });
+          openModal("<h2>Delegar aula avulsa</h2>" +
+            "<div class='m-sub'>Uma aula só, fora do lote do Marcar dias, com a mesma conferência de jornada.</div>" +
+            '<form id="secLessonForm">' +
+            (sectorData.mapa ? '<div class="ucs-field"><label for="secLessonType">Tipo de atividade</label><select id="secLessonType"><option value="aula">Aula em sala</option><option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option></select></div>' : '') +
+            '<div class="ucs-field"><label for="secLessonUc">Unidade curricular</label><select id="secLessonUc" required>' +
+            classUcs.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join("") + '</select></div>' +
+            '<div class="ucs-field"><label for="secLessonDate">Dia</label><input id="secLessonDate" type="date" required></div>' +
+            '<div class="ucs-frow"><div class="ucs-field"><label for="secLessonStart">Início</label><input id="secLessonStart" type="time" required></div>' +
+            '<div class="ucs-field"><label for="secLessonEnd">Término</label><input id="secLessonEnd" type="time" required></div></div>' +
+            '<div class="ucs-field"><label for="secLessonRoom">Sala</label><input id="secLessonRoom" placeholder="Sala"></div>' +
+            "<div class='foot ucs-modal-actions'><button type='button' class='btn cancel' data-close>Cancelar</button><button type='submit' class='btn primary save'>Delegar aula</button></div></form>");
+          document.getElementById("secLessonForm").addEventListener("submit", function (ev) { ev.preventDefault();
           if (!val("secLessonUc") || !val("secLessonDate") || !val("secLessonStart") || !val("secLessonEnd")) { toast("Escolha a U.C., o dia e os horários."); return; }
           if (val("secLessonEnd") <= val("secLessonStart")) { toast("O término precisa ser depois do início."); return; }
           var row = { uc_id: val("secLessonUc"), lesson_date: val("secLessonDate"), start_time: val("secLessonStart"), end_time: val("secLessonEnd"), room: val("secLessonRoom") || null };
@@ -5381,7 +5396,7 @@
             row.teacher_id = uc ? uc.teacher_id : null;
             row.activity_label = row.activity_type === "planejamento" ? "PLANEJAMENTO" : row.activity_type === "outra" ? "Outra atividade" : null;
           }
-          function doInsert() { insert("sector_lessons", row, "Aula delegada."); }
+          function doInsert() { closeModal(); insert("sector_lessons", row, "Aula delegada."); }
           if (sectorData.legacy || !uc || !uc.teacher_id) { doInsert(); return; }
           if (sectorData.jornada) {
             /* Conferência completa no servidor: sobreposição, interjornada,
@@ -5411,6 +5426,7 @@
               document.getElementById("secLessonYes").addEventListener("click", function () { closeModal(); doInsert(); });
             } else doInsert();
           }).catch(doInsert);
+          });
         });
         /* ---- Setor de atuação do professor: ver e alterar vínculos ---- */
         el.querySelectorAll("[data-sec-teacher-sectors]").forEach(function (btn) {
