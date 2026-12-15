@@ -335,6 +335,93 @@
         .mapa-legenda .dica { display: none; }
         .mapa-controles select, .mapa-controles input[type="search"] { flex: 1; min-width: 140px; }
       }
+
+      /* Unidades Curriculares por turma (modo I.O.) — desenho idêntico à
+         prévia aprovada: turmas em cards primeiro, U.C.s só dentro da
+         turma aberta, cabeçalho petróleo da turma e cards de U.C. */
+      .ucs-toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+      .ucs-search { position: relative; flex: 1 1 280px; max-width: 440px; }
+      .ucs-search input { width: 100%; padding: 11px 14px 11px 38px; border: 1px solid var(--line-strong); border-radius: 11px; background: var(--surface); min-height: 44px; color: var(--ink); font-family: inherit; font-size: 14.5px; }
+      .ucs-search > svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+      .ucs-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 14px 34px rgba(29,42,38,.16); z-index: 30; overflow: hidden; }
+      .ucs-results button { display: flex; justify-content: space-between; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 11px 14px; min-height: 44px; align-items: center; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .ucs-results button:hover { background: var(--accent-soft); }
+      .ucs-results b { font-size: 14px; }
+      .ucs-results span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+      .ucs-results .none { padding: 12px 14px; color: var(--muted); font-size: 13.5px; }
+      .ucs-seg { display: flex; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 11px; padding: 3px; flex-wrap: wrap; }
+      .ucs-seg button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); min-height: 38px; cursor: pointer; font-family: inherit; }
+      .ucs-seg button.on { background: #0a3833; color: #fff; }
+      .ucs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+      .ucs-tcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; text-align: left; width: 100%; color: var(--ink); font-family: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+      .ucs-tcard:hover { border-color: var(--line-strong); box-shadow: 0 8px 22px rgba(29,42,38,.08); }
+      .ucs-tcard-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .ucs-tcode { font-family: "Archivo", sans-serif; font-size: 23px; font-weight: 800; letter-spacing: -.01em; }
+      .ucs-shift { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+      .ucs-shift.mat { background: #e2efe4; color: #27603c; }
+      .ucs-shift.ves { background: #fdeeda; color: #8a5a10; }
+      .ucs-shift.not { background: #e4e7f5; color: #3c4480; }
+      .ucs-tcard .room { color: var(--muted); font-size: 13px; margin-top: 2px; }
+      .ucs-tmeta { display: flex; gap: 18px; margin: 15px 0 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+      .ucs-tmeta b { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+      .ucs-bar { height: 8px; background: #eee5d0; border-radius: 99px; overflow: hidden; }
+      .ucs-bar i { display: block; height: 100%; background: #0a3833; border-radius: 99px; }
+      .ucs-bar i.full { background: #1e7a55; }
+      .ucs-bar-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-top: 7px; }
+      .ucs-bar-label b { color: var(--ink); }
+      .ucs-alert { display: flex; gap: 8px; align-items: center; background: #f9e3dd; color: #b3402e; font-size: 13px; font-weight: 600; border-radius: 9px; padding: 8px 11px; margin-top: 13px; }
+      .ucs-open-hint { margin-top: 14px; font-size: 13px; font-weight: 700; color: #0a3833; display: flex; align-items: center; gap: 6px; }
+      .ucs-empty-note { color: var(--muted); font-size: 13.5px; margin-top: 12px; }
+      .ucs-back { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 10px; padding: 9px 15px; font-weight: 600; font-size: 13.5px; min-height: 40px; display: inline-flex; gap: 7px; align-items: center; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .ucs-back:hover { border-color: #0a3833; }
+      .ucs-turma-head { background: #0a3833; color: #eef4ef; border-radius: 16px; padding: 24px 26px; margin: 16px 0 20px; }
+      .ucs-turma-head .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+      .ucs-turma-head h2 { font-family: "Archivo", sans-serif; font-size: 34px; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0; color: #eef4ef; }
+      .ucs-turma-head .meta { color: #b9d2c7; font-size: 14px; margin-top: 4px; }
+      .ucs-btn-amber { background: #e8a33d; border: 0; color: #3a2703; font-weight: 800; border-radius: 11px; padding: 12px 20px; min-height: 46px; font-size: 14.5px; font-family: inherit; cursor: pointer; }
+      .ucs-btn-amber:hover { background: #f0b054; }
+      .ucs-progress-row { display: flex; align-items: center; gap: 16px; margin-top: 18px; flex-wrap: wrap; }
+      .ucs-progress-row .ucs-bar { flex: 1; min-width: 180px; background: rgba(255,255,255,.18); }
+      .ucs-progress-row .ucs-bar i { background: #e8a33d; }
+      .ucs-progress-row .nums { font-family: "IBM Plex Mono", monospace; font-size: 13.5px; color: #d8e8de; }
+      .ucs-progress-row .nums b { color: #fff; }
+      .ucs-list { display: flex; flex-direction: column; gap: 13px; }
+      .ucs-uc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+      .ucs-uc.flash { border-color: #e8a33d; box-shadow: 0 0 0 3px #fbeed3; }
+      .ucs-uc-top { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+      .ucs-uc h3 { font-family: "Archivo", sans-serif; font-size: 18px; font-weight: 700; margin: 0; }
+      .ucs-prof { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 14px; flex-wrap: wrap; }
+      .ucs-prof .avatar { width: 27px; height: 27px; font-size: 10.5px; border-radius: 50%; background: #e3efe9; color: #0a3833; display: grid; place-items: center; font-weight: 800; flex: none; }
+      .ucs-prof small { color: var(--muted); }
+      .ucs-prof.none { color: #b3402e; font-weight: 700; }
+      .ucs-stats { display: flex; gap: 26px; flex-wrap: wrap; margin: 14px 0 4px; }
+      .ucs-stat label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+      .ucs-stat .sv { font-family: "IBM Plex Mono", monospace; font-size: 15px; font-weight: 600; margin-top: 2px; }
+      .ucs-stat .sv small { color: var(--muted); font-family: "Public Sans", sans-serif; font-size: 12.5px; }
+      .ucs-uc .ucs-bar { margin-top: 10px; }
+      .ucs-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; border-top: 1px solid var(--line); padding-top: 14px; }
+      .ucs-act { border: 1px solid var(--line-strong); background: #fff; border-radius: 9px; padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 38px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .ucs-act:hover { border-color: #0a3833; color: #0a3833; }
+      .ucs-act.primary { background: #0a3833; border-color: #0a3833; color: #fff; }
+      .ucs-act.primary:hover { background: #0e463f; }
+      .ucs-act.danger { color: #b3402e; }
+      .ucs-act.danger:hover { border-color: #b3402e; color: #b3402e; }
+      .ucs-done-tag { background: #e2efe4; color: #27603c; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+      .ucs-left-tag { background: #fbeed3; color: #7a5510; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+      .ucs-empty-state { background: var(--surface); border: 1.5px dashed var(--line-strong); border-radius: 16px; padding: 44px 24px; text-align: center; }
+      .ucs-empty-state h3 { font-family: "Archivo", sans-serif; font-size: 20px; margin: 0 0 6px; }
+      .ucs-empty-state p { color: var(--muted); max-width: 420px; margin: 0 auto 18px; font-size: 14px; }
+      .ucs-fixed-turma { display: flex; align-items: center; gap: 9px; background: #e3efe9; border: 1px solid #cfe0d6; border-radius: 10px; padding: 10px 13px; font-size: 14px; margin: 10px 0 14px; flex-wrap: wrap; }
+      .ucs-fixed-turma b { font-family: "Archivo", sans-serif; }
+      .ucs-fixed-turma span { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+      .kpis .kpi.warn .k-value { color: #b3402e; }
+      @media (max-width: 760px) {
+        .ucs-grid { grid-template-columns: 1fr; }
+        .ucs-stats { gap: 18px; }
+        .ucs-turma-head { padding: 20px 18px; }
+        .ucs-turma-head h2 { font-size: 27px; }
+        .ucs-search { max-width: none; }
+      }
       .mode-switch { display: flex; gap: 4px; margin: 2px 12px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
       .mode-switch button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
       .mode-switch button.active { background: var(--accent, #0c7a5c); color: #fff; }
@@ -2116,7 +2203,9 @@
       /* Modo I.O.: páginas próprias na sidebar (setor-visao, setor-turmas,
          setor-ucs, setor-professores). Filtro opcional de turma na página
          de U.C.s, vindo do "Ver U.C.s" da página Turmas. */
-      var secUcClassFilter = null;
+      var secUcClassFilter = null; /* turma aberta na página de U.C.s */
+      var secUcShiftFilter = "";   /* filtro de turno dos cards de turma */
+      var secUcFlash = null;       /* U.C. destacada ao abrir pela busca */
       function secPageOfView(v) {
         return v === "setor-turmas" ? "turmas" : v === "setor-ucs" ? "ucs" :
                v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : "mapa";
@@ -3708,6 +3797,155 @@
         toast("Fechamento do ciclo exportado em CSV.");
       }
 
+
+      /* ---- Unidades Curriculares por turma (prévia aprovada) ----
+         A aba abre só com as turmas em cards; U.C. sempre dentro da turma
+         dela. Busca leva direto à turma da U.C.; Nova U.C. nasce associada
+         à turma aberta, sem campo de turma. */
+      function sectorUcsHtml(D, cur) {
+        function shiftLabel(sh) { return sh === "manha" ? "Matutino" : sh === "tarde" ? "Vespertino" : sh === "noite" ? "Noturno" : ""; }
+        function shiftCls(sh) { return sh === "manha" ? "mat" : sh === "tarde" ? "ves" : "not"; }
+        function classUcs(c) { return D.ucs.filter(function (u) { return u.class_id === c.id; }); }
+        function ucDelegated(u) { return secUcScheduledHours(u.id); }
+        function ucDays(u) {
+          return D.lessons.filter(function (l) { return l.uc_id === u.id && (!l.activity_type || l.activity_type === "aula"); }).length;
+        }
+        function totals(c) {
+          var w = 0, d = 0, noProf = 0;
+          classUcs(c).forEach(function (u) {
+            w += Number(u.workload_hours || 0); d += ucDelegated(u);
+            if (!u.teacher_id) noProf++;
+          });
+          return { w: w, d: d, noProf: noProf };
+        }
+        function pct(d, w) { return w ? Math.min(100, Math.round(d / w * 100)) : 0; }
+        function classRoom(c) {
+          var rooms = {};
+          classUcs(c).forEach(function (u) { if (u.default_room) rooms[u.default_room] = (rooms[u.default_room] || 0) + 1; });
+          var best = "", n = 0;
+          Object.keys(rooms).forEach(function (r) { if (rooms[r] > n) { n = rooms[r]; best = r; } });
+          return best;
+        }
+        function initials(name) {
+          return String(name || "?").split(" ").filter(Boolean).slice(0, 2)
+            .map(function (p) { return p[0]; }).join("").toUpperCase();
+        }
+        var open = secUcClassFilter ? D.classes.filter(function (c) { return c.id === secUcClassFilter; })[0] : null;
+        var h = "";
+        if (!open) {
+          /* KPIs + busca + filtro de turno + cards das turmas */
+          var totUcs = 0, totW = 0, totD = 0, totNoProf = 0, turnos = {};
+          D.classes.forEach(function (c) {
+            var x = totals(c);
+            totUcs += classUcs(c).length; totW += x.w; totD += x.d; totNoProf += x.noProf;
+            if (c.shift) turnos[c.shift] = 1;
+          });
+          var nTurnos = Object.keys(turnos).length;
+          h += '<div class="kpis">' +
+            '<div class="card kpi"><span class="k-label">Turmas do setor</span><span class="k-value">' + D.classes.length + '</span><span class="k-hint">' + (nTurnos ? "em " + nTurnos + (nTurnos === 1 ? " turno" : " turnos") : "cadastre em Turmas") + '</span></div>' +
+            '<div class="card kpi"><span class="k-label">U.C.s cadastradas</span><span class="k-value">' + totUcs + '</span><span class="k-hint">todas dentro de uma turma</span></div>' +
+            '<div class="card kpi"><span class="k-label">Carga delegada</span><span class="k-value">' + pct(totD, totW) + '%</span><span class="k-hint">' + secFmtH(totD) + ' de ' + secFmtH(totW) + ' cadastradas</span></div>' +
+            '<div class="card kpi' + (totNoProf ? " warn" : "") + '"><span class="k-label">Sem professor</span><span class="k-value">' + totNoProf + '</span><span class="k-hint">' + (totNoProf ? "U.C. aguardando delegação" : "todas as U.C.s com professor") + '</span></div>' +
+            '</div>';
+          h += '<div class="ucs-toolbar"><div class="ucs-search">' +
+            '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+            '<input id="secUcSearch" type="search" placeholder="Buscar uma U.C. e ir direto à turma dela…" aria-label="Buscar unidade curricular" autocomplete="off">' +
+            '<div class="ucs-results" id="secUcResults" hidden></div></div>' +
+            '<div class="ucs-seg" role="group" aria-label="Filtrar por turno">' +
+            '<button type="button" data-sec-uc-shift="" class="' + (!secUcShiftFilter ? "on" : "") + '">Todos</button>' +
+            ["manha", "tarde", "noite"].map(function (sh) {
+              return '<button type="button" data-sec-uc-shift="' + sh + '" class="' + (secUcShiftFilter === sh ? "on" : "") + '">' + shiftLabel(sh) + '</button>';
+            }).join("") + '</div></div>';
+          var shown = D.classes.filter(function (c) { return !secUcShiftFilter || c.shift === secUcShiftFilter; });
+          if (!D.classes.length) {
+            h += '<div class="ucs-empty-state"><h3>Nenhuma turma neste setor ainda</h3>' +
+              '<p>Cadastre as turmas na aba Turmas. Depois, cada U.C. nasce dentro da turma dela, aqui.</p></div>';
+          } else if (!shown.length) {
+            h += '<p class="ucs-empty-note">Nenhuma turma neste turno.</p>';
+          } else {
+            h += '<div class="ucs-grid">' + shown.map(function (c) {
+              var ucs = classUcs(c), x = totals(c), p = pct(x.d, x.w), room = classRoom(c), body;
+              if (!ucs.length) {
+                body = '<p class="ucs-empty-note">Nenhuma U.C. ainda. Abra a turma para criar a primeira — ela já nasce associada a ' + esc(c.name) + '.</p>';
+              } else {
+                body = '<div class="ucs-tmeta"><span><b>' + ucs.length + '</b> U.C.s</span><span><b>' + secFmtH(x.w) + '</b> de carga</span><span><b>' + p + '%</b> delegado</span></div>' +
+                  '<div class="ucs-bar"><i class="' + (p >= 100 ? "full" : "") + '" style="width:' + p + '%"></i></div>' +
+                  '<div class="ucs-bar-label"><span><b>' + secFmtH(x.d) + '</b> delegadas</span><span>faltam <b>' + secFmtH(Math.max(0, x.w - x.d)) + '</b></span></div>' +
+                  (x.noProf ? '<div class="ucs-alert">⚠ ' + x.noProf + ' U.C. sem professor — precisa delegar</div>' : '');
+              }
+              return '<button type="button" class="ucs-tcard" data-sec-uc-open="' + c.id + '" aria-label="Abrir turma ' + esc(c.name) + '">' +
+                '<div class="ucs-tcard-top"><span class="ucs-tcode">' + esc(c.name) + '</span>' +
+                (c.shift ? '<span class="ucs-shift ' + shiftCls(c.shift) + '">' + shiftLabel(c.shift) + '</span>' : '') + '</div>' +
+                (room ? '<div class="room">' + esc(room) + '</div>' : '') + body +
+                '<div class="ucs-open-hint">Ver U.C.s desta turma →</div></button>';
+            }).join("") + '</div>';
+          }
+          return h;
+        }
+        /* Página da turma: só as U.C.s dela */
+        var ucs = classUcs(open), x = totals(open), p = pct(x.d, x.w), room = classRoom(open);
+        h += '<button type="button" class="ucs-back" id="secUcBack">← Todas as turmas</button>' +
+          '<div class="ucs-turma-head"><div class="row"><div><h2>' + esc(open.name) +
+          (open.shift ? '<span class="ucs-shift ' + shiftCls(open.shift) + '">' + shiftLabel(open.shift) + '</span>' : '') + '</h2>' +
+          '<div class="meta">' + (room ? esc(room) + ' · ' : '') + ucs.length + ' U.C.s' +
+          (x.noProf ? ' · <b style="color:#f3b8a8">' + x.noProf + ' sem professor</b>' : '') + '</div></div>' +
+          '<button type="button" class="ucs-btn-amber" data-sec-uc-new="' + open.id + '">+ Nova U.C. nesta turma</button></div>' +
+          '<div class="ucs-progress-row"><div class="ucs-bar"><i style="width:' + p + '%"></i></div>' +
+          '<div class="nums"><b>' + secFmtH(x.d) + '</b> de ' + secFmtH(x.w) + ' delegadas · <b>' + p + '%</b></div></div></div>';
+        if (!ucs.length) {
+          h += '<div class="ucs-empty-state"><h3>' + esc(open.name) + ' ainda não tem U.C.s</h3>' +
+            '<p>Crie a primeira unidade curricular desta turma. Ela já nasce associada a ' + esc(open.name) + ' — sem precisar escolher a turma num campo.</p>' +
+            '<button type="button" class="ucs-btn-amber" data-sec-uc-new="' + open.id + '">+ Criar a primeira U.C.</button></div>';
+        } else {
+          h += '<div class="ucs-list">' + ucs.map(function (u) {
+            var w = Number(u.workload_hours || 0), d = ucDelegated(u), up = pct(d, w);
+            var need = secUcDaysNeeded(u);
+            var left = need ? need.days : (d >= w && w > 0 ? 0 : null);
+            var teacher = u.teacher_id ? D.teachers.filter(function (t) { return t.id === u.teacher_id; })[0] : null;
+            var contract = teacher ? secContract(teacher) : null;
+            var prof = teacher
+              ? '<div class="ucs-prof"><span class="avatar">' + esc(initials(teacher.name)) + '</span><span>' + esc(teacher.name) +
+                (contract && contract.hours != null ? ' <small>· contrato ' + secFmtH(contract.hours) + (contract.period === "monthly" ? "/mês" : "/semana") + '</small>' : ' <small>· sem contrato configurado</small>') + '</span></div>'
+              : '<div class="ucs-prof none">⚠ Sem professor — aguardando delegação</div>';
+            var tag = left === 0 ? '<span class="ucs-done-tag">Carga completa</span>'
+              : left != null ? '<span class="ucs-left-tag">faltam ' + left + (left === 1 ? " dia" : " dias") + '</span>'
+              : '<span class="ucs-left-tag">sem bloco padrão</span>';
+            var bloco = (u.default_start && u.default_end)
+              ? secTime(u.default_start) + '–' + secTime(u.default_end) + (u.default_room ? ' <small>· ' + esc(u.default_room) + '</small>' : '')
+              : 'a definir <small>· em Editar ou Marcar dias</small>';
+            var days = ucDays(u);
+            return '<article class="ucs-uc' + (secUcFlash === u.id ? " flash" : "") + '" data-sec-uc-card="' + u.id + '">' +
+              '<div class="ucs-uc-top"><div><h3>' + esc(u.name) + '</h3>' + prof + '</div>' + tag + '</div>' +
+              '<div class="ucs-stats">' +
+              '<div class="ucs-stat"><label>Carga horária</label><div class="sv">' + secFmtH(w) + '</div></div>' +
+              '<div class="ucs-stat"><label>Delegado</label><div class="sv">' + secFmtH(d) + ' <small>de ' + secFmtH(w) + ' · ' + days + (days === 1 ? " dia" : " dias") + '</small></div></div>' +
+              '<div class="ucs-stat"><label>Bloco padrão</label><div class="sv">' + bloco + '</div></div>' +
+              '</div>' +
+              '<div class="ucs-bar"><i class="' + (up >= 100 ? "full" : "") + '" style="width:' + up + '%"></i></div>' +
+              '<div class="ucs-actions">' +
+              '<button type="button" class="ucs-act primary" data-sec-mark="' + u.id + '">Marcar dias</button>' +
+              '<button type="button" class="ucs-act" data-sec-uc-delegate="' + u.id + '">Delegar</button>' +
+              '<button type="button" class="ucs-act" data-sec-uc-teacher="' + u.id + '">Trocar professor</button>' +
+              '<button type="button" class="ucs-act" data-sec-uc-edit="' + u.id + '">Editar</button>' +
+              '<button type="button" class="ucs-act danger" data-sec-del="sector_ucs" data-id="' + u.id + '">Excluir</button>' +
+              '</div></article>';
+          }).join("") + '</div>';
+          /* Aula avulsa desta turma (recurso real, fora da prévia) */
+          var ucOpts = ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join("");
+          h += '<div class="card card-pad" style="margin-top:16px"><h3>Delegar aula avulsa</h3>' +
+            '<div class="card-sub" style="margin-bottom:8px">Uma aula só, fora do lote do Marcar dias, com a mesma conferência de jornada.</div>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            (sectorData.mapa ? '<select id="secLessonType" aria-label="Tipo de atividade"><option value="aula">Aula em sala</option><option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option></select>' : '') +
+            '<select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
+            D.lessons.filter(function (l) { return ucs.some(function (u) { return u.id === l.uc_id; }); }).slice(-8).reverse()
+              .map(function (l) {
+                var u = ucs.filter(function (x2) { return x2.id === l.uc_id; })[0];
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' +
+                  ' <button class="btn small danger-ghost" data-sec-del="sector_lessons" data-id="' + l.id + '">Excluir</button></div>';
+              }).join("") + '</div>';
+        }
+        return h;
+      }
       function sectorAdminHtml(page) {
         page = page || "visao";
         var cur = secCurrentSector();
@@ -3741,33 +3979,7 @@
           }).join("") +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px"><select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select><button class="btn primary" id="secClassAdd">Adicionar turma</button></div></div>';
         }
-        if (page === "ucs") {
-        var shownUcs = secUcClassFilter ? D.ucs.filter(function (u) { return u.class_id === secUcClassFilter; }) : D.ucs;
-        if (secUcClassFilter) {
-          h += '<div class="card card-pad" style="margin-bottom:12px"><span>Mostrando só as U.C.s de <b>' + esc(secClassName(secUcClassFilter)) + '</b>.</span> <button class="btn small" id="secUcFilterClear">Mostrar todas as turmas</button></div>';
-        }
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Criar unidade curricular</h3>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secUcClass" style="flex:1;min-width:150px">' + classOpts + '</select><select id="secUcTeacher" style="flex:1;min-width:180px">' + teacherOpts + '</select><input id="secUcName" placeholder="Nome da U.C." style="flex:2;min-width:180px"><input id="secUcHours" type="number" min="0" step="0.5" placeholder="Carga (h)" style="width:110px"></div>' +
-          (sectorData.jornada ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center"><span class="card-sub">Bloco padrão da aula:</span><input id="secUcStart" type="time" value="19:00"><span>até</span><input id="secUcEnd" type="time" value="22:00"><input id="secUcRoom" placeholder="Sala padrão" style="width:130px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>' +
-            '<div class="card-sub" style="margin-top:6px">Com a carga e o bloco padrão, o sistema calcula quantos dias de aula são necessários e o botão Marcar dias agenda em lote conferindo conflito e jornada.</div>'
-            : '<div style="margin-top:8px"><button class="btn primary" id="secUcAdd">Delegar U.C.</button></div>') +
-          shownUcs.map(function (u) {
-            var need = secUcDaysNeeded(u);
-            var sched = secUcScheduledHours(u.id);
-            var info = ' · agendadas ' + secFmtH(sched) + ' de ' + secFmtH(Number(u.workload_hours || 0));
-            if (need) info += need.days > 0 ? ' · faltam ' + secFmtH(need.remaining) + ' = <b>' + need.days + (need.days === 1 ? " dia" : " dias") + ' de ' + secFmtH(need.block) + '</b>' : ' · carga completa';
-            else if (sectorData.jornada) info += ' · sem bloco padrão (defina em Marcar dias)';
-            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span>' + esc(secClassName(u.class_id)) + ' · <b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + info + '</span><span>' +
-              '<button class="btn small" data-sec-mark="' + u.id + '">Marcar dias</button> ' +
-              '<button class="btn small" data-sec-uc-edit="' + u.id + '">Editar</button> ' +
-              '<button class="btn small" data-sec-uc-teacher="' + u.id + '">Trocar professor</button>' + del("sector_ucs", u.id) + '</span></div>';
-          }).join("") + '</div>';
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar aula</h3>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          (sectorData.mapa ? '<select id="secLessonType" aria-label="Tipo de atividade"><option value="aula">Aula em sala</option><option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option></select>' : '') +
-          '<select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
-          D.lessons.slice(-12).reverse().map(function (l) { var u = D.ucs.filter(function (x) { return x.id === l.uc_id; })[0]; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' + del("sector_lessons", l.id) + '</div>'; }).join("") + '</div>';
-        }
+        if (page === "ucs") h += sectorUcsHtml(D, cur);
         if (page === "professores") {
         /* Professores: vínculo de conta aprovada (sem convite, sem digitar e-mail) */
         var memberByTeacher = {};
@@ -4066,8 +4278,118 @@
             ui.view = "setor-ucs"; render(); window.scrollTo(0, 0);
           });
         });
-        b = document.getElementById("secUcFilterClear");
-        if (b) b.addEventListener("click", function () { secUcClassFilter = null; rerender(); });
+        /* ---- U.C.s por turma: abrir turma, voltar, filtro, busca ---- */
+        el.querySelectorAll("[data-sec-uc-open]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            secUcClassFilter = btn.getAttribute("data-sec-uc-open");
+            secUcFlash = null;
+            rerender(); window.scrollTo(0, 0);
+          });
+        });
+        b = document.getElementById("secUcBack");
+        if (b) b.addEventListener("click", function () { secUcClassFilter = null; secUcFlash = null; rerender(); window.scrollTo(0, 0); });
+        el.querySelectorAll("[data-sec-uc-shift]").forEach(function (btn) {
+          btn.addEventListener("click", function () { secUcShiftFilter = btn.getAttribute("data-sec-uc-shift"); rerender(); });
+        });
+        (function () {
+          var input = document.getElementById("secUcSearch");
+          var box = document.getElementById("secUcResults");
+          if (!input || !box) return;
+          function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+          input.addEventListener("input", function () {
+            var q = norm(input.value.trim());
+            if (q.length < 2) { box.hidden = true; box.innerHTML = ""; return; }
+            var hits = [];
+            D.classes.forEach(function (c) {
+              D.ucs.filter(function (u) { return u.class_id === c.id; }).forEach(function (u) {
+                if (norm(u.name).indexOf(q) > -1 || norm(c.name).indexOf(q) > -1) hits.push({ c: c, u: u });
+              });
+            });
+            box.innerHTML = hits.length ? hits.slice(0, 8).map(function (hit) {
+                return '<button type="button" data-sec-uc-hit="' + hit.c.id + '|' + hit.u.id + '"><b>' + esc(hit.u.name) + '</b><span>' +
+                  esc(hit.c.name) + ' · ' + (hit.u.teacher_id ? esc(secTeacherName(hit.u.teacher_id)) : "sem professor") + '</span></button>';
+              }).join("")
+              : '<div class="none">Nenhuma U.C. com esse nome. Confira a grafia ou abra a turma.</div>';
+            box.hidden = false;
+            box.querySelectorAll("[data-sec-uc-hit]").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                var parts = btn.getAttribute("data-sec-uc-hit").split("|");
+                secUcClassFilter = parts[0]; secUcFlash = parts[1];
+                rerender();
+                var card = document.querySelector('[data-sec-uc-card="' + parts[1] + '"]');
+                if (card) card.scrollIntoView({ block: "center", behavior: "smooth" });
+              });
+            });
+          });
+          document.addEventListener("click", function (e) {
+            if (!e.target.closest || !e.target.closest(".ucs-search")) box.hidden = true;
+          });
+        })();
+        if (secUcFlash) {
+          var flashCard = el.querySelector('[data-sec-uc-card="' + secUcFlash + '"]');
+          if (flashCard) setTimeout(function () { flashCard.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
+        }
+        /* Nova U.C. dentro da turma aberta (turma fixada, sem campo) */
+        el.querySelectorAll("[data-sec-uc-new]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var c = D.classes.filter(function (x) { return x.id === btn.getAttribute("data-sec-uc-new"); })[0];
+            if (!c) return;
+            var defStart = c.shift === "manha" ? "07:30" : c.shift === "tarde" ? "13:30" : "19:00";
+            var defEnd = c.shift === "manha" ? "11:30" : c.shift === "tarde" ? "17:30" : "22:30";
+            openModal("<h2>Nova U.C.</h2>" +
+              "<div class='m-sub'>A U.C. nasce dentro da turma aberta — não existe U.C. solta.</div>" +
+              '<div class="ucs-fixed-turma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Turma <b>' + esc(c.name) + '</b><span>associada automaticamente</span></div>' +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">' +
+              '<label style="display:grid;gap:4px;font-size:13px">Nome da U.C.<input id="secUcNewName" placeholder="Ex.: Comandos Elétricos"></label>' +
+              '<label style="display:grid;gap:4px;font-size:13px">Professor<select id="secUcNewTeacher"><option value="">Definir depois (sem professor)</option>' +
+              D.teachers.map(function (t) { var ct = secContract(t); return '<option value="' + t.id + '">' + esc(t.name) + (ct.hours != null ? ' — contrato ' + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "/semana") : '') + '</option>'; }).join("") + '</select></label>' +
+              '<label style="display:grid;gap:4px;font-size:13px">Carga horária (h)<input id="secUcNewHours" type="number" min="0" step="0.5" value="40"></label>' +
+              '<label style="display:grid;gap:4px;font-size:13px">Sala / laboratório<input id="secUcNewRoom" placeholder="Sala padrão"></label>' +
+              (sectorData.jornada ?
+                '<label style="display:grid;gap:4px;font-size:13px">Bloco padrão — início<input id="secUcNewStart" type="time" value="' + defStart + '"></label>' +
+                '<label style="display:grid;gap:4px;font-size:13px">Bloco padrão — fim<input id="secUcNewEnd" type="time" value="' + defEnd + '"></label>' : '') +
+              '</div>' +
+              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secUcNewYes'>Criar U.C. em " + esc(c.name) + "</button></div>");
+            document.getElementById("secUcNewYes").addEventListener("click", function () {
+              if (!val("secUcNewName")) { toast("Informe o nome da U.C."); return; }
+              var row = { class_id: c.id, teacher_id: val("secUcNewTeacher") || null, name: val("secUcNewName"),
+                workload_hours: Number(val("secUcNewHours") || 0) };
+              if (cur) row.sector_id = cur.id;
+              if (sectorData.jornada && val("secUcNewStart") && val("secUcNewEnd")) {
+                if (val("secUcNewEnd") <= val("secUcNewStart")) { toast("No bloco padrão, o fim precisa ser depois do início."); return; }
+                row.default_start = val("secUcNewStart"); row.default_end = val("secUcNewEnd");
+                row.default_room = val("secUcNewRoom") || null;
+              }
+              supa.from("sector_ucs").insert(row).select("id").single().then(function (r) {
+                if (r.error) { toast("Não foi possível criar a U.C.: " + (r.error.message || "")); return; }
+                secUcFlash = r.data && r.data.id;
+                closeModal(); done("“" + row.name + "” criada dentro da turma " + c.name + ".");
+              });
+            });
+          });
+        });
+        /* Delegar U.C. (atribuir professor, como na prévia) */
+        el.querySelectorAll("[data-sec-uc-delegate]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var u = D.ucs.filter(function (x) { return x.id === btn.getAttribute("data-sec-uc-delegate"); })[0];
+            if (!u) return;
+            openModal("<h2>Delegar U.C.</h2>" +
+              "<div class='m-sub'>“" + esc(u.name) + "” da turma " + esc(secClassName(u.class_id)) + " (" + secFmtH(Number(u.workload_hours || 0)) +
+              (u.default_start && u.default_end ? ", bloco " + secTime(u.default_start) + "–" + secTime(u.default_end) : "") +
+              "). A delegação respeita conflito, interjornada e contrato.</div>" +
+              '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Professor<select id="secUcDelegateTeacher">' +
+              D.teachers.map(function (t) { var ct = secContract(t); return '<option value="' + t.id + '"' + (t.id === u.teacher_id ? " selected" : "") + '>' + esc(t.name) + (ct.hours != null ? ' — contrato ' + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "/semana") : '') + '</option>'; }).join("") + '</select></label>' +
+              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secUcDelegateYes'>Delegar</button></div>");
+            document.getElementById("secUcDelegateYes").addEventListener("click", function () {
+              if (!val("secUcDelegateTeacher")) { toast("Escolha o professor."); return; }
+              supa.from("sector_ucs").update({ teacher_id: val("secUcDelegateTeacher") }).eq("id", u.id).then(function (r) {
+                if (r.error) { toast(r.error.message || "Não foi possível delegar."); return; }
+                secUcFlash = u.id;
+                closeModal(); done("“" + u.name + "” (" + secClassName(u.class_id) + ") delegada para " + secTeacherName(val("secUcDelegateTeacher")) + ".");
+              });
+            });
+          });
+        });
         el.querySelectorAll("[data-sec-class-edit]").forEach(function (btn) {
           btn.addEventListener("click", function () {
             var c = D.classes.filter(function (x) { return x.id === btn.getAttribute("data-sec-class-edit"); })[0];
@@ -4094,11 +4416,10 @@
           btn.addEventListener("click", function () {
             var u = D.ucs.filter(function (x) { return x.id === btn.getAttribute("data-sec-uc-edit"); })[0];
             if (!u) return;
-            openModal("<h2>Editar unidade curricular</h2>" +
-              "<div class='m-sub'>Trocar o professor aqui passa pela mesma conferência de jornada: se houver impedimento nas aulas já delegadas, a alteração é recusada com o motivo.</div>" +
-              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px">' +
-              '<label style="display:grid;gap:4px;font-size:13px">Turma<select id="secUcEditClass">' +
-              D.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === u.class_id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select></label>' +
+            openModal("<h2>Editar U.C.</h2>" +
+              "<div class='m-sub'>Ajuste os dados da unidade curricular. Trocar o professor aqui passa pela mesma conferência de jornada: se houver impedimento nas aulas já delegadas, a alteração é recusada com o motivo.</div>" +
+              '<div class="ucs-fixed-turma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Turma <b>' + esc(secClassName(u.class_id)) + '</b><span>associada automaticamente</span></div>' +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">' +
               '<label style="display:grid;gap:4px;font-size:13px">Professor<select id="secUcEditTeacher"><option value="">— sem professor —</option>' +
               D.teachers.map(function (t) { return '<option value="' + t.id + '"' + (t.id === u.teacher_id ? " selected" : "") + '>' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("") + '</select></label>' +
               '<label style="display:grid;gap:4px;font-size:13px">Nome da U.C.<input id="secUcEditName" value="' + esc(u.name) + '"></label>' +
@@ -4110,8 +4431,8 @@
               '</div>' +
               "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secUcEditYes'>Salvar U.C.</button></div>");
             document.getElementById("secUcEditYes").addEventListener("click", function () {
-              if (!val("secUcEditClass") || !val("secUcEditName")) { toast("Escolha a turma e informe o nome da U.C."); return; }
-              var row = { class_id: val("secUcEditClass"), teacher_id: val("secUcEditTeacher") || null,
+              if (!val("secUcEditName")) { toast("Informe o nome da U.C."); return; }
+              var row = { teacher_id: val("secUcEditTeacher") || null,
                 name: val("secUcEditName"), workload_hours: Number(val("secUcEditHours") || 0), updated_at: new Date().toISOString() };
               if (sectorData.jornada) {
                 if (val("secUcEditStart") && val("secUcEditEnd") && val("secUcEditEnd") <= val("secUcEditStart")) {
@@ -4127,16 +4448,6 @@
               });
             });
           });
-        });
-        b = document.getElementById("secUcAdd"); if (b) b.addEventListener("click", function () {
-          if (!val("secUcClass") || !val("secUcName")) { toast("Escolha a turma e informe o nome da U.C."); return; }
-          var row = { class_id: val("secUcClass"), teacher_id: val("secUcTeacher") || null, name: val("secUcName"), workload_hours: Number(val("secUcHours") || 0) };
-          if (cur) row.sector_id = cur.id;
-          if (sectorData.jornada && val("secUcStart") && val("secUcEnd")) {
-            if (val("secUcEnd") <= val("secUcStart")) { toast("No bloco padrão, o término precisa ser depois do início."); return; }
-            row.default_start = val("secUcStart"); row.default_end = val("secUcEnd"); row.default_room = val("secUcRoom") || null;
-          }
-          insert("sector_ucs", row, "U.C. delegada.");
         });
         b = document.getElementById("secLessonAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secLessonUc") || !val("secLessonDate") || !val("secLessonStart") || !val("secLessonEnd")) { toast("Escolha a U.C., o dia e os horários."); return; }
@@ -4463,7 +4774,7 @@
           mapa: "O setor inteiro num olhar: cada linha é um dia, cada coluna é um professor no seu turno. Clique numa célula para delegar ou editar aquele dia.",
           visao: "Indicadores do setor, carga de cada professor em relação ao contrato, conflitos e atenções de jornada e próximas aulas.",
           turmas: "Crie as turmas do setor e abra uma turma para ver as unidades curriculares dela.",
-          ucs: "Crie a unidade curricular de cada turma com professor, carga e bloco padrão; Marcar dias define as datas das aulas e Delegar aula agenda uma aula avulsa. Se o professor já tiver delegação no mesmo dia e horário em outro setor, ou quebra de interjornada, a delegação é impedida.",
+          ucs: "Cada U.C. pertence a uma turma. Escolha a turma para ver as U.C.s dela — nada de lista única com tudo misturado.",
           professores: "Defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador."
         };
         var el = document.getElementById("view-setor-" + page);
@@ -7211,7 +7522,7 @@
         }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "setor-mapa", target: null, title: "Gestão do setor (modo I.O.)",
-            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: indicadores, carga de cada professor no ciclo 21→20 e em relação ao contrato, com exportação em CSV, conflitos e próximas aulas. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: crie a U.C. de cada turma com professor, carga e bloco padrão — o sistema calcula quantos dias faltam e Marcar dias define as datas das aulas em lote — e delegue aulas avulsas. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: indicadores, carga de cada professor no ciclo 21→20 e em relação ao contrato, com exportação em CSV, conflitos e próximas aulas. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
         }
         if (typeof secIsAdmin === "function" && secIsAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",
