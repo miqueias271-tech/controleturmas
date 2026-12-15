@@ -153,3 +153,14 @@ que congela papel/status/e-mail para não-admins.
   inclui atividades delegadas direto para ele. Sem o SQL, o cliente
   degrada: mapa mostra/delega aulas e avisa que planejamento/outras
   aguardam a ativação. Rollback do cliente: commit a525961.
+
+## Cadastro ampliado: RPA e turmas (2026-12-15)
+- `docs/supabase-cadastro-rpa-turmas.sql` (aditivo): `sector_teachers`
+  ganha `bond_type` ('quadro' padrão | 'rpa') e o registro do contrato
+  RPA (tipo, horas contratadas, valor pago, início/término);
+  `sector_classes` ganha `course_type` (tecnico | fic | nem_tecnico) e
+  anos/meses de início e término. Situação da turma (ativa/finalizada/
+  futura) e carência RPA são calculadas no cliente, sem trava nova —
+  regras de recontratação aguardam confirmação da empresa.
+- Sem o SQL, o cliente degrada: todos aparecem como quadro e os campos
+  novos ficam ocultos. RLS inalterada.

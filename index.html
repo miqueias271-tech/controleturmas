@@ -30,16 +30,14 @@
         /* Estilo visual + modo do Padrão (mesma estrutura da versão do app);
            configurações antigas guardavam tudo em "theme", com nomes internos
            diferentes (mono-dark, leather, neon) — converte aqui também. */
-        var __leg = { "mono-dark": "raveno", "leather": "skeuo", "neon": "neon-lime" };
-        /* Tema Regência virou o padrão do sistema: migração única (flag
-           regenciaDefaultV1) aplica uma vez também a quem já tinha tema salvo;
-           depois disso a escolha manual em Configurações volta a valer. */
-        if (!__cfg.regenciaDefaultV1) {
-          __cfg.style = "regencia"; __cfg.theme = "regencia"; __cfg.regenciaDefaultV1 = true;
-          try { localStorage.setItem("ctpi-config-v1", JSON.stringify(__cfg)); } catch (e2) {}
-        }
-        var __tema = __cfg.style ? (__cfg.style === "padrao" ? (__cfg.mode || "system") : __cfg.style) : (__leg[__cfg.theme] || __cfg.theme || "regencia");
-        __root.setAttribute("data-theme", __tema);
+        /* Estilo único do sistema: Regência (decisão do Seik em 15/12/2026).
+           Quem estava em outro estilo migra para ele; claro/escuro e a cor
+           de destaque continuam sendo escolhas da pessoa. */
+        __cfg.style = "regencia"; __cfg.theme = "regencia"; __cfg.regenciaDefaultV1 = true;
+        try { localStorage.setItem("ctpi-config-v1", JSON.stringify(__cfg)); } catch (e2) {}
+        __root.setAttribute("data-theme", "regencia");
+        __root.setAttribute("data-mode", (__cfg.mode === "light" || __cfg.mode === "dark") ? __cfg.mode : "system");
+        __root.setAttribute("data-sidebar", __cfg.sidebar === "recolhida" ? "recolhida" : "expandida");
         __root.setAttribute("data-accent", __cfg.accent || "verde");
         __root.setAttribute("data-fontsize", __cfg.fontSize || "normal");
         __root.setAttribute("data-font", __cfg.font || "padrao");
@@ -1273,6 +1271,78 @@
       :root[data-theme="regencia"] .kpi .k-value { order: 2; font-size: 28px; color: #1d2b28; margin-top: 2px; }
       :root[data-theme="regencia"] .kpi .k-hint { order: 3; font-size: 12.5px; color: #5c6d68; }
       :root[data-theme="regencia"] .kpi.alerta .k-value { color: #b97a12; }
+
+      /* Regência escuro: mesmo desenho, paleta noturna petróleo. Vale com
+         data-mode="dark" ou Automático (system) em aparelho escuro. */
+      :root[data-theme="regencia"][data-mode="dark"] {
+        color-scheme: dark;
+        --bg: #0d1512; --bg-soft: #16211c; --surface: #16211c; --surface-2: #1b2922;
+        --ink: #e9f2ec; --ink-2: #c4d9cf; --muted: #9db8ab;
+        --line: #2a3d34; --line-2: #22332b; --line-strong: #3a5245;
+        --accent: #35b79b; --accent-dark: #7fd8c3; --accent-soft: #123832; --accent-text: #052e2b;
+        --amber: #f0b84c; --amber-soft: #3a2a08; --red: #f08a80; --red-soft: #3d1414;
+        --blue: #5cc4ab; --blue-soft: #123832; --night: #a5a0e8; --night-soft: #232046;
+        --shadow: none;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root[data-theme="regencia"][data-mode="system"] {
+          color-scheme: dark;
+          --bg: #0d1512; --bg-soft: #16211c; --surface: #16211c; --surface-2: #1b2922;
+          --ink: #e9f2ec; --ink-2: #c4d9cf; --muted: #9db8ab;
+          --line: #2a3d34; --line-2: #22332b; --line-strong: #3a5245;
+          --accent: #35b79b; --accent-dark: #7fd8c3; --accent-soft: #123832; --accent-text: #052e2b;
+          --amber: #f0b84c; --amber-soft: #3a2a08; --red: #f08a80; --red-soft: #3d1414;
+          --blue: #5cc4ab; --blue-soft: #123832; --night: #a5a0e8; --night-soft: #232046;
+          --shadow: none;
+        }
+      }
+      :root[data-theme="regencia"][data-mode="dark"] body { background: #0d1512; }
+      @media (prefers-color-scheme: dark) { :root[data-theme="regencia"][data-mode="system"] body { background: #0d1512; } }
+      :root[data-theme="regencia"][data-mode="dark"] .btn { background: var(--surface); border-color: var(--line-strong); color: var(--ink); }
+      :root[data-theme="regencia"][data-mode="dark"] .btn:hover { background: var(--surface-2); border-color: var(--accent); }
+      :root[data-theme="regencia"][data-mode="dark"] .btn.primary { background: #0f4c46; border-color: #0f4c46; color: #fff; }
+      :root[data-theme="regencia"][data-mode="dark"] .page-head .sub,
+      :root[data-theme="regencia"][data-mode="dark"] .page-head .setor-info,
+      :root[data-theme="regencia"][data-mode="dark"] .kpi .k-label,
+      :root[data-theme="regencia"][data-mode="dark"] .kpi .k-hint { color: var(--muted); }
+      :root[data-theme="regencia"][data-mode="dark"] .page-head .setor-info strong,
+      :root[data-theme="regencia"][data-mode="dark"] .kpi .k-value { color: var(--ink); }
+      :root[data-theme="regencia"][data-accent="azul"][data-mode="dark"] { --accent: #60a5fa; --accent-dark: #93c5fd; --accent-soft: #16283f; --accent-text: #0a1c3f; }
+      :root[data-theme="regencia"][data-accent="laranja"][data-mode="dark"] { --accent: #fbbf24; --accent-dark: #fcd34d; --accent-soft: #3a2a08; --accent-text: #3a2403; }
+      :root[data-theme="regencia"][data-accent="vinho"][data-mode="dark"] { --accent: #fb7185; --accent-dark: #fda4af; --accent-soft: #3d1e29; --accent-text: #450a16; }
+      :root[data-theme="regencia"][data-accent="grafite"][data-mode="dark"] { --accent: #d1d5db; --accent-dark: #e5e7eb; --accent-soft: #242e2a; --accent-text: #111827; }
+      /* Sidebar recolhida: só ícones, tooltip no hover/foco — ganho de
+         espaço principalmente no Mapa da Regência. Só no computador. */
+      @media (min-width: 761px) {
+        :root[data-sidebar="recolhida"] .app { grid-template-columns: 72px minmax(0,1fr) !important; }
+        :root[data-sidebar="recolhida"] .sidebar { padding: 16px 10px; align-items: stretch; overflow: visible; }
+        :root[data-sidebar="recolhida"] .side-label { font-size: 0; text-align: center; }
+        :root[data-sidebar="recolhida"] .side-label small { display: none; }
+        :root[data-sidebar="recolhida"] .side-label::before { content: "CT"; font-family: "Archivo", sans-serif; font-size: 17px; font-weight: 800; color: #e9f2ec; }
+        :root[data-sidebar="recolhida"] .mode-switch { flex-direction: column; }
+        :root[data-sidebar="recolhida"] .mode-switch button { font-size: 10px; padding: 5px 0; }
+        :root[data-sidebar="recolhida"] .side-search { display: none; }
+        :root[data-sidebar="recolhida"] .side-nav { overflow: visible; }
+        :root[data-sidebar="recolhida"] .nav-btn { justify-content: center; padding: 11px 0; position: relative; }
+        :root[data-sidebar="recolhida"] .nav-btn > span:not(.badge) { display: none; }
+        :root[data-sidebar="recolhida"] .nav-btn .badge { position: absolute; top: 2px; right: 2px; margin: 0; }
+        :root[data-sidebar="recolhida"] .nav-btn::after {
+          content: attr(data-tip); position: absolute; left: calc(100% + 12px); top: 50%;
+          transform: translateY(-50%); background: #0a3833; color: #fff; font-size: 12.5px;
+          font-weight: 600; padding: 6px 10px; border-radius: 8px; white-space: nowrap;
+          opacity: 0; pointer-events: none; transition: opacity .15s ease; z-index: 200;
+          box-shadow: 0 4px 14px rgba(0,0,0,.25);
+        }
+        :root[data-sidebar="recolhida"] .nav-btn:hover::after,
+        :root[data-sidebar="recolhida"] .nav-btn:focus-visible::after { opacity: 1; }
+        :root[data-sidebar="recolhida"] .side-user > span:not(.avatar) { display: none; }
+        :root[data-sidebar="recolhida"] .side-user { justify-content: center; padding: 8px 0; }
+        :root[data-sidebar="recolhida"] .side-foot-row { flex-direction: column; }
+        :root[data-sidebar="recolhida"] .side-foot button { justify-content: center; font-size: 0; gap: 0; padding: 9px 0; }
+        :root[data-sidebar="recolhida"] .side-foot button svg { width: 18px; height: 18px; }
+        :root[data-sidebar="recolhida"] #btnGuideTop { font-size: 15px; }
+      }
+      .side-collapse-btn { align-self: flex-end; }
       /* Na impressão, os temas novos usam a paleta clara no papel */
       @media print {
         :root[data-theme="raveno"], :root[data-theme="skeuo"], :root[data-theme="neon-lime"], :root[data-theme="glass-blue"] {
@@ -1987,9 +2057,9 @@
       var state = loadState();
       /* ================= Configurações (aparência) ================= */
       var CONFIG_KEY = "ctpi-config-v1";
-      var DEFAULT_CONFIG = { theme: "regencia", style: "regencia", mode: "system", regenciaDefaultV1: true, accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "30" };
+      var DEFAULT_CONFIG = { theme: "regencia", style: "regencia", mode: "system", sidebar: "expandida", regenciaDefaultV1: true, accent: "verde", fontSize: "normal", font: "padrao", density: "confortavel", reduceMotion: false, shiftManhaFim: "12:00", shiftTardeFim: "18:30", sessionTimeout: "30" };
       /* Catálogo de estilos visuais — o mesmo da versão do app, mesmos nomes e ordem */
-      var STYLE_KEYS = ["padrao", "glass", "glass-warm", "foundra-light", "foundra-dark", "raveno", "skeuo", "neon-lime", "glass-blue", "carvao-limao", "verde-profundo", "regencia"];
+      var STYLE_KEYS = ["regencia"]; /* estilo único do sistema (15/12/2026) */
       var MODE_KEYS = ["system", "light", "dark"];
       var appConfig = loadConfig();
       function loadConfig() {
@@ -1999,24 +2069,17 @@
         /* Migração: versões anteriores guardavam estilo e modo juntos em "theme"
            e usavam nomes internos diferentes (mono-dark, leather, neon). Quem já
            tinha um tema escolhido continua com o mesmo visual, só com o nome novo. */
-        if (!c.style) {
-          var legacy = { "mono-dark": "raveno", "leather": "skeuo", "neon": "neon-lime" };
-          var t = legacy[cfg.theme] || cfg.theme;
-          if (MODE_KEYS.indexOf(t) >= 0) { cfg.style = "padrao"; cfg.mode = t; }
-          else if (STYLE_KEYS.indexOf(t) >= 0) { cfg.style = t; }
-          else { cfg.style = "padrao"; cfg.mode = "system"; }
-        }
-        if (STYLE_KEYS.indexOf(cfg.style) < 0) cfg.style = "regencia";
-        /* Regência como padrão do sistema: migração única para quem já tinha
-           tema salvo (flag regenciaDefaultV1); a escolha manual posterior
-           em Configurações → Aparência → Estilo visual não é sobrescrita. */
-        if (!c.regenciaDefaultV1) { cfg.style = "regencia"; cfg.regenciaDefaultV1 = true; }
+        /* Estilo único: quem estava em qualquer outro estilo migra para o
+           Regência; modo claro/escuro salvo continua valendo. */
+        if (!c.mode && MODE_KEYS.indexOf(cfg.theme) >= 0) cfg.mode = cfg.theme;
+        cfg.style = "regencia"; cfg.regenciaDefaultV1 = true;
+        if (cfg.sidebar !== "recolhida") cfg.sidebar = "expandida";
         /* Padrão de inatividade encurtado para 30 min: quem estava no padrão
            antigo (8h) sem ter escolhido passa para 30 min; quem escolher um
            tempo em Configurações fica com a própria escolha (sessionTimeoutChosen). */
         if (c.sessionTimeout === "480" && !c.sessionTimeoutChosen) cfg.sessionTimeout = "30";
         if (MODE_KEYS.indexOf(cfg.mode) < 0) cfg.mode = "system";
-        cfg.theme = cfg.style === "padrao" ? cfg.mode : cfg.style;
+        cfg.theme = "regencia";
         return cfg;
       }
       function saveConfig() { try { localStorage.setItem(CONFIG_KEY, JSON.stringify(appConfig)); } catch (e) {} }
@@ -2024,22 +2087,22 @@
         var r = document.documentElement;
         /* O atributo data-theme é o estilo escolhido; no estilo Padrão, é o modo
            (Automático/Claro/Escuro), que é um ajuste separado, como no app. */
-        appConfig.theme = appConfig.style === "padrao" ? appConfig.mode : appConfig.style;
-        r.setAttribute("data-theme", appConfig.theme);
+        appConfig.style = "regencia"; appConfig.theme = "regencia";
+        r.setAttribute("data-theme", "regencia");
+        r.setAttribute("data-mode", appConfig.mode);
+        r.setAttribute("data-sidebar", appConfig.sidebar === "recolhida" ? "recolhida" : "expandida");
         r.setAttribute("data-accent", appConfig.accent);
         r.setAttribute("data-fontsize", appConfig.fontSize);
         r.setAttribute("data-font", appConfig.font);
         r.setAttribute("data-density", appConfig.density);
         if (appConfig.reduceMotion) r.setAttribute("data-motion", "reduced"); else r.removeAttribute("data-motion");
         var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute("content", (appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "dark" : (appConfig.theme === "light" || appConfig.theme === "foundra-light" || appConfig.theme === "skeuo" || appConfig.theme === "regencia") ? "light" : "light dark");
+        if (meta) meta.setAttribute("content", appConfig.mode === "dark" ? "dark" : appConfig.mode === "light" ? "light" : "light dark");
         saveConfig();
       }
       function setConfig(key, value) { appConfig[key] = value; if (key === "sessionTimeout") appConfig.sessionTimeoutChosen = true; applyConfig(); }
       function themeLabel() {
-        var s = appConfig.style;
-        if (s === "padrao") return "Padrão (" + (appConfig.mode === "dark" ? "Escuro" : appConfig.mode === "light" ? "Claro" : "Automático") + ")";
-        return s === "glass" ? "Vidro (Glass)" : s === "glass-warm" ? "Vidro Quente (V7)" : s === "foundra-light" ? "Foundra Claro" : s === "foundra-dark" ? "Foundra Escuro" : s === "raveno" ? "Raveno" : s === "skeuo" ? "Esqueumórfico" : s === "neon-lime" ? "Lima Neon" : s === "glass-blue" ? "Vidro Azul (V3)" : s === "carvao-limao" ? "Carvão Limão" : s === "verde-profundo" ? "Verde Profundo" : s === "regencia" ? "Regência" : "Padrão";
+        return "Regência (" + (appConfig.mode === "dark" ? "Escuro" : appConfig.mode === "light" ? "Claro" : "Automático") + ")";
       }
       applyConfig();
       var ui = {
@@ -2355,6 +2418,8 @@
       var secUcShiftFilter = "";   /* filtro de turno dos cards de turma */
       var secUcFlash = null;       /* U.C. destacada ao abrir pela busca */
       var secVisao = { periodo: "mes", anchor: null, turno: "", professor: "", turma: "" }; /* dashboard da Visão geral */
+      var secProfFilter = { vinculo: "", busca: "", turno: "", contrato: "" }; /* Professores: quadro/RPA */
+      var secTurmaFilter = { situacao: "ativas", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas */
       function secPageOfView(v) {
         return v === "setor-turmas" ? "turmas" : v === "setor-ucs" ? "ucs" :
                v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : "mapa";
@@ -2413,8 +2478,11 @@
             sectorData.jornada = !(pr && pr.error);
             return supa.from("sector_lessons").select("id,activity_type").limit(1).then(function (pr2) {
               sectorData.mapa = !(pr2 && pr2.error);
-              return sectorData;
-            }).catch(function () { sectorData.mapa = false; return sectorData; }).then(function () {
+              return supa.from("sector_teachers").select("id,bond_type").limit(1).then(function (pr3) {
+                sectorData.cadastro = !(pr3 && pr3.error);
+                return sectorData;
+              }).catch(function () { sectorData.cadastro = false; return sectorData; });
+            }).catch(function () { sectorData.mapa = false; sectorData.cadastro = false; return sectorData; }).then(function () {
             if (!isIOorAdmin()) return sectorData;
             return supa.rpc("list_linkable_accounts").then(function (r) {
               sectorData.accounts = (r && !r.error && r.data) || [];
@@ -2488,6 +2556,45 @@
           intraMode: t.intra_mode === "block" ? "block" : "warn"
         };
       }
+
+      /* ---- Cadastro ampliado (15/12/2026): vínculo quadro/RPA e tipo de
+         curso. Campos novos chegam pelo SQL supabase-cadastro-rpa-turmas.sql;
+         antes dele, todo professor é "quadro" e a turma não tem tipo/anos. */
+      function secBond(t) { return t && t.bond_type === "rpa" ? "rpa" : "quadro"; }
+      function secBondLabel(t) { return secBond(t) === "rpa" ? "RPA (extraquadro)" : "Quadro"; }
+      function secMoney(v) {
+        if (v == null || v === "") return "—";
+        return "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function secRpaInfo(t) {
+        if (!t || secBond(t) !== "rpa") return null;
+        var ini = t.rpa_start_date || null, fim = t.rpa_end_date || null;
+        var meses = null, carenciaAte = null;
+        if (ini && fim) {
+          var a = new Date(ini + "T12:00:00"), b = new Date(fim + "T12:00:00");
+          meses = Math.max(0, Math.round(((b - a) / 86400000) / 30.44 * 10) / 10);
+          var c = new Date(b); c.setMonth(c.getMonth() + Math.round(meses));
+          carenciaAte = c.toISOString().slice(0, 10);
+        }
+        return { tipo: t.rpa_contract_type || "", horas: t.rpa_contracted_hours == null ? null : Number(t.rpa_contracted_hours),
+          valor: t.rpa_amount == null ? null : Number(t.rpa_amount), ini: ini, fim: fim, meses: meses, carenciaAte: carenciaAte };
+      }
+      var SEC_COURSE_TYPES = { tecnico: "Técnico", fic: "FIC — Formação Inicial e Continuada", nem_tecnico: "Novo Ensino Médio Técnico" };
+      function secCourseType(c) { return c && SEC_COURSE_TYPES[c.course_type] ? c.course_type : ""; }
+      function secClassPeriod(c) {
+        if (!c || !c.start_year) return "";
+        var ini = (c.start_month ? String(c.start_month).padStart(2, "0") + "/" : "") + c.start_year;
+        var fim = c.end_year ? (c.end_month ? String(c.end_month).padStart(2, "0") + "/" : "") + c.end_year : "em aberto";
+        return ini + " → " + fim;
+      }
+      function secClassStatus(c, todayK) {
+        todayK = todayK || new Date().toISOString().slice(0, 10);
+        var y = Number(todayK.slice(0, 4)), m = Number(todayK.slice(5, 7));
+        if (c && c.start_year && (y < c.start_year || (y === c.start_year && c.start_month && m < c.start_month))) return "futura";
+        if (c && c.end_year && (y > c.end_year || (y === c.end_year && c.end_month && m > c.end_month))) return "finalizada";
+        return "ativa";
+      }
+      function secNormTxt(v) { return String(v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
       function secUcScheduledHours(ucId) {
         return (sectorData.lessons || []).filter(function (l) { return l.uc_id === ucId && (!l.activity_type || l.activity_type === "aula"); })
           .reduce(function (a, l) { return a + secHours(l); }, 0);
@@ -4034,6 +4141,9 @@
             D.classes.map(function (c) { return '<option value="' + c.id + '"' + (secVisao.turma === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>' +
           ((secVisao.turno || secVisao.professor || secVisao.turma || secVisao.periodo !== "mes" || secVisao.anchor) ? '<button type="button" class="limpar" id="visaoLimpar">Limpar filtros</button>' : '') +
           '<button class="btn small csv" id="secCsv">Exportar fechamento (CSV)</button>' +
+          '<button class="btn small" id="secRelTurmas">Relatório de turmas (CSV)</button>' +
+          '<button class="btn small" id="secRelRpa">Relatório RPA (CSV)</button>' +
+          '<button class="btn small" id="secRelPrint">Imprimir fechamento</button>' +
           '</div>';
 
         /* KPIs */
@@ -4181,19 +4291,77 @@
           '</section></div>';
         return h;
       }
+
+      function secDownloadCsv(nome, lines) {
+        var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+        a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
+      function secCsvQ(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+      function secCsvNum(v) { return v == null ? "" : String(Math.round(Number(v) * 10) / 10).replace(".", ","); }
+      function sectorReportTurmasCsv(D) {
+        var lines = [["Turma", "Tipo de curso", "Turno", "Início", "Término", "Situação", "U.C.s", "Carga das U.C.s (h)", "Delegado (h)"].map(secCsvQ).join(";")];
+        D.classes.forEach(function (c) {
+          var ucs = D.ucs.filter(function (u) { return u.class_id === c.id; });
+          var carga = ucs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
+          var deleg = ucs.reduce(function (a, u) { return a + secUcScheduledHours(u.id); }, 0);
+          lines.push([c.name, SEC_COURSE_TYPES[secCourseType(c)] || "Não informado",
+            { manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || "",
+            c.start_year ? (c.start_month ? String(c.start_month).padStart(2, "0") + "/" : "") + c.start_year : "",
+            c.end_year ? (c.end_month ? String(c.end_month).padStart(2, "0") + "/" : "") + c.end_year : "",
+            { ativa: "Ativa", finalizada: "Finalizada", futura: "Futura" }[secClassStatus(c)],
+            ucs.length, secCsvNum(carga), secCsvNum(deleg)].map(secCsvQ).join(";"));
+        });
+        secDownloadCsv("relatorio-turmas-setor.csv", lines);
+        toast("Relatório de turmas exportado em CSV.");
+      }
+      function sectorReportRpaCsv(D) {
+        var lines = [["Professor", "E-mail", "Vínculo", "Tipo de contrato RPA", "Horas contratadas (h)", "Valor pago (R$)", "Início da contratação", "Término da contratação", "Tempo de contratação (meses)", "Carência até (estimativa)"].map(secCsvQ).join(";")];
+        D.teachers.forEach(function (t) {
+          var r = secRpaInfo(t);
+          lines.push([t.name, t.email, secBondLabel(t), r ? r.tipo : "", r ? secCsvNum(r.horas) : "",
+            r && r.valor != null ? String(r.valor.toFixed(2)).replace(".", ",") : "",
+            r && r.ini ? r.ini : "", r && r.fim ? r.fim : "", r && r.meses != null ? secCsvNum(r.meses) : "",
+            r && r.carenciaAte ? r.carenciaAte : ""].map(secCsvQ).join(";"));
+        });
+        secDownloadCsv("relatorio-rpa-setor.csv", lines);
+        toast("Relatório RPA exportado em CSV.");
+      }
+      function sectorReportPrint(D) {
+        var cyc = secCycle();
+        var rows = D.teachers.map(function (t) {
+          var myUcs = D.ucs.filter(function (u) { return u.teacher_id === t.id; });
+          var deleg = myUcs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
+          var horas = D.lessons.filter(function (l) {
+            var tid = l.teacher_id || (D.ucs.filter(function (u) { return u.id === l.uc_id; })[0] || {}).teacher_id;
+            return tid === t.id && l.lesson_date >= cyc.startK && l.lesson_date <= cyc.endK;
+          }).reduce(function (a, l) { return a + secHours(l); }, 0);
+          return "<tr><td>" + esc(t.name) + "</td><td>" + esc(secBondLabel(t)) + "</td><td>" + myUcs.length +
+            "</td><td>" + secFmtH(deleg) + "</td><td>" + secFmtH(horas) + "</td></tr>";
+        }).join("");
+        var w = window.open("", "_blank");
+        if (!w) { toast("O navegador bloqueou a janela de impressão. Libere pop-ups para imprimir."); return; }
+        w.document.write("<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><title>Fechamento do setor</title>" +
+          "<style>body{font-family:system-ui,sans-serif;padding:24px;color:#1d2b28}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d3c8ab;padding:8px;text-align:left}th{background:#f6f1e5}</style></head><body>" +
+          "<h1>Fechamento do setor — ciclo " + esc(cyc.startK) + " a " + esc(cyc.endK) + "</h1>" +
+          "<table><thead><tr><th>Professor</th><th>Vínculo</th><th>U.C.s</th><th>Carga delegada</th><th>Horas no ciclo</th></tr></thead><tbody>" +
+          rows + "</tbody></table><p>Gerado pelo Controle de Turmas e Professores.</p></body></html>");
+        w.document.close(); w.focus(); w.print();
+      }
       function sectorExportCsv(D) {
         var cyc = secCycle();
         var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
         function q(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
         function num(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
-        var lines = [["Professor", "E-mail", "Conta vinculada", "U.C.s delegadas", "Carga delegada (h)", "Horas agendadas no ciclo (h)", "Horas cumpridas no ciclo (h)", "Faltam agendar (h)", "Ciclo início", "Ciclo fim"].map(q).join(";")];
+        var lines = [["Professor", "E-mail", "Vínculo", "Conta vinculada", "U.C.s delegadas", "Carga delegada (h)", "Horas agendadas no ciclo (h)", "Horas cumpridas no ciclo (h)", "Faltam agendar (h)", "Ciclo início", "Ciclo fim"].map(q).join(";")];
         D.teachers.forEach(function (t) {
           var myUcs = D.ucs.filter(function (u) { return u.teacher_id === t.id; });
           var delegated = myUcs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
           var c = D.lessons.filter(function (l) { var u = ucById[l.uc_id]; return u && u.teacher_id === t.id && l.lesson_date >= cyc.startK && l.lesson_date <= cyc.endK; });
           var scheduled = c.reduce(function (a, l) { return a + secHours(l); }, 0);
           var done = c.filter(function (l) { return l.lesson_date < cyc.todayK; }).reduce(function (a, l) { return a + secHours(l); }, 0);
-          lines.push([t.name, t.email, t.user_id ? "sim" : "não", myUcs.length, num(delegated), num(scheduled), num(done), num(Math.max(0, delegated - scheduled)), cyc.startK, cyc.endK].map(q).join(";"));
+          lines.push([t.name, t.email, secBondLabel(t), t.user_id ? "sim" : "não", myUcs.length, num(delegated), num(scheduled), num(done), num(Math.max(0, delegated - scheduled)), cyc.startK, cyc.endK].map(q).join(";"));
         });
         var blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob);
@@ -4369,10 +4537,67 @@
         var teacherOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
         var ucOpts = D.ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("");
         if (page === "turmas") {
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor (' + D.classes.length + ')</h3>' +
-          D.classes.map(function (c) {
+        /* Dashboard de turmas: filtros de situação/tipo/ano/mês/turno/busca,
+           separando ativas, finalizadas e futuras — sem mostrar tudo de uma vez. */
+        var tf = secTurmaFilter;
+        var anosTurmas = {};
+        D.classes.forEach(function (c) {
+          if (c.start_year) anosTurmas[c.start_year] = 1;
+          if (c.end_year) anosTurmas[c.end_year] = 1;
+        });
+        var contSit = { ativa: 0, finalizada: 0, futura: 0 };
+        D.classes.forEach(function (c) { contSit[secClassStatus(c)]++; });
+        var turmasFiltradas = D.classes.filter(function (c) {
+          if (tf.situacao && secClassStatus(c) !== tf.situacao.slice(0, -1)) return false;
+          if (tf.tipo && secCourseType(c) !== tf.tipo) return false;
+          if (tf.ano && !(c.start_year && c.start_year <= Number(tf.ano) && (!c.end_year || c.end_year >= Number(tf.ano)))) return false;
+          if (tf.mes) {
+            var mm = Number(tf.mes);
+            var iniM = c.start_month || 1, fimM = c.end_month || 12;
+            if (c.start_year && c.end_year && c.start_year === c.end_year && (mm < iniM || mm > fimM)) return false;
+          }
+          if (tf.turno && c.shift !== tf.turno) return false;
+          if (tf.busca && secNormTxt(c.name).indexOf(secNormTxt(tf.busca)) < 0) return false;
+          return true;
+        });
+        function segTurma(attr, val, label) {
+          return '<button type="button" data-sec-turma-' + attr + '="' + val + '" class="' + (tf[attr] === val ? "ativo" : "") + '">' + label + '</button>';
+        }
+        h += '<div class="kpis">' +
+          '<div class="card kpi"><span class="k-label">Turmas ativas</span><span class="k-value">' + contSit.ativa + '</span><span class="k-hint">em andamento agora</span></div>' +
+          '<div class="card kpi"><span class="k-label">Finalizadas</span><span class="k-value">' + contSit.finalizada + '</span><span class="k-hint">cursos já encerrados</span></div>' +
+          '<div class="card kpi"><span class="k-label">Futuras</span><span class="k-value">' + contSit.futura + '</span><span class="k-hint">ainda não começaram</span></div>' +
+          '<div class="card kpi"><span class="k-label">Total do setor</span><span class="k-value">' + D.classes.length + '</span><span class="k-hint">todas as turmas cadastradas</span></div></div>';
+        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Turmas do setor</h3>' +
+          '<div class="visao-filtros" style="margin:10px 0">' +
+          '<div class="mapa-segmentos" role="group" aria-label="Situação da turma">' +
+            segTurma("situacao", "ativas", "Ativas") + segTurma("situacao", "finalizadas", "Finalizadas") +
+            segTurma("situacao", "futuras", "Futuras") + segTurma("situacao", "", "Todas") + '</div>' +
+          '<select id="secTurmaTipo" aria-label="Tipo de curso"><option value="">Todos os tipos</option>' +
+            Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '"' + (tf.tipo === k ? " selected" : "") + '>' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select>' +
+          '<select id="secTurmaAno" aria-label="Ano"><option value="">Todos os anos</option>' +
+            Object.keys(anosTurmas).sort().map(function (y) { return '<option value="' + y + '"' + (tf.ano === y ? " selected" : "") + '>' + y + '</option>'; }).join("") + '</select>' +
+          '<select id="secTurmaMes" aria-label="Mês"><option value="">Todos os meses</option>' +
+            ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"].map(function (m, i) {
+              return '<option value="' + (i + 1) + '"' + (tf.mes === String(i + 1) ? " selected" : "") + '>' + m + '</option>';
+            }).join("") + '</select>' +
+          '<select id="secTurmaTurno" aria-label="Turno"><option value="">Todos os turnos</option>' +
+            [["manha","Matutino"],["tarde","Vespertino"],["noite","Noturno"]].map(function (o) {
+              return '<option value="' + o[0] + '"' + (tf.turno === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+            }).join("") + '</select>' +
+          '<input id="secTurmaBusca" type="search" placeholder="Buscar turma…" value="' + esc(tf.busca) + '" aria-label="Buscar turma">' +
+          '<button class="btn small" id="secRelTurmas2">Relatório de turmas (CSV)</button></div>' +
+          '<div class="card-sub" style="margin-bottom:6px">Mostrando <b>' + turmasFiltradas.length + '</b> de ' + D.classes.length + ' turmas.</div>' +
+          (turmasFiltradas.length ? turmasFiltradas.map(function (c) {
             var cUcs = D.ucs.filter(function (u) { return u.class_id === c.id; });
-            return '<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>' + esc(c.name) + '</b>' + (c.shift ? ' · ' + esc({ manha: "Manhã", tarde: "Tarde", noite: "Noite" }[c.shift] || c.shift) : '') + ' <span class="card-sub">' + cUcs.length + (cUcs.length === 1 ? " U.C." : " U.C.s") + '</span></span><span>' +
+            var st = secClassStatus(c);
+            var stLabel = st === "ativa" ? "Ativa" : st === "finalizada" ? "Finalizada" : "Futura";
+            return '<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>' + esc(c.name) + '</b>' +
+              (secCourseType(c) ? ' · ' + esc(SEC_COURSE_TYPES[secCourseType(c)]) : '') +
+              (c.shift ? ' · ' + esc({ manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || c.shift) : '') +
+              (secClassPeriod(c) ? ' · ' + esc(secClassPeriod(c)) : '') +
+              ' <span class="status-pill ' + (st === "ativa" ? "active" : "pending") + '">' + stLabel + '</span>' +
+              ' <span class="card-sub">' + cUcs.length + (cUcs.length === 1 ? " U.C." : " U.C.s") + '</span></span><span>' +
               '<button class="btn small" data-sec-class-ucs="' + c.id + '">Ver U.C.s</button> ' +
               '<button class="btn small" data-sec-class-edit="' + c.id + '">Editar</button>' + del("sector_classes", c.id) + '</span></div>' +
               '<div id="secClassUcs-' + c.id + '" hidden style="padding:6px 0 2px 16px">' +
@@ -4382,42 +4607,115 @@
                   (need && need.days > 0 ? ' · faltam <b>' + need.days + (need.days === 1 ? " dia" : " dias") + '</b>' : '') + '</div>';
               }).join("") : '<div class="card-sub">Nenhuma U.C. nesta turma ainda. Crie em Unidades Curriculares.</div>') +
               '<div style="margin-top:6px"><button class="btn small" data-sec-goto-ucs="' + c.id + '">Gerenciar U.C.s desta turma</button></div></div></div>';
-          }).join("") +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px"><select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option></select><button class="btn primary" id="secClassAdd">Adicionar turma</button></div></div>';
+          }).join("") : '<div class="card-sub">Nenhuma turma neste filtro. Ajuste a situação, o tipo ou o período — ou cadastre uma turma abaixo.</div>') +
+          '<h3 style="margin-top:16px">Nova turma</h3>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secClassName" placeholder="Nome da turma (ex.: EE-75)" style="flex:2;min-width:180px">' +
+          '<select id="secClassShift" style="flex:1;min-width:130px"><option value="">Turno…</option><option value="manha">Matutino</option><option value="tarde">Vespertino</option><option value="noite">Noturno</option></select>' +
+          (sectorData.cadastro ?
+            '<select id="secClassType" style="flex:1;min-width:170px"><option value="">Tipo de curso…</option>' +
+            Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '">' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select>' +
+            '<input id="secClassStartYear" type="number" min="2000" max="2100" placeholder="Ano de início" style="width:130px">' +
+            '<input id="secClassStartMonth" type="number" min="1" max="12" placeholder="Mês início" style="width:110px">' +
+            '<input id="secClassEndYear" type="number" min="2000" max="2100" placeholder="Ano de término" style="width:140px">' +
+            '<input id="secClassEndMonth" type="number" min="1" max="12" placeholder="Mês término" style="width:120px">' : '') +
+          '<button class="btn primary" id="secClassAdd">Adicionar turma</button></div>' +
+          (sectorData.cadastro ? '' : '<div class="card-sub" style="margin-top:8px">Tipo de curso e anos de início/término aparecem depois da ativação do cadastro ampliado no banco.</div>') +
+          '</div>';
         }
         if (page === "ucs") h += sectorUcsHtml(D, cur);
         if (page === "professores") {
-        /* Professores: vínculo de conta aprovada (sem convite, sem digitar e-mail) */
+        /* Professores: vínculo quadro × RPA, filtros e lista recortada —
+           sem mostrar todo mundo de uma vez. RPA guarda tipo de contrato,
+           horas, valor e período; regras de recontratação aguardam o Seik. */
         var memberByTeacher = {};
         (D.members || []).forEach(function (m) { if (m.teacher_id) memberByTeacher[m.teacher_id] = m; });
         var memberUserIds = {};
         (D.members || []).forEach(function (m) { if (m.user_id) memberUserIds[m.user_id] = 1; });
         var linkable = (sectorData.accounts || []).filter(function (a) { return !memberUserIds[a.id]; });
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Professores do setor (' + D.teachers.length + ')</h3>' +
-          D.teachers.map(function (t) {
+        var pf = secProfFilter;
+        function teacherShifts(t) {
+          var sh = {};
+          D.lessons.forEach(function (l) {
+            var tid = l.teacher_id || (D.ucs.filter(function (u) { return u.id === l.uc_id; })[0] || {}).teacher_id;
+            if (tid !== t.id) return;
+            var hr = Number(String(l.start_time).slice(0, 2));
+            sh[hr < 12 ? "manha" : hr < 18 ? "tarde" : "noite"] = 1;
+          });
+          D.ucs.forEach(function (u) {
+            if (u.teacher_id !== t.id) return;
+            var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
+            if (c && c.shift) sh[c.shift] = 1;
+          });
+          return sh;
+        }
+        var nQuadro = D.teachers.filter(function (t) { return secBond(t) === "quadro"; }).length;
+        var nRpa = D.teachers.length - nQuadro;
+        var profsFiltrados = D.teachers.filter(function (t) {
+          if (pf.vinculo && secBond(t) !== pf.vinculo) return false;
+          if (pf.busca && secNormTxt(t.name + " " + t.email).indexOf(secNormTxt(pf.busca)) < 0) return false;
+          if (pf.turno && !teacherShifts(t)[pf.turno]) return false;
+          if (pf.contrato === "com" && secContract(t).hours == null) return false;
+          if (pf.contrato === "sem" && secContract(t).hours != null) return false;
+          return true;
+        });
+        function segProf(val, label) {
+          return '<button type="button" data-sec-prof-vinculo="' + val + '" class="' + (pf.vinculo === val ? "ativo" : "") + '">' + label + '</button>';
+        }
+        h += '<div class="kpis">' +
+          '<div class="card kpi"><span class="k-label">Professores do quadro</span><span class="k-value">' + nQuadro + '</span><span class="k-hint">vínculo permanente</span></div>' +
+          '<div class="card kpi"><span class="k-label">Professores RPA</span><span class="k-value">' + nRpa + '</span><span class="k-hint">extraquadro, por contrato</span></div>' +
+          '<div class="card kpi"><span class="k-label">Total do setor</span><span class="k-value">' + D.teachers.length + '</span><span class="k-hint">quadro + RPA</span></div></div>';
+        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Professores do setor</h3>' +
+          '<div class="visao-filtros" style="margin:10px 0">' +
+          '<div class="mapa-segmentos" role="group" aria-label="Vínculo">' +
+            segProf("", "Todos") + segProf("quadro", "Quadro") + segProf("rpa", "RPA") + '</div>' +
+          '<input id="secProfBusca" type="search" placeholder="Buscar professor…" value="' + esc(pf.busca) + '" aria-label="Buscar professor">' +
+          '<select id="secProfTurno" aria-label="Turno"><option value="">Todos os turnos</option>' +
+            [["manha","Matutino"],["tarde","Vespertino"],["noite","Noturno"]].map(function (o) {
+              return '<option value="' + o[0] + '"' + (pf.turno === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+            }).join("") + '</select>' +
+          '<select id="secProfContrato" aria-label="Contrato"><option value="">Contrato: todos</option>' +
+            '<option value="com"' + (pf.contrato === "com" ? " selected" : "") + '>Com contrato configurado</option>' +
+            '<option value="sem"' + (pf.contrato === "sem" ? " selected" : "") + '>Sem contrato configurado</option></select>' +
+          '<button class="btn small" id="secRelRpa2">Relatório RPA (CSV)</button></div>' +
+          '<div class="card-sub" style="margin-bottom:6px">Mostrando <b>' + profsFiltrados.length + '</b> de ' + D.teachers.length + ' professores.</div>' +
+          (profsFiltrados.length ? profsFiltrados.map(function (t) {
             var m = memberByTeacher[t.id];
             var c = secContract(t);
+            var rpa = secRpaInfo(t);
             var contractTxt = !sectorData.jornada ? '' :
               ' · Contrato: ' + (c.hours == null ? 'não configurado' : secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/semana")) +
               ' · interjornada ' + secFmtH(c.inter) + ' · até ' + secFmtH(c.maxDay) + '/dia';
+            var rpaTxt = rpa ? ' · RPA: ' + (rpa.tipo ? esc(rpa.tipo) + ' · ' : '') +
+              (rpa.horas != null ? secFmtH(rpa.horas) + ' contratadas · ' : '') +
+              (rpa.valor != null ? secMoney(rpa.valor) + ' · ' : '') +
+              (rpa.ini || rpa.fim ? (rpa.ini ? secDate(rpa.ini) : "?") + ' → ' + (rpa.fim ? secDate(rpa.fim) : "?") : 'período não registrado') +
+              (rpa.meses != null ? ' (' + String(rpa.meses).replace(".", ",") + ' meses; carência estimada até ' + secDate(rpa.carenciaAte) + ')' : '') : '';
             var mySectors = (sectorData.members || []).filter(function (mm) { return mm.teacher_id === t.id; })
               .map(function (mm) { return (mm.member_role === "io" ? "I.O. de " : "") + secSectorName(mm.sector_id); });
-            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span><b>' + esc(t.name) + '</b> · ' + esc(t.email) +
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)"><span><b>' + esc(t.name) + '</b> · ' + esc(t.email) +
+              ' <span class="status-pill ' + (secBond(t) === "rpa" ? "pending" : "active") + '">' + secBondLabel(t) + '</span>' +
               (m && m.member_role === "io" ? ' <span class="status-pill admin">I.O. deste setor</span>' : '') +
               (t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') +
-              '<span class="card-sub">' + esc(contractTxt) + (mySectors.length ? ' · Atua em: ' + esc(mySectors.join("; ")) : '') + '</span></span><span>' +
+              '<span class="card-sub">' + esc(contractTxt) + esc(rpaTxt) + (mySectors.length ? ' · Atua em: ' + esc(mySectors.join("; ")) : '') + '</span></span><span>' +
+              (sectorData.cadastro ? '<button class="btn small" data-sec-bond="' + t.id + '">Vínculo / RPA</button> ' : '') +
               (!sectorData.legacy ? '<button class="btn small" data-sec-teacher-sectors="' + t.id + '">Setor de atuação</button> ' : '') +
               (sectorData.jornada ? '<button class="btn small" data-sec-contract="' + t.id + '">Contrato</button> ' : '') +
               (!sectorData.legacy && m && m.member_role !== "io" ? '<button class="btn small danger-ghost" data-sec-unlink="' + m.id + '">Desvincular</button>'
                 : !sectorData.legacy && m ? '<span class="card-sub">I.O. definido pelo administrador</span>' : del("sector_teachers", t.id)) + '</span></div>';
-          }).join("");
+          }).join("") : '<div class="card-sub">Nenhum professor neste filtro. Ajuste o vínculo, a busca ou o turno.</div>');
         if (!sectorData.legacy) {
           h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><select id="secLinkAccount" style="flex:2;min-width:220px"><option value="">Escolha uma conta aprovada…</option>' +
             linkable.map(function (a) { return '<option value="' + a.id + '">' + esc(a.display_name || a.email) + ' (' + esc(a.email) + ')</option>'; }).join("") +
             '</select><button class="btn primary" id="secLinkAdd">Vincular como professor deste setor</button></div>' +
             '<div class="card-sub" style="margin-top:8px"><b>Vincular conta aprovada como professor deste setor</b> — sem convite: a pessoa se cadastra, o administrador aprova a conta e você vincula aqui, marcando o setor de atuação dela. Um professor pode estar em vários setores; use <b>Setor de atuação</b> em cada professor para ver e alterar os vínculos.</div>';
         }
-        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secTeacherName" placeholder="Nome do professor" style="flex:2;min-width:180px"><input id="secTeacherEmail" type="email" placeholder="E-mail da conta dele" style="flex:2;min-width:180px"><button class="btn" id="secTeacherAdd">Cadastrar por e-mail</button></div></div>';
+        h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input id="secTeacherName" placeholder="Nome do professor" style="flex:2;min-width:180px"><input id="secTeacherEmail" type="email" placeholder="E-mail da conta dele" style="flex:2;min-width:180px">' +
+          (sectorData.cadastro ? '<select id="secTeacherBond" style="flex:1;min-width:150px"><option value="quadro">Quadro</option><option value="rpa">RPA (extraquadro)</option></select>' : '') +
+          '<button class="btn" id="secTeacherAdd">Cadastrar por e-mail</button></div>' +
+          (sectorData.cadastro ? '<div class="card-sub" style="margin-top:8px">Professor <b>RPA</b> é extraquadro, contratado por período. Depois de cadastrar, use <b>Vínculo / RPA</b> para registrar tipo de contrato, horas contratadas, valor pago e período — a carência para recontratar é estimada pelo mesmo tempo do contrato, e as regras finais serão confirmadas com a empresa.</div>'
+            : '<div class="card-sub" style="margin-top:8px">A separação quadro × RPA aparece depois da ativação do cadastro ampliado no banco.</div>') +
+          '</div>';
         }
         return h;
       }
@@ -4645,6 +4943,79 @@
           rerender();
         });
         b = document.getElementById("secCsv"); if (b) b.addEventListener("click", function () { sectorExportCsv(D); });
+        /* ---- Relatórios do setor ---- */
+        b = document.getElementById("secRelTurmas"); if (b) b.addEventListener("click", function () { sectorReportTurmasCsv(D); });
+        b = document.getElementById("secRelTurmas2"); if (b) b.addEventListener("click", function () { sectorReportTurmasCsv(D); });
+        b = document.getElementById("secRelRpa"); if (b) b.addEventListener("click", function () { sectorReportRpaCsv(D); });
+        b = document.getElementById("secRelRpa2"); if (b) b.addEventListener("click", function () { sectorReportRpaCsv(D); });
+        b = document.getElementById("secRelPrint"); if (b) b.addEventListener("click", function () { sectorReportPrint(D); });
+        /* ---- Turmas: filtros da dashboard ---- */
+        el.querySelectorAll("[data-sec-turma-situacao]").forEach(function (btn) {
+          btn.addEventListener("click", function () { secTurmaFilter.situacao = btn.getAttribute("data-sec-turma-situacao"); rerender(); });
+        });
+        [["secTurmaTipo", "tipo"], ["secTurmaAno", "ano"], ["secTurmaMes", "mes"], ["secTurmaTurno", "turno"]].forEach(function (pair) {
+          var n = document.getElementById(pair[0]);
+          if (n) n.addEventListener("change", function (ev) { secTurmaFilter[pair[1]] = ev.currentTarget.value; rerender(); });
+        });
+        b = document.getElementById("secTurmaBusca");
+        if (b) b.addEventListener("input", function (ev) {
+          secTurmaFilter.busca = ev.currentTarget.value;
+          var pos = ev.currentTarget.selectionStart; rerender();
+          var n = document.getElementById("secTurmaBusca");
+          if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+        });
+        /* ---- Professores: filtros quadro/RPA ---- */
+        el.querySelectorAll("[data-sec-prof-vinculo]").forEach(function (btn) {
+          btn.addEventListener("click", function () { secProfFilter.vinculo = btn.getAttribute("data-sec-prof-vinculo"); rerender(); });
+        });
+        [["secProfTurno", "turno"], ["secProfContrato", "contrato"]].forEach(function (pair) {
+          var n = document.getElementById(pair[0]);
+          if (n) n.addEventListener("change", function (ev) { secProfFilter[pair[1]] = ev.currentTarget.value; rerender(); });
+        });
+        b = document.getElementById("secProfBusca");
+        if (b) b.addEventListener("input", function (ev) {
+          secProfFilter.busca = ev.currentTarget.value;
+          var pos = ev.currentTarget.selectionStart; rerender();
+          var n = document.getElementById("secProfBusca");
+          if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+        });
+        /* ---- Vínculo / registro RPA ---- */
+        el.querySelectorAll("[data-sec-bond]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var t = D.teachers.filter(function (x) { return x.id === btn.getAttribute("data-sec-bond"); })[0];
+            if (!t) return;
+            var rpa = secRpaInfo(t) || {};
+            function fld(label, inner) { return '<label class="sec-field">' + label + inner + '</label>'; }
+            openModal("<h2>Vínculo — " + esc(t.name) + "</h2>" +
+              "<div class='m-sub'>Quadro é o professor permanente. RPA é extraquadro, contratado por período: registre tipo de contrato, horas, valor e período. A carência para recontratar é estimada pelo mesmo tempo do contrato (ex.: 3 meses contratado, só recontrata após 3 meses) — as regras finais serão confirmadas com a empresa, então por enquanto nada é bloqueado.</div>" +
+              '<div class="sec-form"><div class="linha duas">' +
+              fld("Vínculo", '<select id="bondType"><option value="quadro"' + (secBond(t) === "quadro" ? " selected" : "") + '>Quadro</option><option value="rpa"' + (secBond(t) === "rpa" ? " selected" : "") + '>RPA (extraquadro)</option></select>') +
+              fld("Tipo de contrato RPA", '<input id="bondRpaType" placeholder="Ex.: RPA por U.C." value="' + esc(rpa.tipo || "") + '">') +
+              fld("Horas contratadas (h)", '<input id="bondRpaHours" type="number" min="0" step="0.5" value="' + (rpa.horas == null ? "" : rpa.horas) + '">') +
+              fld("Valor pago (R$)", '<input id="bondRpaAmount" type="number" min="0" step="0.01" value="' + (rpa.valor == null ? "" : rpa.valor) + '">') +
+              fld("Início da contratação", '<input id="bondRpaStart" type="date" value="' + esc(rpa.ini || "") + '">') +
+              fld("Término da contratação", '<input id="bondRpaEnd" type="date" value="' + esc(rpa.fim || "") + '">') +
+              '</div></div>' +
+              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='bondSave'>Salvar vínculo</button></div>", true);
+            document.getElementById("bondSave").addEventListener("click", function () {
+              if (val("bondRpaStart") && val("bondRpaEnd") && val("bondRpaEnd") < val("bondRpaStart")) {
+                toast("O término da contratação precisa ser depois do início."); return;
+              }
+              var row = { bond_type: val("bondType") || "quadro",
+                rpa_contract_type: val("bondRpaType") || null,
+                rpa_contracted_hours: val("bondRpaHours") === "" ? null : Number(val("bondRpaHours")),
+                rpa_amount: val("bondRpaAmount") === "" ? null : Number(val("bondRpaAmount")),
+                rpa_start_date: val("bondRpaStart") || null,
+                rpa_end_date: val("bondRpaEnd") || null,
+                updated_at: new Date().toISOString() };
+              supa.from("sector_teachers").update(row).eq("id", t.id).then(function (r) {
+                if (r.error) { toast("Não foi possível salvar o vínculo: " + (r.error.message || "")); return; }
+                closeModal(); done("Vínculo de " + t.name + " salvo (" + (row.bond_type === "rpa" ? "RPA" : "quadro") + ").");
+              });
+            });
+          });
+        });
+
         /* ---- Visão geral: filtros e cliques da dashboard ---- */
         function visaoAnchorShift(dir) {
           var base = secVisao.anchor ? new Date(secVisao.anchor + "T12:00:00") : new Date();
@@ -4708,6 +5079,14 @@
         b = document.getElementById("secClassAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secClassName")) { toast("Informe o nome da turma."); return; }
           var row = { name: val("secClassName"), shift: val("secClassShift") || null, created_by: cloudProfile.id };
+          if (sectorData.cadastro) {
+            row.course_type = val("secClassType") || null;
+            row.start_year = val("secClassStartYear") ? Number(val("secClassStartYear")) : null;
+            row.start_month = val("secClassStartMonth") ? Number(val("secClassStartMonth")) : null;
+            row.end_year = val("secClassEndYear") ? Number(val("secClassEndYear")) : null;
+            row.end_month = val("secClassEndMonth") ? Number(val("secClassEndMonth")) : null;
+            if (row.start_year && row.end_year && row.end_year < row.start_year) { toast("O ano de término precisa ser igual ou depois do ano de início."); return; }
+          }
           if (cur) row.sector_id = cur.id;
           insert("sector_classes", row, "Turma do setor criada.");
         });
@@ -4732,7 +5111,8 @@
         });
         b = document.getElementById("secTeacherAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secTeacherName") || val("secTeacherEmail").indexOf("@") < 1) { toast("Informe nome e e-mail válido do professor."); return; }
-          supa.from("sector_teachers").insert({ name: val("secTeacherName"), email: val("secTeacherEmail").toLowerCase() })
+          supa.from("sector_teachers").insert(Object.assign({ name: val("secTeacherName"), email: val("secTeacherEmail").toLowerCase() },
+              sectorData.cadastro ? { bond_type: val("secTeacherBond") || "quadro" } : {}))
             .select("id").single().then(function (r) {
               if (r.error) { toast("Não foi possível cadastrar: " + (r.error.message || "")); return; }
               if (sectorData.legacy || !cur) { done("Professor cadastrado. Ao entrar com esse e-mail, a regência aparece para ele."); return; }
@@ -4876,11 +5256,29 @@
               '<option value=""' + (!c.shift ? " selected" : "") + '>Turno…</option>' +
               '<option value="manha"' + (c.shift === "manha" ? " selected" : "") + '>Manhã</option>' +
               '<option value="tarde"' + (c.shift === "tarde" ? " selected" : "") + '>Tarde</option>' +
-              '<option value="noite"' + (c.shift === "noite" ? " selected" : "") + '>Noite</option></select></label>' +
+              '<option value="noite"' + (c.shift === "noite" ? " selected" : "") + '>Noturno</option></select></label>' +
+              (sectorData.cadastro ?
+                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Tipo de curso<select id="secClassEditType"><option value="">Tipo de curso…</option>' +
+                Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '"' + (secCourseType(c) === k ? " selected" : "") + '>' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select></label>' +
+                '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Ano de início<input id="secClassEditStartYear" type="number" min="2000" max="2100" value="' + (c.start_year || "") + '"></label>' +
+                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Mês de início<input id="secClassEditStartMonth" type="number" min="1" max="12" value="' + (c.start_month || "") + '"></label>' +
+                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Ano de término<input id="secClassEditEndYear" type="number" min="2000" max="2100" value="' + (c.end_year || "") + '"></label>' +
+                '<label style="display:grid;gap:4px;font-size:13px;margin-top:10px">Mês de término<input id="secClassEditEndMonth" type="number" min="1" max="12" value="' + (c.end_month || "") + '"></label></div>' +
+                '<div class="card-sub" style="margin-top:8px">A situação (ativa, finalizada ou futura) é calculada dessas datas.</div>' : '') +
               "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secClassEditYes'>Salvar turma</button></div>");
             document.getElementById("secClassEditYes").addEventListener("click", function () {
               if (!val("secClassEditName")) { toast("Informe o nome da turma."); return; }
-              supa.from("sector_classes").update({ name: val("secClassEditName"), shift: val("secClassEditShift") || null, updated_at: new Date().toISOString() })
+              var classRow = { name: val("secClassEditName"), shift: val("secClassEditShift") || null, updated_at: new Date().toISOString() };
+              if (sectorData.cadastro) {
+                classRow.course_type = val("secClassEditType") || null;
+                classRow.start_year = val("secClassEditStartYear") ? Number(val("secClassEditStartYear")) : null;
+                classRow.start_month = val("secClassEditStartMonth") ? Number(val("secClassEditStartMonth")) : null;
+                classRow.end_year = val("secClassEditEndYear") ? Number(val("secClassEditEndYear")) : null;
+                classRow.end_month = val("secClassEditEndMonth") ? Number(val("secClassEditEndMonth")) : null;
+                if (classRow.start_year && classRow.end_year && classRow.end_year < classRow.start_year) { toast("O ano de término precisa ser igual ou depois do ano de início."); return; }
+              }
+              supa.from("sector_classes").update(classRow)
                 .eq("id", c.id).then(function (r) {
                   if (r.error) { toast("Não foi possível salvar a turma: " + (r.error.message || "")); return; }
                   closeModal(); done("Turma atualizada.");
@@ -5373,11 +5771,13 @@
         var alerts = alertCount();
         var confN = conflictTotal();
         var mode = navMode();
-        var html = '<div class="side-label">Controle de Turmas<small>e Professores</small></div>' + modeSelectorHtml() +
+        var recolhida = appConfig.sidebar === "recolhida";
+        var html = '<div class="side-label">Controle de Turmas<small>e Professores</small></div>' +
+          '<button type="button" class="side-collapse-btn" id="btnSidebarToggle" title="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral (só ícones)") + '" aria-label="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral") + '" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#e9f2ec;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer">' + (recolhida ? "»" : "« Recolher") + '</button>' + modeSelectorHtml() +
           (mode === "usuario" ? '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' : "") +
           '<div class="side-nav">';
         NAV.filter(function (n) { return !n.modes || n.modes.indexOf(mode) !== -1; }).forEach(function (n) {
-          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" + (n.novo ? '<span class="novo">NOVO</span>' : "") +
+          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '" data-tip="' + esc(n.label) + '" title="' + esc(n.label) + '" aria-label="' + esc(n.label) + '">' + icon(n.icon) + "<span>" + n.label + "</span>" + (n.novo ? '<span class="novo">NOVO</span>' : "") +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") +
             (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") +
             (n.id === "admin" && typeof authDB !== "undefined" && authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
@@ -5393,7 +5793,7 @@
             (who.picture ? '<img src="' + esc(who.picture) + '" alt="">' : '<span class="avatar">' + esc(initials(who.name || who.email)) + "</span>") +
             '<span style="min-width:0"><b style="display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(who.name || "Minha conta") + '</b><span style="display:block;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(who.email || "") + "</span></span></button>" : "") +
           '<div class="side-foot-row">' +
-          '<button id="btnTheme" title="Estilo visual: ' + esc(themeLabel()) + '">' + icon((appConfig.theme === "dark" || appConfig.theme === "glass" || appConfig.theme === "foundra-dark" || appConfig.theme === "glass-warm" || appConfig.theme === "raveno" || appConfig.theme === "neon-lime" || appConfig.theme === "glass-blue") ? "moon" : "sun", 16) + " Tema</button>" +
+          '<button id="btnTheme" title="Tema: ' + esc(themeLabel()) + ' — toque para alternar claro/escuro">' + icon(appConfig.mode === "dark" ? "sun" : "moon", 16) + " Tema</button>" +
           '<button id="btnInstall">' + icon("download", 16) + (" " + installLabel()) + "</button>" +
           '<button id="btnGuideTop" type="button" aria-label="Ver guia de uso" title="Ver guia de uso">?</button>' +
           "</div>" +
@@ -5436,8 +5836,13 @@
         var mmb = document.getElementById("mobileMoreBtn");
         if (mmb) mmb.addEventListener("click", openMoreMenu);
         document.getElementById("btnTheme").addEventListener("click", function () {
-          var next = STYLE_KEYS[(STYLE_KEYS.indexOf(appConfig.style) + 1) % STYLE_KEYS.length];
-          setConfig("style", next); render(); toast("Estilo visual: " + themeLabel());
+          var darkNow = appConfig.mode === "dark" || (appConfig.mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          setConfig("mode", darkNow ? "light" : "dark"); render(); toast("Tema: " + themeLabel());
+        });
+        var bst = document.getElementById("btnSidebarToggle");
+        if (bst) bst.addEventListener("click", function () {
+          setConfig("sidebar", appConfig.sidebar === "recolhida" ? "expandida" : "recolhida");
+          render(); toast(appConfig.sidebar === "recolhida" ? "Menu recolhido — passe o mouse nos ícones para ver o nome." : "Menu expandido.");
         });
         var buc = document.getElementById("btnUserCard");
         if (buc) buc.addEventListener("click", function () { ui.view = "dados"; render(); window.scrollTo(0, 0); });
@@ -7746,11 +8151,11 @@
           return '<button type="button" class="cfg-tab' + (on ? " active" : "") + '" role="tab" id="cfg-tab-' + c[0] + '" aria-selected="' + on + '" aria-controls="cfg-panel" data-cfgtab="' + c[0] + '" tabindex="' + (on ? "0" : "-1") + '">' + c[1] + "</button>";
         }).join("") + "</div>";
         html += '<div class="cfg-grid" id="cfg-panel" role="tabpanel" aria-labelledby="cfg-tab-' + ui.cfgTab + '">' +
-          '<div class="card card-pad" data-cfgcat="aparencia"><h3>' + icon("sun", 17) + ' Estilo visual</h3><div class="card-sub">Os mesmos estilos da versão do app, com os mesmos nomes e formatos. O <b>Padrão</b> é o visual original, creme com verde-petróleo, e usa o modo claro/escuro do ajuste logo abaixo. O <b>Vidro (Glass)</b> usa cartões translúcidos com desfoque sobre um fundo escuro com gradiente; o <b>Vidro Quente (V7)</b> é a versão quente, fosca sobre fundo marrom com brilho âmbar; e o <b>Vidro Azul (V3)</b> é o vidro luminoso azul-marinho com brilho ciano. O <b>Foundra Claro/Escuro</b> traz o painel verde-sálvia de back office, com barra lateral flutuante: verde profunda na versão clara, sálvia clara na escura. O <b>Raveno</b> é o painel monocromático quase preto, com acento branco. O <b>Esqueumórfico</b> traz o visual tátil: fundo bege, cartões creme com relevo e barra lateral flutuante em couro marrom. O <b>Lima Neon</b> usa vidro fosco sobre fundo azul-petróleo com destaques verde-limão. O <b>Carvão Limão</b> é o dashboard carvão dos modelos de referência, com acento verde-limão e botões em pílula; o <b>Verde Profundo</b> é o verde quase preto com verde-menta luminoso. O <b>Regência</b> é o visual da prévia do Mapa da Regência: creme quente com verde-petróleo e as cores por tipo do mapa. É só aparência: funções e dados não mudam, e você volta quando quiser.</div>' +
-          '<div class="cfg-label">Estilo visual</div>' + cfgSegHTML("style", [["padrao", "Padrão"], ["glass", "Vidro (Glass)"], ["glass-warm", "Vidro Quente (V7)"], ["foundra-light", "Foundra Claro"], ["foundra-dark", "Foundra Escuro"], ["raveno", "Raveno"], ["skeuo", "Esqueumórfico"], ["neon-lime", "Lima Neon"], ["glass-blue", "Vidro Azul (V3)"], ["carvao-limao", "Carvão Limão"], ["verde-profundo", "Verde Profundo"], ["regencia", "Regência"]]) +
-          '<div class="cfg-label" style="margin-top:16px">Modo claro/escuro</div><div class="cfg-desc">Vale para o estilo Padrão: Automático segue o modo do seu aparelho; Claro e Escuro fixam a sua escolha. Os demais estilos já têm paleta própria, clara ou escura.</div>' + cfgSegHTML("mode", [["system", "Automático (sistema)"], ["light", "Claro"], ["dark", "Escuro"]]) +
+          '<div class="card card-pad" data-cfgcat="aparencia"><h3>' + icon("sun", 17) + ' Aparência</h3><div class="card-sub">O estilo do sistema é o <b>Regência</b> — creme quente com verde-petróleo no claro, petróleo noturno no escuro, e as cores por tipo do Mapa da Regência. Você escolhe o <b>modo claro/escuro</b>, a <b>cor de destaque</b> e se o <b>menu lateral</b> fica expandido ou recolhido só com ícones (ganha espaço, principalmente no Mapa; passe o mouse num ícone para ver o nome). É só aparência: funções e dados não mudam.</div>' +
+          '<div class="cfg-label">Modo claro/escuro</div><div class="cfg-desc">Automático segue o modo do seu aparelho; Claro e Escuro fixam a sua escolha.</div>' + cfgSegHTML("mode", [["system", "Automático (sistema)"], ["light", "Claro"], ["dark", "Escuro"]]) +
           '<div class="cfg-label" style="margin-top:16px">Cor de destaque</div><div class="cfg-desc">Usada em botões, destaques, calendário e progresso.</div>' +
-          '<div class="swatches">' + accents.map(function (a) { return '<button class="swatch' + (appConfig.accent === a[0] ? " active" : "") + '" data-cfg="accent" data-val="' + a[0] + '"><span class="ball" style="background:' + a[2] + '"></span>' + a[1] + "</button>"; }).join("") + "</div></div>" +
+          '<div class="swatches">' + accents.map(function (a) { return '<button class="swatch' + (appConfig.accent === a[0] ? " active" : "") + '" data-cfg="accent" data-val="' + a[0] + '"><span class="ball" style="background:' + a[2] + '"></span>' + a[1] + "</button>"; }).join("") + "</div>" +
+          '<div class="cfg-label" style="margin-top:16px">Menu lateral</div><div class="cfg-desc">Recolhido mostra só os ícones, com o nome ao passar o mouse — mais espaço para a tabela do Mapa da Regência. Vale neste aparelho; no celular a navegação continua a mesma.</div>' + cfgSegHTML("sidebar", [["expandida", "Expandido"], ["recolhida", "Recolhido (só ícones)"]]) + "</div>" +
           '<div class="card card-pad" data-cfgcat="agenda"><h3>' + icon("clock", 17) + ' Cortes de turno</h3><div class="card-sub">O turno de cada compromisso é derivado do horário de <b>início e de fim</b>: uma aula das 18:00 às 19:30, com o corte abaixo, aparece como “Tarde → Noite”, e não só tarde. Ajuste os cortes se a sua escola usa outros limites — vale para selos, filtros, calendário e para a Central de Conflitos.</div>' +
           '<div class="form-grid"><div class="field"><label>A manhã vai até</label><input type="time" id="cfgCutM" value="' + esc(appConfig.shiftManhaFim || "12:00") + '"></div>' +
           '<div class="field"><label>A tarde vai até (a noite começa depois)</label><input type="time" id="cfgCutT" value="' + esc(appConfig.shiftTardeFim || "18:30") + '"></div></div>' +
@@ -7988,7 +8393,7 @@
           { view: "regencia", target: null, title: "Minha regência",
             text: "Se o I.O. (Instrutor Orientador) do seu setor delegar turmas e U.C.s para você, elas aparecem aqui em Minha regência: turma, U.C., dias, horários, sala e carga horária — só as suas, em somente leitura. Se você estiver em mais de um setor, a regência vem separada por setor. Sua gestão pessoal continua separada, como sempre." },
           { view: "dados", target: "#bkNow", title: "Conta, backup e configurações",
-            text: "Em Conta e backup você exporta e importa o arquivo JSON com todos os seus dados — faça backup de vez em quando e guarde o arquivo. Em Configurações ficam o tema claro/escuro, o estilo visual e o tempo de sessão. E para rever este guia quando quiser: Configurações → Ver guia de uso, ou o botão \"?\" do menu." }
+            text: "Em Conta e backup você exporta e importa o arquivo JSON com todos os seus dados — faça backup de vez em quando e guarde o arquivo. Em Configurações ficam o modo claro/escuro, a cor de destaque, o menu lateral expandido ou recolhido e o tempo de sessão. E para rever este guia quando quiser: Configurações → Ver guia de uso, ou o botão \"?\" do menu." }
         ];
         /* Passo extra só para quem gere o setor (I.O. ou administrador geral,
            sem nenhum rótulo novo na tela): a dashboard de visão geral. */
@@ -7999,7 +8404,7 @@
         }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "setor-mapa", target: null, title: "Gestão do setor (modo I.O.)",
-            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: dashboard do período (mês ou ciclo 21→20, com filtros de turno, professor e turma) com indicadores, ocupação por turno, aulas por semana, distribuição sala/planejamento/outras, professores × contrato, atenções clicáveis, próximas aulas, progresso das turmas e exportação do fechamento em CSV. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: dashboard do período (mês ou ciclo 21→20, com filtros de turno, professor e turma) com indicadores, ocupação por turno, aulas por semana, distribuição sala/planejamento/outras, professores × contrato, atenções clicáveis, próximas aulas, progresso das turmas e exportação do fechamento em CSV. Turmas: dashboard com filtros de situação (ativas, finalizadas e futuras), tipo de curso (Técnico, FIC e Novo Ensino Médio Técnico), ano, mês e turno; cadastre ano de início e término e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: filtre por vínculo — quadro ou RPA (extraquadro) —, busca, turno e contrato, sem ver tudo de uma vez; defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). No RPA ficam registrados tipo de contrato, horas contratadas, valor pago e período de contratação, com a carência calculada para uma futura recontratação. Relatórios do setor (fechamento por professor, turmas ativas e finalizadas e RPA) saem em CSV na Visão geral. Para ganhar espaço no Mapa, recolha o menu lateral pelo botão no topo dele. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
         }
         if (typeof secIsAdmin === "function" && secIsAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",

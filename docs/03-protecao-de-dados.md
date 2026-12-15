@@ -58,3 +58,9 @@ contratada e parâmetros de jornada) e `sector_ucs` o bloco padrão da aula
 seguem a RLS existente (I.O. do setor/admin; professor lê só o dele).
 Nenhum dado novo é exposto a outros professores; mensagens de impedimento
 não revelam detalhes de outro setor.
+
+## Valor pago ao RPA (2026-12-15)
+`sector_teachers.rpa_amount` é dado financeiro do professor extraquadro.
+Fica sob a mesma RLS do cadastro do setor (I.O. do setor e administrador
+gerenciam; o professor lê só o próprio registro) e só sai do sistema nos
+relatórios CSV gerados pelo próprio I.O./administrador.
