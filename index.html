@@ -236,6 +236,36 @@
         scrollbar-color: rgba(255,255,255,.35) transparent;
       }
       :root[data-theme="foundra-light"] .side-label { color: rgba(238,247,238,.55); }
+
+      /* Mapa da Regência (modo I.O.) */
+      .mapa-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); max-height: 72vh; }
+      .mapa-table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 12.5px; }
+      .mapa-table th, .mapa-table td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+      .mapa-table thead th { position: sticky; top: 0; background: var(--accent-soft); z-index: 3; text-align: center; font-family: Archivo, sans-serif; }
+      .mapa-table thead tr.mapa-shifts th { background: var(--accent); color: var(--accent-text); }
+      .mapa-table thead tr.mapa-names th { top: 30px; }
+      .mapa-day { position: sticky; left: 0; background: var(--surface); z-index: 2; white-space: nowrap; font-weight: 700; min-width: 92px; }
+      thead .mapa-day { z-index: 4; background: var(--accent-soft); }
+      .mapa-cell { cursor: pointer; min-width: 108px; height: 46px; }
+      .mapa-cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .mapa-cell.hoje { background: var(--accent-soft); }
+      .mapa-cell.fds { opacity: .55; }
+      .mapa-tag { display: block; border-radius: 8px; padding: 3px 6px; margin: 2px 0; font-weight: 700; line-height: 1.25; }
+      .mapa-tag small { display: block; font-weight: 600; opacity: .85; }
+      .mapa-aula { background: #dcebe4; color: #0c4a42; }
+      .mapa-seduc { background: #fde8c8; color: #7a4a00; }
+      .mapa-plan { background: #e3e0f5; color: #403a7a; }
+      .mapa-outra { background: #f3d9e2; color: #7a2a44; }
+      .mapa-legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+      .mapa-legend span { border-radius: 8px; padding: 3px 8px; font-weight: 700; font-size: 12px; }
+      .mapa-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+      .mapa-filters select, .mapa-filters input { max-width: 230px; }
+      .mapa-ind { overflow: auto; }
+      .mapa-ind table { border-collapse: collapse; min-width: 820px; width: 100%; font-size: 13px; }
+      .mapa-ind th, .mapa-ind td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: right; white-space: nowrap; }
+      .mapa-ind th:first-child, .mapa-ind td:first-child { text-align: left; }
+      .mapa-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); min-width: 150px; }
+      .mapa-bar i { display: block; height: 100%; }
       .mode-switch { display: flex; gap: 4px; margin: 2px 12px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
       .mode-switch button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
       .mode-switch button.active { background: var(--accent, #0c7a5c); color: #fff; }
@@ -1532,6 +1562,7 @@
       <main class="main">
         <section class="view" id="view-dashboard"></section>
         <section class="view" id="view-regencia"></section>
+        <section class="view" id="view-setor-mapa"></section>
         <section class="view" id="view-setor-visao"></section>
         <section class="view" id="view-setor-turmas"></section>
         <section class="view" id="view-setor-ucs"></section>
@@ -1931,7 +1962,7 @@
       var secUcClassFilter = null;
       function secPageOfView(v) {
         return v === "setor-turmas" ? "turmas" : v === "setor-ucs" ? "ucs" :
-               v === "setor-professores" ? "professores" : "visao";
+               v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : "mapa";
       }
       function secIsAdmin() { return !!(cloudProfile && cloudProfile.role === "admin"); }
       function isIOorAdmin() {
@@ -1960,7 +1991,7 @@
       function setViewMode(m) {
         if (availableModes().indexOf(m) === -1) m = "usuario";
         try { localStorage.setItem("ctpi-view-mode", m); } catch (e) {}
-        ui.view = m === "admin" ? "admin" : m === "io" ? "setor-visao" : "dashboard";
+        ui.view = m === "admin" ? "admin" : m === "io" ? "setor-mapa" : "dashboard";
         closeModal();
         render();
         window.scrollTo(0, 0);
@@ -1985,11 +2016,16 @@
              sem ele, a tela degrada (sem botão de contrato, conferência antiga). */
           return supa.from("sector_teachers").select("id,interjornada_hours").limit(1).then(function (pr) {
             sectorData.jornada = !(pr && pr.error);
+            return supa.from("sector_lessons").select("id,activity_type").limit(1).then(function (pr2) {
+              sectorData.mapa = !(pr2 && pr2.error);
+              return sectorData;
+            }).catch(function () { sectorData.mapa = false; return sectorData; }).then(function () {
             if (!isIOorAdmin()) return sectorData;
             return supa.rpc("list_linkable_accounts").then(function (r) {
               sectorData.accounts = (r && !r.error && r.data) || [];
               return sectorData;
             }).catch(function () { return sectorData; });
+            });
           }).catch(function () { return sectorData; });
         }).catch(function () {
           /* SQL de instituições/setores ainda não rodado: modo legado. */
@@ -2058,7 +2094,7 @@
         };
       }
       function secUcScheduledHours(ucId) {
-        return (sectorData.lessons || []).filter(function (l) { return l.uc_id === ucId; })
+        return (sectorData.lessons || []).filter(function (l) { return l.uc_id === ucId && (!l.activity_type || l.activity_type === "aula"); })
           .reduce(function (a, l) { return a + secHours(l); }, 0);
       }
       function secUcBlockHours(u) {
@@ -2085,6 +2121,186 @@
         (sectorData.ucs || []).forEach(function (u) { if (u.teacher_id === teacherId) ucIds[u.id] = 1; });
         return (sectorData.lessons || []).filter(function (l) { return ucIds[l.uc_id] && l.lesson_date >= r.startK && l.lesson_date <= r.endK; })
           .reduce(function (a, l) { return a + secHours(l); }, 0);
+      }
+
+      /* ================= Mapa da Regência =================
+         Página padrão do modo I.O.: grade dias × professores por turno,
+         como a planilha de regência. Célula = delegação do dia/turno;
+         clicar delega/edita com as conferências de jornada existentes.
+         Indicadores por professor conforme o contrato: % em sala,
+         % em planejamento, % em outras atividades. */
+      var secMap = { period: "mes", anchor: null, shift: "", teacher: "", classId: "", search: "" };
+      function secLessonType(l) { return l.activity_type === "planejamento" || l.activity_type === "outra" ? l.activity_type : "aula"; }
+      function secLessonTeacherId(l) {
+        if (l.teacher_id) return l.teacher_id;
+        var u = (sectorData.ucs || []).filter(function (x) { return x.id === l.uc_id; })[0];
+        return u ? u.teacher_id : null;
+      }
+      function secShiftOfTime(t) { var h = parseInt(String(t || "0").slice(0, 2), 10); return h < 12 ? "manha" : h < 18 ? "tarde" : "noite"; }
+      function secMapRange() {
+        var now = new Date(); now.setHours(0, 0, 0, 0);
+        var anchor = secMap.anchor ? new Date(secMap.anchor + "T12:00:00") : now;
+        var a, b, label;
+        if (secMap.period === "semana") {
+          a = new Date(anchor); a.setDate(anchor.getDate() - ((anchor.getDay() + 6) % 7));
+          b = new Date(a); b.setDate(a.getDate() + 6);
+          label = "Semana de " + a.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + " a " + b.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+        } else if (secMap.period === "ciclo") {
+          if (anchor.getDate() >= 21) { a = new Date(anchor.getFullYear(), anchor.getMonth(), 21); b = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 20); }
+          else { a = new Date(anchor.getFullYear(), anchor.getMonth() - 1, 21); b = new Date(anchor.getFullYear(), anchor.getMonth(), 20); }
+          label = "Ciclo " + a.toLocaleDateString("pt-BR") + " a " + b.toLocaleDateString("pt-BR") + " (21→20)";
+        } else {
+          a = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+          b = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
+          label = a.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+        }
+        var days = [];
+        for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) days.push(secKey(d));
+        return { startK: secKey(a), endK: secKey(b), days: days, label: label, todayK: secKey(now) };
+      }
+      function secMapShiftLabel(s) { return s === "manha" ? "Matutino" : s === "tarde" ? "Vespertino" : "Noturno"; }
+      function sectorMapHtml(D) {
+        var r = secMapRange();
+        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
+        var periodLessons = D.lessons.filter(function (l) { return l.lesson_date >= r.startK && l.lesson_date <= r.endK; });
+        /* Colunas: professor em cada turno em que atua (delegações do
+           período, senão turno das turmas dele, senão Matutino). */
+        var shiftsOf = {};
+        D.teachers.forEach(function (t) { shiftsOf[t.id] = {}; });
+        periodLessons.forEach(function (l) {
+          var tid = secLessonTeacherId(l);
+          if (tid && shiftsOf[tid]) shiftsOf[tid][secShiftOfTime(l.start_time)] = 1;
+        });
+        D.ucs.forEach(function (u) {
+          if (!u.teacher_id || !shiftsOf[u.teacher_id] || Object.keys(shiftsOf[u.teacher_id]).length) return;
+          var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
+          if (c && c.shift) shiftsOf[u.teacher_id][c.shift] = 1;
+        });
+        var search = secMap.search.toLowerCase();
+        var cols = [];
+        ["manha", "tarde", "noite"].forEach(function (shift) {
+          if (secMap.shift && secMap.shift !== shift) return;
+          D.teachers.forEach(function (t) {
+            var sh = shiftsOf[t.id];
+            var mine = Object.keys(sh).length ? !!sh[shift] : shift === "manha";
+            if (!mine) return;
+            if (secMap.teacher && secMap.teacher !== t.id) return;
+            if (search && (t.name + " " + t.email).toLowerCase().indexOf(search) < 0) return;
+            cols.push({ teacher: t, shift: shift });
+          });
+        });
+        function cellLessons(dateK, col) {
+          return periodLessons.filter(function (l) {
+            if (l.lesson_date !== dateK || secLessonTeacherId(l) !== col.teacher.id) return false;
+            if (secShiftOfTime(l.start_time) !== col.shift) return false;
+            if (secMap.classId) { var u = ucById[l.uc_id]; if (!u || u.class_id !== secMap.classId) return false; }
+            return true;
+          }).sort(function (a, b) { return a.start_time < b.start_time ? -1 : 1; });
+        }
+        function tagHtml(l) {
+          var u = ucById[l.uc_id];
+          var type = secLessonType(l);
+          var cls = type === "planejamento" ? "mapa-plan" : type === "outra" ? "mapa-outra"
+            : (u && /seduc|sesi/i.test(secClassName(u.class_id) + " " + u.name)) ? "mapa-seduc" : "mapa-aula";
+          var title = type === "planejamento" ? (l.activity_label || "PLANEJAMENTO")
+            : type === "outra" ? (l.activity_label || "Outra atividade")
+            : (u ? secClassName(u.class_id) : "Aula");
+          var sub = secTime(l.start_time) + "–" + secTime(l.end_time) + (u && type === "aula" ? " · " + u.name : "") + (l.room ? " · " + l.room : "");
+          return '<span class="mapa-tag ' + cls + '">' + esc(title) + '<small>' + esc(sub) + '</small></span>';
+        }
+        var h = "";
+        if (!sectorData.mapa) {
+          h += '<div class="card card-pad" style="margin-bottom:12px"><div class="card-sub"><b>Planejamento e outras atividades</b> entram no mapa assim que a ativação do banco for concluída pelo administrador. Por enquanto o mapa mostra e delega aulas normalmente.</div></div>';
+        }
+        h += '<div class="mapa-filters">' +
+          '<button class="btn small" id="mapPrev">‹ Anterior</button>' +
+          '<b style="text-transform:capitalize">' + esc(r.label) + '</b>' +
+          '<button class="btn small" id="mapNext">Próximo ›</button>' +
+          '<button class="btn small" id="mapToday">Hoje</button>' +
+          '<select id="mapPeriod" aria-label="Período">' +
+            '<option value="mes"' + (secMap.period === "mes" ? " selected" : "") + '>Mês</option>' +
+            '<option value="semana"' + (secMap.period === "semana" ? " selected" : "") + '>Semana</option>' +
+            '<option value="ciclo"' + (secMap.period === "ciclo" ? " selected" : "") + '>Ciclo 21→20</option></select>' +
+          '<select id="mapShift" aria-label="Turno"><option value="">Todos os turnos</option>' +
+            ["manha", "tarde", "noite"].map(function (s) { return '<option value="' + s + '"' + (secMap.shift === s ? " selected" : "") + '>' + secMapShiftLabel(s) + '</option>'; }).join("") + '</select>' +
+          '<select id="mapTeacher" aria-label="Professor"><option value="">Todos os professores</option>' +
+            D.teachers.map(function (t) { return '<option value="' + t.id + '"' + (secMap.teacher === t.id ? " selected" : "") + '>' + esc(t.name) + '</option>'; }).join("") + '</select>' +
+          '<select id="mapClass" aria-label="Turma"><option value="">Todas as turmas</option>' +
+            D.classes.map(function (c) { return '<option value="' + c.id + '"' + (secMap.classId === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>' +
+          '<input id="mapSearch" type="search" placeholder="Buscar professor…" value="' + esc(secMap.search) + '" aria-label="Buscar professor">' +
+          '</div>';
+        h += '<div class="mapa-legend"><span class="mapa-aula">Aula em sala</span><span class="mapa-seduc">SEDUC / SESI</span><span class="mapa-plan">Planejamento</span><span class="mapa-outra">Outra atividade</span><span class="card-sub">Clique numa célula para delegar ou editar.</span></div>';
+        if (!D.teachers.length) {
+          h += '<div class="card"><div class="empty"><b>Nenhum professor no setor</b>Vincule professores na página Professores para o mapa ganhar colunas.</div></div>';
+          return h;
+        }
+        if (!cols.length) {
+          h += '<div class="card"><div class="empty"><b>Nenhum professor com esses filtros</b>Limpe o turno, o professor ou a busca para ver o mapa inteiro.</div></div>';
+          return h + sectorMapIndicatorsHtml(D, r, periodLessons);
+        }
+        var shiftCounts = { manha: 0, tarde: 0, noite: 0 };
+        cols.forEach(function (c) { shiftCounts[c.shift]++; });
+        h += '<div class="mapa-wrap"><table class="mapa-table"><thead><tr class="mapa-shifts"><th class="mapa-day">Dia</th>' +
+          ["manha", "tarde", "noite"].filter(function (s) { return shiftCounts[s]; }).map(function (s) {
+            return '<th colspan="' + shiftCounts[s] + '">' + secMapShiftLabel(s) + '</th>';
+          }).join("") + '</tr><tr class="mapa-names"><th class="mapa-day"></th>' +
+          cols.map(function (c) { return '<th>' + esc(c.teacher.name) + '</th>'; }).join("") + '</tr></thead><tbody>';
+        r.days.forEach(function (dateK) {
+          var d = new Date(dateK + "T12:00:00");
+          var fds = d.getDay() === 0 || d.getDay() === 6;
+          h += '<tr><td class="mapa-day' + (dateK === r.todayK ? " hoje" : "") + '">' +
+            d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }) +
+            (dateK === r.todayK ? ' <span class="status-pill active">hoje</span>' : '') + '</td>' +
+            cols.map(function (col) {
+              var ls = cellLessons(dateK, col);
+              return '<td class="mapa-cell' + (dateK === r.todayK ? " hoje" : "") + (fds ? " fds" : "") + '" data-map-cell="' + dateK + '|' + col.shift + '|' + col.teacher.id + '" title="Delegar ou editar — ' + esc(col.teacher.name) + ', ' + esc(secDate(dateK)) + ', ' + secMapShiftLabel(col.shift) + '">' +
+                ls.map(tagHtml).join("") + '</td>';
+            }).join("") + '</tr>';
+        });
+        h += '</tbody></table></div>';
+        h += sectorMapIndicatorsHtml(D, r, periodLessons);
+        return h;
+      }
+      function sectorMapIndicatorsHtml(D, r, periodLessons) {
+        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
+        var weekdays = r.days.filter(function (k) { var d = new Date(k + "T12:00:00").getDay(); return d >= 1 && d <= 5; }).length || 1;
+        var weeks = Math.max(1, r.days.length / 7);
+        function pct(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : 0; }
+        var h = '<div class="card card-pad" style="margin-top:14px"><h3>Indicadores por professor — ' + esc(r.label) + '</h3>' +
+          '<div class="card-sub">Percentuais sobre a carga contratada esperada no período (contrato semanal × semanas, ou mensal × meses). Sem contrato configurado, os percentuais são sobre o total delegado no período.</div>' +
+          '<div class="mapa-ind"><table><thead><tr><th>Professor</th><th>Contrato</th><th>Em sala</th><th>Planejamento</th><th>Outras</th><th>Distribuição</th><th>h/dia</th><th>Média semanal</th><th>% útil</th><th>Meta</th></tr></thead><tbody>';
+        D.teachers.forEach(function (t) {
+          var mine = periodLessons.filter(function (l) { return secLessonTeacherId(l) === t.id; });
+          var sala = 0, plan = 0, outras = 0;
+          mine.forEach(function (l) {
+            var type = secLessonType(l);
+            if (type === "planejamento") plan += secHours(l);
+            else if (type === "outra") outras += secHours(l);
+            else sala += secHours(l);
+          });
+          var total = sala + plan + outras;
+          var c = secContract(t);
+          var expected = c.hours == null ? total
+            : c.period === "monthly" ? c.hours * (r.days.length / 30.44)
+            : c.hours * weeks;
+          var pSala = pct(sala, expected), pPlan = pct(plan, expected), pOutras = pct(outras, expected);
+          var pUtil = pct(total, expected);
+          var meta = c.hours == null ? '<span class="status-pill pending">sem contrato</span>'
+            : pUtil > 100 ? '<span class="status-pill blocked">acima do contrato</span>'
+            : pUtil >= 85 ? '<span class="status-pill active">dentro da meta</span>'
+            : '<span class="status-pill pending">abaixo da meta</span>';
+          h += '<tr><td><b>' + esc(t.name) + '</b></td>' +
+            '<td>' + (c.hours == null ? "—" : secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/sem")) + '</td>' +
+            '<td>' + secFmtH(sala) + ' (' + pSala + '%)</td>' +
+            '<td>' + secFmtH(plan) + ' (' + pPlan + '%)</td>' +
+            '<td>' + secFmtH(outras) + ' (' + pOutras + '%)</td>' +
+            '<td><span class="mapa-bar"><i style="width:' + Math.min(100, pSala) + '%;background:#2e7d5b"></i><i style="width:' + Math.min(100, pPlan) + '%;background:#7a72c9"></i><i style="width:' + Math.min(100, pOutras) + '%;background:#c95f84"></i></span></td>' +
+            '<td>' + secFmtH(total / weekdays) + '</td>' +
+            '<td>' + secFmtH(total / weeks) + '</td>' +
+            '<td>' + pUtil + '%</td><td>' + meta + '</td></tr>';
+        });
+        h += '</tbody></table></div></div>';
+        return h;
       }
 
 
@@ -3041,7 +3257,7 @@
         var mySectorIds = [];
         myUcs.forEach(function (u) { if (u.sector_id && mySectorIds.indexOf(u.sector_id) < 0) mySectorIds.push(u.sector_id); });
         function ucCard(u) {
-          var lessons = sectorData.lessons.filter(function (l) { return l.uc_id === u.id; });
+          var lessons = sectorData.lessons.filter(function (l) { return l.uc_id === u.id && (!l.activity_type || l.activity_type === "aula"); });
           var done = lessons.filter(function (l) { return l.lesson_date < todayK; }).reduce(function (a, l) { return a + secHours(l); }, 0);
           var total = Number(u.workload_hours || 0);
           var pct = total > 0 ? Math.min(100, Math.round(done / total * 100)) : 0;
@@ -3065,6 +3281,15 @@
           myUcs.filter(function (u) { return !u.sector_id; }).forEach(function (u) { html += ucCard(u); });
         } else {
           myUcs.forEach(function (u) { html += ucCard(u); });
+        }
+        var myActs = myTeacher ? sectorData.lessons.filter(function (l) {
+          return secLessonTeacherId(l) === myTeacher.id && l.activity_type && l.activity_type !== "aula" && l.lesson_date >= todayK;
+        }).slice(0, 10) : [];
+        if (myActs.length) {
+          html += '<div class="card card-pad" style="margin-bottom:12px"><h3>Planejamento e outras atividades</h3>' +
+            myActs.map(function (l) {
+              return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span class="status-pill active">' + esc(secDate(l.lesson_date)) + '</span><b>' + secTime(l.start_time) + '–' + secTime(l.end_time) + '</b><span>' + esc(l.activity_label || (l.activity_type === "planejamento" ? "PLANEJAMENTO" : "Outra atividade")) + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span></div>';
+            }).join("") + '</div>';
         }
         if (isIOorAdmin()) {
           html += '<div class="card card-pad" style="margin-top:12px"><div class="card-sub">Você também gere setor: alterne para o modo <b>' + (secIsAdmin() ? "I.O." : "I.O.") + '</b> no seletor do menu para gerenciar o setor (visão geral, turmas, unidades curriculares e professores). Aqui, no modo Usuário, fica só a sua regência, em somente leitura.</div></div>';
@@ -3218,6 +3443,7 @@
           h += '<div class="card card-pad" style="margin-bottom:12px"><div class="cfg-label">Setor</div><select id="secSectorSel" style="width:100%">' +
             manageable.map(function (s) { return '<option value="' + s.id + '"' + (cur && s.id === cur.id ? ' selected' : '') + '>' + esc(secInstName(s.id) ? secInstName(s.id) + " · " : "") + esc(s.name) + '</option>'; }).join("") + '</select></div>';
         }
+        if (page === "mapa") h += sectorMapHtml(D);
         if (page === "visao") h += sectorDashboardHtml(D);
         var classOpts = D.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
         var teacherOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
@@ -3261,7 +3487,9 @@
               '<button class="btn small" data-sec-uc-teacher="' + u.id + '">Trocar professor</button>' + del("sector_ucs", u.id) + '</span></div>';
           }).join("") + '</div>';
         h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Delegar aula</h3>' +
-          '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+          (sectorData.mapa ? '<select id="secLessonType" aria-label="Tipo de atividade"><option value="aula">Aula em sala</option><option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option></select>' : '') +
+          '<select id="secLessonUc" style="flex:2;min-width:200px">' + ucOpts + '</select><input id="secLessonDate" type="date"><input id="secLessonStart" type="time"><input id="secLessonEnd" type="time"><input id="secLessonRoom" placeholder="Sala" style="width:110px"><button class="btn primary" id="secLessonAdd">Delegar aula</button></div>' +
           D.lessons.slice(-12).reverse().map(function (l) { var u = D.ucs.filter(function (x) { return x.id === l.uc_id; })[0]; return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><span>' + esc(secDate(l.lesson_date)) + ' · ' + secTime(l.start_time) + '–' + secTime(l.end_time) + ' · ' + esc(u ? u.name : "") + (l.room ? ' · Sala ' + esc(l.room) : '') + '</span>' + del("sector_lessons", l.id) + '</div>'; }).join("") + '</div>';
         }
         if (page === "professores") {
@@ -3329,6 +3557,171 @@
           });
         }
         var b;
+        /* ---- Mapa da Regência: filtros e clique na célula ---- */
+        function mapRerender() { rerender(); }
+        function mapAnchorShift(dir) {
+          var base = secMap.anchor ? new Date(secMap.anchor + "T12:00:00") : new Date();
+          if (secMap.period === "semana") base.setDate(base.getDate() + 7 * dir);
+          else if (secMap.period === "ciclo") base.setMonth(base.getMonth() + dir);
+          else base.setMonth(base.getMonth() + dir);
+          secMap.anchor = secKey(base);
+          mapRerender();
+        }
+        b = document.getElementById("mapPrev"); if (b) b.addEventListener("click", function () { mapAnchorShift(-1); });
+        b = document.getElementById("mapNext"); if (b) b.addEventListener("click", function () { mapAnchorShift(1); });
+        b = document.getElementById("mapToday"); if (b) b.addEventListener("click", function () { secMap.anchor = null; mapRerender(); });
+        b = document.getElementById("mapPeriod"); if (b) b.addEventListener("change", function () { secMap.period = b.value; mapRerender(); });
+        b = document.getElementById("mapShift"); if (b) b.addEventListener("change", function () { secMap.shift = b.value; mapRerender(); });
+        b = document.getElementById("mapTeacher"); if (b) b.addEventListener("change", function () { secMap.teacher = b.value; mapRerender(); });
+        b = document.getElementById("mapClass"); if (b) b.addEventListener("change", function () { secMap.classId = b.value; mapRerender(); });
+        b = document.getElementById("mapSearch"); if (b) b.addEventListener("input", function () {
+          secMap.search = b.value;
+          var pos = b.selectionStart;
+          mapRerender();
+          var n = document.getElementById("mapSearch");
+          if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+        });
+        function mapCheckAndSave(teacherId, row, saveFn) {
+          if (!sectorData.jornada || !teacherId) { saveFn(); return; }
+          supa.rpc("teacher_lesson_check", { p_teacher: teacherId, p_date: row.lesson_date, p_start: row.start_time, p_end: row.end_time, p_exclude_lesson: row.id || null }).then(function (r) {
+            if (r.error || !r.data) { saveFn(); return; }
+            var blockers = r.data.blockers || [], warnings = r.data.warnings || [];
+            if (blockers.length) {
+              openModal("<h2>Delegação impedida</h2><div class='m-sub'>" + blockers.map(esc).join("<br>") + "</div><div class='foot'><button class='btn primary' data-close>Entendi</button></div>");
+              return;
+            }
+            if (warnings.length) {
+              openModal("<h2>Atenção de jornada</h2><div class='m-sub'>" + warnings.map(esc).join("<br>") + "<br><br>Delegar mesmo assim?</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapWarnYes'>Delegar mesmo assim</button></div>");
+              document.getElementById("mapWarnYes").addEventListener("click", function () { closeModal(); saveFn(); });
+              return;
+            }
+            saveFn();
+          }).catch(saveFn);
+        }
+        function mapDelegateModal(dateK, shift, teacher, existing) {
+          var myUcs = D.ucs.filter(function (u) { return u.teacher_id === teacher.id; });
+          var defStart = shift === "manha" ? "07:00" : shift === "tarde" ? "13:00" : "19:00";
+          var defEnd = shift === "manha" ? "12:00" : shift === "tarde" ? "18:00" : "22:00";
+          var typeOpts = '<option value="aula">Aula em sala</option>' +
+            (sectorData.mapa ? '<option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option>' : '');
+          openModal("<h2>Delegar — " + esc(teacher.name) + "</h2>" +
+            "<div class='m-sub'>" + esc(secDate(dateK)) + " · " + secMapShiftLabel(shift) + ". A conferência de jornada (conflito entre setores, interjornada, limite do dia e intrajornada) acontece ao salvar. Planejamento e outras atividades contam na jornada e nos indicadores, mas não como carga de U.C.</div>" +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">' +
+            '<label style="display:grid;gap:4px;font-size:13px">Tipo<select id="mapType">' + typeOpts + '</select></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px" id="mapUcWrap">Unidade curricular<select id="mapUc">' +
+              (myUcs.length ? myUcs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("")
+                            : '<option value="">— nenhuma U.C. deste professor —</option>') + '</select></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px" id="mapLabelWrap" hidden>Descrição<input id="mapLabel" placeholder="ex.: PLANEJAMENTO"></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px">Início<input id="mapStart" type="time" value="' + defStart + '"></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px">Término<input id="mapEnd" type="time" value="' + defEnd + '"></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px">Sala<input id="mapRoom" placeholder="Sala"></label>' +
+            '</div>' +
+            (existing && existing.length ? '<div class="card-sub" style="margin-top:10px">Já delegado neste turno: ' + existing.map(function (l) { return secTime(l.start_time) + "–" + secTime(l.end_time); }).join(", ") + '.</div>' : '') +
+            "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapSave'>Delegar</button></div>");
+          var typeSel = document.getElementById("mapType");
+          function syncType() {
+            var isAula = typeSel.value === "aula";
+            document.getElementById("mapUcWrap").hidden = !isAula;
+            document.getElementById("mapLabelWrap").hidden = isAula;
+            if (isAula && val("mapUc")) {
+              var u = myUcs.filter(function (x) { return x.id === val("mapUc"); })[0];
+              if (u && u.default_start) document.getElementById("mapStart").value = secTime(u.default_start);
+              if (u && u.default_end) document.getElementById("mapEnd").value = secTime(u.default_end);
+              if (u && u.default_room) document.getElementById("mapRoom").value = u.default_room;
+            }
+          }
+          typeSel.addEventListener("change", syncType);
+          var ucSel = document.getElementById("mapUc");
+          if (ucSel) ucSel.addEventListener("change", syncType);
+          syncType();
+          document.getElementById("mapSave").addEventListener("click", function () {
+            var type = typeSel.value;
+            if (!val("mapStart") || !val("mapEnd") || val("mapEnd") <= val("mapStart")) { toast("Informe início e término, com o término depois do início."); return; }
+            if (type === "aula" && !val("mapUc")) { toast("Este professor ainda não tem U.C. neste setor. Crie a U.C. em Unidades Curriculares ou delegue planejamento/outra atividade."); return; }
+            var row = { lesson_date: dateK, start_time: val("mapStart"), end_time: val("mapEnd"), room: val("mapRoom") || null };
+            if (cur) row.sector_id = cur.id;
+            if (type === "aula") row.uc_id = val("mapUc");
+            if (sectorData.mapa) {
+              row.activity_type = type;
+              row.teacher_id = teacher.id;
+              row.activity_label = type === "aula" ? null : (val("mapLabel") || (type === "planejamento" ? "PLANEJAMENTO" : "Outra atividade"));
+              if (type !== "aula") row.uc_id = null;
+            }
+            mapCheckAndSave(teacher.id, row, function () {
+              closeModal();
+              insert("sector_lessons", row, type === "aula" ? "Aula delegada no mapa." : "Atividade delegada no mapa.");
+            });
+          });
+        }
+        function mapEditModal(lesson, teacher) {
+          var u = D.ucs.filter(function (x) { return x.id === lesson.uc_id; })[0];
+          var type = secLessonType(lesson);
+          var title = type === "planejamento" ? (lesson.activity_label || "PLANEJAMENTO")
+            : type === "outra" ? (lesson.activity_label || "Outra atividade")
+            : (u ? secClassName(u.class_id) + " · " + u.name : "Aula");
+          openModal("<h2>" + esc(title) + "</h2>" +
+            "<div class='m-sub'>" + esc(teacher.name) + " · " + esc(secDate(lesson.lesson_date)) + ". Editar passa pela mesma conferência de jornada.</div>" +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">' +
+            (sectorData.mapa ? '<label style="display:grid;gap:4px;font-size:13px">Tipo<select id="mapEditType">' +
+              '<option value="aula"' + (type === "aula" ? " selected" : "") + '>Aula em sala</option>' +
+              '<option value="planejamento"' + (type === "planejamento" ? " selected" : "") + '>Planejamento</option>' +
+              '<option value="outra"' + (type === "outra" ? " selected" : "") + '>Outra atividade</option></select></label>' : '') +
+            '<label style="display:grid;gap:4px;font-size:13px">Início<input id="mapEditStart" type="time" value="' + secTime(lesson.start_time) + '"></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px">Término<input id="mapEditEnd" type="time" value="' + secTime(lesson.end_time) + '"></label>' +
+            '<label style="display:grid;gap:4px;font-size:13px">Sala<input id="mapEditRoom" value="' + esc(lesson.room || "") + '"></label>' +
+            '</div>' +
+            "<div class='foot'><button class='btn danger-ghost' id='mapEditDel'>Excluir delegação</button><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapEditSave'>Salvar</button></div>");
+          document.getElementById("mapEditDel").addEventListener("click", function () {
+            supa.from("sector_lessons").delete().eq("id", lesson.id).then(function (r) {
+              closeModal();
+              if (r.error) { toast("Não foi possível excluir: " + (r.error.message || "")); return; }
+              done("Delegação excluída do mapa.");
+            });
+          });
+          document.getElementById("mapEditSave").addEventListener("click", function () {
+            if (!val("mapEditStart") || !val("mapEditEnd") || val("mapEditEnd") <= val("mapEditStart")) { toast("Informe início e término, com o término depois do início."); return; }
+            var row = { id: lesson.id, lesson_date: lesson.lesson_date, start_time: val("mapEditStart"), end_time: val("mapEditEnd"), room: val("mapEditRoom") || null };
+            var patch = { start_time: row.start_time, end_time: row.end_time, room: row.room, updated_at: new Date().toISOString() };
+            if (sectorData.mapa) patch.activity_type = val("mapEditType") || type;
+            mapCheckAndSave(teacher.id, row, function () {
+              supa.from("sector_lessons").update(patch).eq("id", lesson.id).then(function (r) {
+                closeModal();
+                if (r.error) { toast(r.error.message || "Não foi possível salvar."); return; }
+                done("Delegação atualizada no mapa.");
+              });
+            });
+          });
+        }
+        el.querySelectorAll("[data-map-cell]").forEach(function (cell) {
+          cell.addEventListener("click", function () {
+            var parts = cell.getAttribute("data-map-cell").split("|");
+            var dateK = parts[0], shift = parts[1], teacherId = parts[2];
+            var teacher = D.teachers.filter(function (t) { return t.id === teacherId; })[0];
+            if (!teacher) return;
+            var existing = D.lessons.filter(function (l) {
+              return l.lesson_date === dateK && secLessonTeacherId(l) === teacherId && secShiftOfTime(l.start_time) === shift;
+            }).sort(function (a, b) { return a.start_time < b.start_time ? -1 : 1; });
+            if (!existing.length) { mapDelegateModal(dateK, shift, teacher, existing); return; }
+            openModal("<h2>" + esc(teacher.name) + " — " + esc(secDate(dateK)) + "</h2>" +
+              "<div class='m-sub'>" + secMapShiftLabel(shift) + ". Toque numa delegação para editar ou excluir, ou delegue outra neste turno.</div>" +
+              existing.map(function (l) {
+                var u = D.ucs.filter(function (x) { return x.id === l.uc_id; })[0];
+                var type = secLessonType(l);
+                var label = type === "planejamento" ? (l.activity_label || "PLANEJAMENTO")
+                  : type === "outra" ? (l.activity_label || "Outra atividade")
+                  : (u ? secClassName(u.class_id) + " · " + u.name : "Aula");
+                return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap"><span><b>' + secTime(l.start_time) + "–" + secTime(l.end_time) + "</b> · " + esc(label) + (l.room ? " · Sala " + esc(l.room) : "") + '</span><button class="btn small" data-map-edit="' + l.id + '">Editar</button></div>';
+              }).join("") +
+              "<div class='foot'><button class='btn' data-close>Fechar</button><button class='btn primary' id='mapCellNew'>Delegar outra</button></div>");
+            document.querySelectorAll("[data-map-edit]").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                var lesson = existing.filter(function (l) { return l.id === btn.getAttribute("data-map-edit"); })[0];
+                if (lesson) mapEditModal(lesson, teacher);
+              });
+            });
+            document.getElementById("mapCellNew").addEventListener("click", function () { mapDelegateModal(dateK, shift, teacher, existing); });
+          });
+        });
         b = document.getElementById("secSectorSel");
         if (b) b.addEventListener("change", function () {
           secSelSector = b.value;
@@ -3475,6 +3868,11 @@
           var row = { uc_id: val("secLessonUc"), lesson_date: val("secLessonDate"), start_time: val("secLessonStart"), end_time: val("secLessonEnd"), room: val("secLessonRoom") || null };
           if (cur) row.sector_id = cur.id;
           var uc = D.ucs.filter(function (u) { return u.id === row.uc_id; })[0];
+          if (sectorData.mapa) {
+            row.activity_type = val("secLessonType") || "aula";
+            row.teacher_id = uc ? uc.teacher_id : null;
+            row.activity_label = row.activity_type === "planejamento" ? "PLANEJAMENTO" : row.activity_type === "outra" ? "Outra atividade" : null;
+          }
           function doInsert() { insert("sector_lessons", row, "Aula delegada."); }
           if (sectorData.legacy || !uc || !uc.teacher_id) { doInsert(); return; }
           if (sectorData.jornada) {
@@ -3622,6 +4020,7 @@
           var start = secTime(u.default_start) || "19:00";
           var end = secTime(u.default_end) || "22:00";
           var room = u.default_room || "";
+          var markType = "aula";
           var selected = {};   /* dateK -> true */
           var status = {};     /* dateK -> {kind:'ok'|'warn'|'block', msgs:[]} */
           function key(y, m, d) { return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
@@ -3674,7 +4073,9 @@
               ". Toque nos dias de aula. Cada dia é conferido (conflito entre setores, interjornada, limite do dia e intrajornada); dias com impedimento são apontados e pulados ao aplicar. ● = já tem aula desta U.C.</div>" +
               '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="card-sub">Bloco:</span>' +
               '<input id="mkStart" type="time" value="' + start + '"><span>até</span><input id="mkEnd" type="time" value="' + end + '">' +
-              '<input id="mkRoom" placeholder="Sala" value="' + esc(room) + '" style="width:120px"></div>' +
+              '<input id="mkRoom" placeholder="Sala" value="' + esc(room) + '" style="width:120px">' +
+              (sectorData.mapa ? '<select id="mkType" aria-label="Tipo de atividade"><option value="aula"' + (markType === "aula" ? " selected" : "") + '>Aula em sala</option><option value="planejamento"' + (markType === "planejamento" ? " selected" : "") + '>Planejamento</option><option value="outra"' + (markType === "outra" ? " selected" : "") + '>Outra atividade</option></select>' : '') +
+              '</div>' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">' +
               '<button class="btn small" id="mkPrev">‹ Mês anterior</button><b style="text-transform:capitalize">' + esc(monthName) + '</b>' +
               '<button class="btn small" id="mkNext">Próximo mês ›</button></div>' +
@@ -3683,6 +4084,7 @@
               "<div class='foot'><button class='btn' data-close>Fechar</button><button class='btn primary' id='mkApply'>Aplicar dias válidos</button></div>");
             function readBlock() {
               start = val("mkStart") || start; end = val("mkEnd") || end; room = val("mkRoom");
+              if (document.getElementById("mkType")) markType = val("mkType") || "aula";
             }
             document.getElementById("mkPrev").addEventListener("click", function () { readBlock(); viewM--; if (viewM < 0) { viewM = 11; viewY--; } render(); });
             document.getElementById("mkNext").addEventListener("click", function () { readBlock(); viewM++; if (viewM > 11) { viewM = 0; viewY++; } render(); });
@@ -3732,6 +4134,11 @@
                   if (status[k] && status[k].kind === "block") { skipped.push(secDate(k) + ": " + status[k].msgs.join(" ")); return; }
                   var row = { uc_id: u.id, lesson_date: k, start_time: start, end_time: end, room: room || null };
                   if (cur) row.sector_id = cur.id;
+                  if (sectorData.mapa) {
+                    row.activity_type = markType;
+                    row.teacher_id = u.teacher_id || null;
+                    row.activity_label = markType === "planejamento" ? "PLANEJAMENTO" : markType === "outra" ? "Outra atividade" : null;
+                  }
                   return supa.from("sector_lessons").insert(row).then(function (r) {
                     if (r.error) skipped.push(secDate(k) + ": " + (r.error.message || "não foi possível delegar"));
                     else applied++;
@@ -3775,8 +4182,9 @@
       
       function renderSetor(page) {
         page = page || secPageOfView(ui.view);
-        var titles = { visao: "Visão geral do setor", turmas: "Turmas", ucs: "Unidades Curriculares", professores: "Professores" };
+        var titles = { mapa: "Mapa da Regência", visao: "Visão geral do setor", turmas: "Turmas", ucs: "Unidades Curriculares", professores: "Professores" };
         var subs = {
+          mapa: "Grade de dias por professores agrupados por turno, como a planilha de regência. Clique numa célula para delegar aula, planejamento ou outra atividade; abaixo, quanto do contrato de cada professor está em sala, em planejamento e em outras atividades.",
           visao: "Indicadores do setor, carga de cada professor em relação ao contrato, conflitos e atenções de jornada e próximas aulas.",
           turmas: "Crie as turmas do setor e abra uma turma para ver as unidades curriculares dela.",
           ucs: "Crie a unidade curricular de cada turma com professor, carga e bloco padrão; Marcar dias define as datas das aulas e Delegar aula agenda uma aula avulsa. Se o professor já tiver delegação no mesmo dia e horário em outro setor, ou quebra de interjornada, a delegação é impedida.",
@@ -3807,6 +4215,7 @@
         sectorBindAdmin(el);
       }
 
+      function renderSetorMapa() { renderSetor("mapa"); }
       function renderSetorVisao() { renderSetor("visao"); }
       function renderSetorTurmas() { renderSetor("turmas"); }
       function renderSetorUcs() { renderSetor("ucs"); }
@@ -3855,12 +4264,13 @@
          currentViewMode()/setViewMode() vivem na camada de nuvem. */
       var VIEW_MODES = [
         { id: "admin", label: "Administrador", home: "admin" },
-        { id: "io", label: "I.O.", home: "setor-visao" },
+        { id: "io", label: "I.O.", home: "setor-mapa" },
         { id: "usuario", label: "Usuário", home: "dashboard" }
       ];
       var NAV = [
         { id: "admin", label: "Contas e acesso", short: "Contas", icon: "shield", modes: ["admin"] },
         { id: "instituicoes", label: "Instituições e setores", short: "Setores", icon: "users", modes: ["admin"] },
+        { id: "setor-mapa", label: "Mapa da Regência", short: "Mapa", icon: "cal", modes: ["io"] },
         { id: "setor-visao", label: "Visão geral do setor", short: "Visão geral", icon: "dash", modes: ["io"] },
         { id: "setor-turmas", label: "Turmas", short: "Turmas", icon: "users", modes: ["io"] },
         { id: "setor-ucs", label: "Unidades Curriculares", short: "U.C.s", icon: "book", modes: ["io"] },
@@ -3934,6 +4344,7 @@
           { id: "instituicoes", label: "Setores", icon: "users" },
           { id: "dados", label: "Conta", icon: "cloud" }
         ] : mode === "io" ? [
+          { id: "setor-mapa", label: "Mapa", icon: "cal" },
           { id: "setor-visao", label: "Visão geral", icon: "dash" },
           { id: "setor-turmas", label: "Turmas", icon: "users" },
           { id: "setor-ucs", label: "U.C.s", icon: "book" },
@@ -6345,6 +6756,7 @@
           { id: "dados", label: "Conta e backup", icon: "cloud" },
           { id: "config", label: "Configurações", icon: "gear" }
         ] : mode === "io" ? [
+          { id: "setor-mapa", label: "Mapa da Regência", icon: "cal" },
           { id: "setor-visao", label: "Visão geral do setor", icon: "dash" },
           { id: "setor-turmas", label: "Turmas", icon: "users" },
           { id: "setor-ucs", label: "Unidades Curriculares", icon: "book" },
@@ -6522,8 +6934,8 @@
             text: "Sua conta tem mais de uma visão, e cada uma mostra só as suas páginas, sem misturar: " + modeNames + ". Alterne pelo seletor no topo do menu (no celular, em Mais). A visão escolhida fica lembrada neste aparelho." });
         }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
-          steps.splice(steps.length - 1, 0, { view: "setor-visao", target: null, title: "Gestão do setor (modo I.O.)",
-            text: "No modo I.O., cada parte da gestão do setor tem sua página no menu. Visão geral do setor: indicadores, carga de cada professor no ciclo 21→20 e em relação ao contrato, com exportação em CSV, conflitos e próximas aulas. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: crie a U.C. de cada turma com professor, carga e bloco padrão — o sistema calcula quantos dias faltam e Marcar dias define as datas das aulas em lote — e delegue aulas avulsas. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+          steps.splice(steps.length - 1, 0, { view: "setor-mapa", target: null, title: "Gestão do setor (modo I.O.)",
+            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: indicadores, carga de cada professor no ciclo 21→20 e em relação ao contrato, com exportação em CSV, conflitos e próximas aulas. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: crie a U.C. de cada turma com professor, carga e bloco padrão — o sistema calcula quantos dias faltam e Marcar dias define as datas das aulas em lote — e delegue aulas avulsas. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
         }
         if (typeof secIsAdmin === "function" && secIsAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",
@@ -6662,11 +7074,12 @@
         var auNow = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
         if (auNow) { auNow.lastSeenAt = new Date().toISOString(); saveAuthDB(); if (ui.view === "admin" && auNow.role !== "admin") ui.view = "dashboard"; }
         renderNav();
-        ["dashboard", "regencia", "setor-visao", "setor-turmas", "setor-ucs", "setor-professores", "instituicoes", "agenda", "conflitos", "planejamento", "unidades", "turmas", "professores", "ciclo", "dados", "admin", "config", "busca", "relatorio"].forEach(function (v) {
+        ["dashboard", "regencia", "setor-mapa", "setor-visao", "setor-turmas", "setor-ucs", "setor-professores", "instituicoes", "agenda", "conflitos", "planejamento", "unidades", "turmas", "professores", "ciclo", "dados", "admin", "config", "busca", "relatorio"].forEach(function (v) {
           document.getElementById("view-" + v).classList.toggle("active", ui.view === v);
         });
         if (ui.view === "dashboard") renderDashboard();
         else if (ui.view === "regencia") renderRegencia();
+        else if (ui.view === "setor-mapa") renderSetorMapa();
         else if (ui.view === "setor-visao") renderSetorVisao();
         else if (ui.view === "setor-turmas") renderSetorTurmas();
         else if (ui.view === "setor-ucs") renderSetorUcs();

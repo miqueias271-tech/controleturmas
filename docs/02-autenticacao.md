@@ -133,3 +133,23 @@ que congela papel/status/e-mail para não-admins.
   Professores, vínculo de I.O. não mostra botão de desvincular.
 - Reorganização de interface: nenhuma regra de servidor (RLS, jornada,
   conflito entre setores) mudou; nenhum SQL novo.
+
+## Mapa da Regência (2026-12-15)
+- Página padrão do modo I.O. (abre nele ao entrar no modo), antes da
+  Visão geral: grade dias × professores do setor agrupados por turno
+  (Matutino/Vespertino/Noturno), cores por tipo, legenda, navegação de
+  mês/semana/ciclo 21→20, filtros por turno/professor/turma e busca.
+  Clicar numa célula delega ou edita/exclui a delegação daquele
+  dia/turno/professor, com as conferências existentes.
+- Tipo de atividade (`docs/supabase-mapa-regencia.sql`, aditivo):
+  `sector_lessons.activity_type` ('aula' padrão | 'planejamento' |
+  'outra'), `teacher_id` e `activity_label`; planejamento/outras podem
+  existir sem U.C., contam na jornada e nos indicadores do contrato
+  (% em sala / planejamento / outras, h/dia, média semanal, % útil,
+  meta), mas não como carga de U.C. nem bloqueiam a turma.
+- Servidor: `teacher_lesson_issues()`, guard de conflito e
+  `teacher_day_hours()` somam atividades sem U.C.
+  (`coalesce(l.teacher_id, u.teacher_id)`); RLS de leitura do professor
+  inclui atividades delegadas direto para ele. Sem o SQL, o cliente
+  degrada: mapa mostra/delega aulas e avisa que planejamento/outras
+  aguardam a ativação. Rollback do cliente: commit a525961.
