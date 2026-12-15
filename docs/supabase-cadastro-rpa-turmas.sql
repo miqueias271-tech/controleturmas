@@ -15,8 +15,7 @@ alter table public.sector_teachers
   add column if not exists rpa_amount numeric(12,2)
     check (rpa_amount is null or rpa_amount >= 0),
   add column if not exists rpa_start_date date,
-  add column if not exists rpa_end_date date,
-;
+  add column if not exists rpa_end_date date;
 
 alter table public.sector_classes
   add column if not exists course_type text
@@ -28,8 +27,7 @@ alter table public.sector_classes
   add column if not exists end_year integer
     check (end_year is null or end_year between 2000 and 2100),
   add column if not exists end_month integer
-    check (end_month is null or end_month between 1 and 12),
-;
+    check (end_month is null or end_month between 1 and 12);
 
 do $$
 begin
