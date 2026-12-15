@@ -278,13 +278,13 @@
       .mapa-table tr.mapa-names th { top: 34px; padding: 9px 6px 8px; text-align: center; vertical-align: top; box-shadow: 0 1px 0 var(--line); }
       .mapa-table tr.mapa-names th .nome { font-weight: 700; font-size: 13px; display: block; line-height: 1.2; }
       .mapa-table tr.mapa-names th .contrato { font-size: 11px; color: var(--muted); font-weight: 600; }
-      .mapa-day { position: sticky; left: 0; background: var(--surface); z-index: 2; min-width: 92px; width: 92px; padding: 7px 10px !important; white-space: nowrap; }
+      .mapa-day { text-align: left; font-weight: 400; position: sticky; left: 0; background: var(--surface); z-index: 2; min-width: 92px; width: 92px; padding: 7px 10px !important; white-space: nowrap; }
       thead .mapa-day { z-index: 4; }
       .mapa-day .dia { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 15px; }
       .mapa-day .sem { color: var(--muted); font-size: 12px; text-transform: capitalize; margin-left: 5px; }
       .mapa-day .hoje-tag { display: inline-block; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; letter-spacing: .05em; }
       .mapa-table tr.hoje td { background: #fbf3da; }
-      .mapa-table tr.hoje td.mapa-day { background: #fbf3da; box-shadow: inset 3px 0 0 #e8b64c; }
+      .mapa-table tr.hoje .mapa-day { background: #fbf3da; box-shadow: inset 3px 0 0 #e8b64c; }
       .mapa-table tr.sabado td { opacity: .78; }
       .mapa-table tr.domingo td { opacity: .55; }
       .mapa-table tr.semana-nova td { border-top: 2px solid var(--line-strong); }
@@ -1788,6 +1788,13 @@
       .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
       .form-grid .full { grid-column: 1 / -1; }
       .modal .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+      /* Modern Web Guidance: browser UI na cor do tema, rolagem contida no modal,
+         renderização adiada de cards fora da tela (grade/listas longas) */
+      :root { accent-color: var(--accent); }
+      input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--accent); }
+      .modal-back, .modal { overscroll-behavior: contain; }
+      .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
+      .view .card { content-visibility: auto; contain-intrinsic-size: auto 180px; }
       .form-error { display: none; background: var(--red-soft); color: var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; margin-top: 12px; white-space: pre-line; }
       .form-error.show { display: block; }
       .form-ok { display: none; background: var(--accent-soft); color: var(--ink); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; font-weight: 600; margin-top: 12px; white-space: pre-line; }
@@ -2871,16 +2878,16 @@
         var shiftCounts = { manha: 0, tarde: 0, noite: 0 };
         cols.forEach(function (c) { shiftCounts[c.shift]++; });
         var shiftCls = { manha: "mat", tarde: "vesp", noite: "not" };
-        h += '<div class="mapa-wrap"><table class="mapa-table"><colgroup><col class="col-dia">' +
+        h += '<div class="mapa-wrap"><table class="mapa-table"><caption class="sr-only">Mapa da Regência: dias nas linhas, professores por turno nas colunas. Clique numa célula para delegar ou editar.</caption><colgroup><col class="col-dia">' +
           cols.map(function (c) { return '<col class="' + (c.vazia ? "col-vazia" : "col-prof") + '">'; }).join("") +
-          '</colgroup><thead><tr class="mapa-shifts"><th class="canto mapa-day">Dia</th>' +
+          '</colgroup><thead><tr class="mapa-shifts"><th class="canto mapa-day" scope="col">Dia</th>' +
           ["manha", "tarde", "noite"].filter(function (s) { return shiftCounts[s]; }).map(function (s) {
-            return '<th class="' + shiftCls[s] + '" colspan="' + shiftCounts[s] + '">' + secMapShiftLabel(s) + '</th>';
+            return '<th class="' + shiftCls[s] + '" scope="colgroup" colspan="' + shiftCounts[s] + '">' + secMapShiftLabel(s) + '</th>';
           }).join("") + '</tr><tr class="mapa-names"><th class="mapa-day"></th>' +
           cols.map(function (c) {
-            if (c.vazia) return '<th class="vazia"><span class="nome">sem professores neste turno</span></th>';
+            if (c.vazia) return '<th class="vazia" scope="col"><span class="nome">sem professores neste turno</span></th>';
             var ct = secContract(c.teacher);
-            return '<th><span class="nome">' + esc(c.teacher.name) + '</span><span class="contrato">' +
+            return '<th scope="col"><span class="nome">' + esc(c.teacher.name) + '</span><span class="contrato">' +
               (c.livre ? "livre neste turno" : ct.hours == null ? "sem contrato" : "contrato " + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "")) + '</span></th>';
           }).join("") + '</tr></thead><tbody>';
         r.days.forEach(function (dateK, di) {
@@ -2892,9 +2899,9 @@
           if (dow === 0) rowCls.push("domingo");
           if (dow === 1 && di > 0) rowCls.push("semana-nova");
           var sem = d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
-          h += '<tr class="' + rowCls.join(" ") + '"><td class="mapa-day"><span class="dia">' +
+          h += '<tr class="' + rowCls.join(" ") + '"><th scope="row" class="mapa-day"><span class="dia">' +
             String(d.getDate()).padStart(2, "0") + '</span><span class="sem">' + esc(sem) + '</span>' +
-            (dateK === r.todayK ? '<span class="hoje-tag">HOJE</span>' : '') + '</td>' +
+            (dateK === r.todayK ? '<span class="hoje-tag">HOJE</span>' : '') + '</th>' +
             cols.map(function (col) {
               if (col.vazia) return '<td class="mapa-cell vazia"><div class="cel-in"></div></td>';
               var ls = cellLessons(dateK, col);
@@ -6077,20 +6084,46 @@
       }
 
       /* ================= Modal ================= */
+      var modalInvoker = null;
       function openModal(html, wide) {
         var box = document.getElementById("modalBox");
+        if (!isModalOpen()) modalInvoker = document.activeElement;
         box.className = "modal" + (wide ? " wide" : "");
         box.innerHTML = html;
+        var title = box.querySelector("h2");
+        if (title) { title.id = "modalTitle"; box.setAttribute("aria-labelledby", "modalTitle"); }
+        else box.removeAttribute("aria-labelledby");
+        /* Teclado certo no celular: número decimal/numerico sem trocar o tipo do campo */
+        box.querySelectorAll('input[type="number"]').forEach(function (i) {
+          if (!i.getAttribute("inputmode")) i.setAttribute("inputmode", (i.step && i.step !== "1") ? "decimal" : "numeric");
+        });
         document.getElementById("modalBack").classList.add("open");
         box.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", closeModal); });
+        var first = box.querySelector("input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])")
+          || box.querySelector(".foot .primary, .foot .btn, button:not([disabled])");
+        if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
       }
-      function closeModal() { document.getElementById("modalBack").classList.remove("open"); mark = null; planMark = null; eventMark = null; }
+      function closeModal() {
+        document.getElementById("modalBack").classList.remove("open"); mark = null; planMark = null; eventMark = null;
+        if (modalInvoker && document.contains(modalInvoker)) { try { modalInvoker.focus({ preventScroll: true }); } catch (e) {} }
+        modalInvoker = null;
+      }
       function isModalOpen() { return document.getElementById("modalBack").classList.contains("open"); }
       /* Janelas protegidas: clicar fora (no fundo escuro) NÃO fecha a janela,
          para não perder o que foi digitado. Só fecha pelo botão Fechar/Cancelar
          (data-close) ou pela tecla ESC. */
       document.addEventListener("keydown", function (e) {
-        if ((e.key === "Escape" || e.key === "Esc") && isModalOpen()) { e.preventDefault(); closeModal(); }
+        if ((e.key === "Escape" || e.key === "Esc") && isModalOpen()) { e.preventDefault(); closeModal(); return; }
+        if (e.key === "Tab" && isModalOpen()) {
+          var box = document.getElementById("modalBox");
+          var els = Array.prototype.filter.call(
+            box.querySelectorAll('a[href], button:not([disabled]), input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            function (el) { return el.offsetParent !== null || el === document.activeElement; });
+          if (!els.length) return;
+          var firstEl = els[0], lastEl = els[els.length - 1];
+          if (e.shiftKey && (document.activeElement === firstEl || !box.contains(document.activeElement))) { e.preventDefault(); lastEl.focus(); }
+          else if (!e.shiftKey && (document.activeElement === lastEl || !box.contains(document.activeElement))) { e.preventDefault(); firstEl.focus(); }
+        }
       });
       function formError(msg) { var el = document.getElementById("formError"); if (el) { el.textContent = msg; el.classList.add("show"); } }
       function formOk(msg) { var el = document.getElementById("formOk"); if (el) { el.textContent = msg; el.classList.add("show"); } }
