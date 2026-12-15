@@ -414,6 +414,15 @@
       .ucs-fixed-turma { display: flex; align-items: center; gap: 9px; background: #e3efe9; border: 1px solid #cfe0d6; border-radius: 10px; padding: 10px 13px; font-size: 14px; margin: 10px 0 14px; flex-wrap: wrap; }
       .ucs-fixed-turma b { font-family: "Archivo", sans-serif; }
       .ucs-fixed-turma span { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+      .ucs-field { margin-bottom: 14px; }
+      .ucs-field label { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
+      .ucs-field input, .ucs-field select { width: 100%; padding: 11px 13px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); min-height: 44px; font-family: inherit; font-size: 14.5px; }
+      .ucs-field-note { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+      .ucs-frow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .ucs-modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+      .ucs-modal-actions .cancel { flex: 1; border-radius: 11px; padding: 12px; min-height: 46px; }
+      .ucs-modal-actions .save { flex: 2; border-radius: 11px; padding: 12px; min-height: 46px; }
+      @media (max-width: 560px) { .ucs-frow { grid-template-columns: 1fr; } }
       .kpis .kpi.warn .k-value { color: #b3402e; }
       @media (max-width: 760px) {
         .ucs-grid { grid-template-columns: 1fr; }
@@ -2423,7 +2432,23 @@
           var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
           if (c && c.shift) shiftsOf[u.teacher_id][c.shift] = 1;
         });
-        var search = secMap.search.trim().toLowerCase();
+        function normTxt(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+        var search = normTxt(secMap.search.trim());
+        /* Turma/busca: professores que têm U.C. da turma ou batem com a
+           busca (professor, turma ou U.C.) — filtram as colunas, não só
+           esmaecem células. */
+        function teacherMatchesFilters(t) {
+          if (secMap.classId && !D.ucs.some(function (u) { return u.teacher_id === t.id && u.class_id === secMap.classId; })) return false;
+          if (search) {
+            if (normTxt(t.name).indexOf(search) > -1) return true;
+            return D.ucs.some(function (u) {
+              return u.teacher_id === t.id &&
+                (normTxt(u.name).indexOf(search) > -1 || normTxt(secClassName(u.class_id)).indexOf(search) > -1);
+            });
+          }
+          return true;
+        }
+        var filtering = !!(secMap.teacher || secMap.classId || search);
         var cols = [];
         ["manha", "tarde", "noite"].forEach(function (shift) {
           if (secMap.shift && secMap.shift !== shift) return;
@@ -2433,13 +2458,23 @@
             var mine = Object.keys(sh).length ? !!sh[shift] : shift === "manha";
             if (!mine) return;
             if (secMap.teacher && secMap.teacher !== t.id) return;
+            if (!teacherMatchesFilters(t)) return;
             doTurno.push({ teacher: t, shift: shift });
           });
           if (doTurno.length) { cols = cols.concat(doTurno); return; }
+          /* Com filtro ativo, turno sem ninguém some (não reaparece como
+             "livre"). Exceção: professor + turno escolhidos e ele não atua
+             ali — mostra a coluna livre dele para poder delegar. */
+          if (filtering) {
+            if (secMap.teacher && secMap.shift === shift) {
+              var sel = D.teachers.filter(function (t) { return t.id === secMap.teacher && teacherMatchesFilters(t); })[0];
+              if (sel) cols.push({ teacher: sel, shift: shift, livre: true });
+            }
+            return;
+          }
           /* Turno sem delegação: continua visível, com os professores do
              setor como colunas livres para o I.O. poder delegar nele. */
-          var livres = D.teachers.filter(function (t) { return !secMap.teacher || secMap.teacher === t.id; });
-          if (livres.length) livres.forEach(function (t) { cols.push({ teacher: t, shift: shift, livre: true }); });
+          if (D.teachers.length) D.teachers.forEach(function (t) { cols.push({ teacher: t, shift: shift, livre: true }); });
           else cols.push({ teacher: null, shift: shift, vazia: true });
         });
         function cellLessons(dateK, col) {
@@ -2523,7 +2558,7 @@
           return h;
         }
         if (!cols.length) {
-          h += '<div class="card"><div class="empty"><b>Nenhum professor com esses filtros</b>Limpe o turno ou o professor para ver o mapa inteiro.</div></div>';
+          h += '<div class="card"><div class="empty"><b>Nenhum professor com esses filtros</b>Limpe o turno, o professor, a turma ou a busca para ver o mapa inteiro.</div></div>';
           return h + sectorMapIndicatorsHtml(D, r, periodLessons, ind);
         }
         var shiftCounts = { manha: 0, tarde: 0, noite: 0 };
@@ -2561,8 +2596,8 @@
               var match = true;
               if (secMap.classId) match = ls.some(function (l) { var u = ucById[l.uc_id]; return u && u.class_id === secMap.classId; });
               if (match && search) {
-                match = col.teacher.name.toLowerCase().indexOf(search) > -1 ||
-                  ls.some(function (l) { return lessonCodigo(l).toLowerCase().indexOf(search) > -1; });
+                match = normTxt(col.teacher.name).indexOf(search) > -1 ||
+                  ls.some(function (l) { var u2 = ucById[l.uc_id]; return normTxt(lessonCodigo(l)).indexOf(search) > -1 || normTxt(u2 ? u2.name : "").indexOf(search) > -1; });
               }
               if ((secMap.classId || search)) cls += match && first ? " achada" : " apagada";
               var inner = first
@@ -4302,7 +4337,8 @@
             var hits = [];
             D.classes.forEach(function (c) {
               D.ucs.filter(function (u) { return u.class_id === c.id; }).forEach(function (u) {
-                if (norm(u.name).indexOf(q) > -1 || norm(c.name).indexOf(q) > -1) hits.push({ c: c, u: u });
+                if (norm(u.name).indexOf(q) > -1 || norm(c.name).indexOf(q) > -1 ||
+                    (u.teacher_id && norm(secTeacherName(u.teacher_id)).indexOf(q) > -1)) hits.push({ c: c, u: u });
               });
             });
             box.innerHTML = hits.length ? hits.slice(0, 8).map(function (hit) {
@@ -4339,25 +4375,24 @@
             openModal("<h2>Nova U.C.</h2>" +
               "<div class='m-sub'>A U.C. nasce dentro da turma aberta — não existe U.C. solta.</div>" +
               '<div class="ucs-fixed-turma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Turma <b>' + esc(c.name) + '</b><span>associada automaticamente</span></div>' +
-              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">' +
-              '<label style="display:grid;gap:4px;font-size:13px">Nome da U.C.<input id="secUcNewName" placeholder="Ex.: Comandos Elétricos"></label>' +
-              '<label style="display:grid;gap:4px;font-size:13px">Professor<select id="secUcNewTeacher"><option value="">Definir depois (sem professor)</option>' +
-              D.teachers.map(function (t) { var ct = secContract(t); return '<option value="' + t.id + '">' + esc(t.name) + (ct.hours != null ? ' — contrato ' + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "/semana") : '') + '</option>'; }).join("") + '</select></label>' +
-              '<label style="display:grid;gap:4px;font-size:13px">Carga horária (h)<input id="secUcNewHours" type="number" min="0" step="0.5" value="40"></label>' +
-              '<label style="display:grid;gap:4px;font-size:13px">Sala / laboratório<input id="secUcNewRoom" placeholder="Sala padrão"></label>' +
+              '<form id="secUcNewForm">' +
+              '<div class="ucs-field"><label for="secUcNewName">Nome da U.C.</label><input id="secUcNewName" required placeholder="Ex.: Comandos Elétricos"></div>' +
+              '<div class="ucs-field"><label for="secUcNewTeacher">Professor</label><select id="secUcNewTeacher"><option value="">Definir depois (sem professor)</option>' +
+              D.teachers.map(function (t) { var ct = secContract(t); return '<option value="' + t.id + '">' + esc(t.name) + (ct.hours != null ? ' — contrato ' + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "/semana") : '') + '</option>'; }).join("") + '</select></div>' +
+              '<div class="ucs-frow"><div class="ucs-field"><label for="secUcNewHours">Carga horária (h)</label><input id="secUcNewHours" type="number" min="1" max="400" required value="40"></div>' +
+              '<div class="ucs-field"><label for="secUcNewRoom">Sala / laboratório</label><input id="secUcNewRoom" required placeholder="Sala padrão"></div></div>' +
               (sectorData.jornada ?
-                '<label style="display:grid;gap:4px;font-size:13px">Bloco padrão — início<input id="secUcNewStart" type="time" value="' + defStart + '"></label>' +
-                '<label style="display:grid;gap:4px;font-size:13px">Bloco padrão — fim<input id="secUcNewEnd" type="time" value="' + defEnd + '"></label>' : '') +
-              '</div>' +
-              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secUcNewYes'>Criar U.C. em " + esc(c.name) + "</button></div>");
-            document.getElementById("secUcNewYes").addEventListener("click", function () {
+                '<div class="ucs-frow"><div class="ucs-field"><label for="secUcNewStart">Bloco padrão — início</label><input id="secUcNewStart" type="time" required value="' + defStart + '"></div>' +
+                '<div class="ucs-field"><label for="secUcNewEnd">Bloco padrão — fim</label><input id="secUcNewEnd" type="time" required value="' + defEnd + '"></div></div>' : '') +
+              "<div class='foot ucs-modal-actions'><button type='button' class='btn cancel' data-close>Cancelar</button><button type='submit' class='btn primary save' id='secUcNewYes'>Criar U.C. em " + esc(c.name) + "</button></div></form>");
+            document.getElementById("secUcNewForm").addEventListener("submit", function (ev) { ev.preventDefault();
               if (!val("secUcNewName")) { toast("Informe o nome da U.C."); return; }
               var row = { class_id: c.id, teacher_id: val("secUcNewTeacher") || null, name: val("secUcNewName"),
                 workload_hours: Number(val("secUcNewHours") || 0) };
               if (cur) row.sector_id = cur.id;
-              if (sectorData.jornada && val("secUcNewStart") && val("secUcNewEnd")) {
-                if (val("secUcNewEnd") <= val("secUcNewStart")) { toast("No bloco padrão, o fim precisa ser depois do início."); return; }
-                row.default_start = val("secUcNewStart"); row.default_end = val("secUcNewEnd");
+              if (sectorData.jornada) {
+                if (val("secUcNewStart") && val("secUcNewEnd") && val("secUcNewEnd") <= val("secUcNewStart")) { toast("O fim do bloco precisa ser depois do início."); return; }
+                row.default_start = val("secUcNewStart") || null; row.default_end = val("secUcNewEnd") || null;
                 row.default_room = val("secUcNewRoom") || null;
               }
               supa.from("sector_ucs").insert(row).select("id").single().then(function (r) {
@@ -4417,26 +4452,26 @@
             var u = D.ucs.filter(function (x) { return x.id === btn.getAttribute("data-sec-uc-edit"); })[0];
             if (!u) return;
             openModal("<h2>Editar U.C.</h2>" +
-              "<div class='m-sub'>Ajuste os dados da unidade curricular. Trocar o professor aqui passa pela mesma conferência de jornada: se houver impedimento nas aulas já delegadas, a alteração é recusada com o motivo.</div>" +
+              "<div class='m-sub'>Ajuste os dados da unidade curricular.</div>" +
               '<div class="ucs-fixed-turma"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Turma <b>' + esc(secClassName(u.class_id)) + '</b><span>associada automaticamente</span></div>' +
-              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">' +
-              '<label style="display:grid;gap:4px;font-size:13px">Professor<select id="secUcEditTeacher"><option value="">— sem professor —</option>' +
-              D.teachers.map(function (t) { return '<option value="' + t.id + '"' + (t.id === u.teacher_id ? " selected" : "") + '>' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("") + '</select></label>' +
-              '<label style="display:grid;gap:4px;font-size:13px">Nome da U.C.<input id="secUcEditName" value="' + esc(u.name) + '"></label>' +
-              '<label style="display:grid;gap:4px;font-size:13px">Carga horária (h)<input id="secUcEditHours" type="number" min="0" step="0.5" value="' + Number(u.workload_hours || 0) + '"></label>' +
+              '<form id="secUcEditForm">' +
+              '<div class="ucs-field"><label for="secUcEditName">Nome da U.C.</label><input id="secUcEditName" required value="' + esc(u.name) + '"></div>' +
+              '<div class="ucs-field"><label for="secUcEditTeacher">Professor</label><select id="secUcEditTeacher"><option value="">Definir depois (sem professor)</option>' +
+              D.teachers.map(function (t) { var ct = secContract(t); return '<option value="' + t.id + '"' + (t.id === u.teacher_id ? " selected" : "") + '>' + esc(t.name) + (ct.hours != null ? ' — contrato ' + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "/semana") : '') + '</option>'; }).join("") + '</select>' +
+              '<div class="ucs-field-note">Trocar o professor passa pela conferência de jornada das aulas já delegadas; se houver impedimento, a alteração é recusada com o motivo.</div></div>' +
+              '<div class="ucs-frow"><div class="ucs-field"><label for="secUcEditHours">Carga horária (h)</label><input id="secUcEditHours" type="number" min="1" max="400" required value="' + Number(u.workload_hours || 0) + '"></div>' +
+              '<div class="ucs-field"><label for="secUcEditRoom">Sala / laboratório</label><input id="secUcEditRoom" required value="' + esc(u.default_room || "") + '"></div></div>' +
               (sectorData.jornada ?
-                '<label style="display:grid;gap:4px;font-size:13px">Bloco padrão — início<input id="secUcEditStart" type="time" value="' + secTime(u.default_start) + '"></label>' +
-                '<label style="display:grid;gap:4px;font-size:13px">Bloco padrão — término<input id="secUcEditEnd" type="time" value="' + secTime(u.default_end) + '"></label>' +
-                '<label style="display:grid;gap:4px;font-size:13px">Sala padrão<input id="secUcEditRoom" value="' + esc(u.default_room || "") + '"></label>' : '') +
-              '</div>' +
-              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secUcEditYes'>Salvar U.C.</button></div>");
-            document.getElementById("secUcEditYes").addEventListener("click", function () {
+                '<div class="ucs-frow"><div class="ucs-field"><label for="secUcEditStart">Bloco padrão — início</label><input id="secUcEditStart" type="time" required value="' + secTime(u.default_start) + '"></div>' +
+                '<div class="ucs-field"><label for="secUcEditEnd">Bloco padrão — fim</label><input id="secUcEditEnd" type="time" required value="' + secTime(u.default_end) + '"></div></div>' : '') +
+              "<div class='foot ucs-modal-actions'><button type='button' class='btn cancel' data-close>Cancelar</button><button type='submit' class='btn primary save' id='secUcEditYes'>Salvar alterações</button></div></form>");
+            document.getElementById("secUcEditForm").addEventListener("submit", function (ev) { ev.preventDefault();
               if (!val("secUcEditName")) { toast("Informe o nome da U.C."); return; }
               var row = { teacher_id: val("secUcEditTeacher") || null,
                 name: val("secUcEditName"), workload_hours: Number(val("secUcEditHours") || 0), updated_at: new Date().toISOString() };
               if (sectorData.jornada) {
                 if (val("secUcEditStart") && val("secUcEditEnd") && val("secUcEditEnd") <= val("secUcEditStart")) {
-                  toast("No bloco padrão, o término precisa ser depois do início."); return;
+                  toast("O fim do bloco precisa ser depois do início."); return;
                 }
                 row.default_start = val("secUcEditStart") || null;
                 row.default_end = val("secUcEditEnd") || null;
@@ -4444,7 +4479,7 @@
               }
               supa.from("sector_ucs").update(row).eq("id", u.id).then(function (r) {
                 if (r.error) { toast(r.error.message || "Não foi possível salvar a U.C."); return; }
-                closeModal(); done("Unidade curricular atualizada.");
+                secUcFlash = u.id; closeModal(); done("U.C. atualizada em " + secClassName(u.class_id) + ".");
               });
             });
           });
@@ -5659,8 +5694,9 @@
           return "sem-dias";
         }
         function ucVisible(u) {
-          var q = ui.ucSearch.trim().toLowerCase();
-          if (q && (u.name + " " + teacherName(u.teacherId) + " " + className(u.classId)).toLowerCase().indexOf(q) === -1) return false;
+          var normUc = function (x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+          var q = normUc(ui.ucSearch.trim());
+          if (q && normUc(u.name + " " + teacherName(u.teacherId) + " " + className(u.classId)).indexOf(q) === -1) return false;
           if (ui.ucClass && u.classId !== ui.ucClass) return false;
           if (ui.ucTeacher && u.teacherId !== ui.ucTeacher) return false;
           if (ui.ucStatus && ucStatus(u) !== ui.ucStatus) return false;
