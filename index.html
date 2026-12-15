@@ -248,22 +248,28 @@
          controles em caixas papel, legenda com quadradinhos, grade com
          cabeçalho de turnos colorido, células cheias por tipo com código
          mono e horário, indicadores em cards. */
+      .page-head .setor-bloco { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
       .mapa-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
       .mapa-mes-nav { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 4px; }
       .mapa-mes-nav button { border: 0; background: transparent; border-radius: 8px; width: 36px; min-height: 34px; font-size: 17px; color: var(--accent); font-weight: 700; cursor: pointer; }
       .mapa-mes-nav button:hover { background: var(--accent-soft); }
-      .mapa-mes-nav .mes { font-family: "Archivo", sans-serif; font-weight: 700; font-size: 15.5px; min-width: 138px; text-align: center; text-transform: capitalize; }
+      .mapa-mes-nav .mes { font-family: "Archivo", sans-serif; font-weight: 700; font-size: 15.5px; min-width: 150px; text-align: center; }
       .mapa-segmentos { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 4px; gap: 3px; flex-wrap: wrap; }
       .mapa-segmentos button { border: 0; background: transparent; border-radius: 8px; padding: 6px 13px; font-weight: 600; font-size: 13.5px; color: var(--muted); min-height: 34px; cursor: pointer; font-family: inherit; }
       .mapa-segmentos button.ativo { background: var(--accent); color: #fff; }
       .mapa-controles select, .mapa-controles input[type="search"] { border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 8px 12px; font-size: 13.5px; color: var(--ink); min-height: 38px; font-family: inherit; }
-      .mapa-controles input[type="search"] { min-width: 170px; }
+      .mapa-controles input[type="search"] { min-width: 240px; flex: 0 1 280px; }
       .mapa-legenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; color: var(--muted); margin: 0 2px 12px; align-items: center; }
       .mapa-legenda .item { display: inline-flex; align-items: center; gap: 6px; }
       .mapa-legenda .quad { width: 15px; height: 15px; border-radius: 4px; border: 1px solid rgba(0,0,0,.14); }
       .mapa-legenda .dica { margin-left: auto; font-size: 12.5px; }
-      .mapa-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: auto; max-height: 72vh; box-shadow: 0 1px 3px rgba(60,50,20,.06); }
-      .mapa-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+      .mapa-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: auto; max-height: 72vh; width: fit-content; max-width: 100%; box-shadow: 0 1px 3px rgba(60,50,20,.06); }
+      .mapa-table { border-collapse: separate; border-spacing: 0; width: auto; table-layout: fixed; font-size: 13px; }
+      .mapa-table col.col-dia { width: 92px; }
+      .mapa-table col.col-prof { width: 96px; }
+      .mapa-table col.col-vazia { width: 150px; }
+      .mapa-table th.vazia .nome { color: var(--muted); font-weight: 600; font-size: 12px; }
+      td.mapa-cell.vazia { background: #faf5e9; cursor: default; }
       .mapa-table th, .mapa-table td { border-bottom: 1px solid #eee5d0; border-right: 1px solid #f0e8d5; padding: 0; }
       .mapa-table thead th { position: sticky; background: var(--surface); z-index: 3; }
       .mapa-table tr.mapa-shifts th { top: 0; height: 34px; font-family: "Archivo", sans-serif; font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; text-align: center; color: #fff; border-right: 1px solid rgba(255,255,255,.25); }
@@ -284,7 +290,7 @@
       .mapa-table tr.sabado td { opacity: .78; }
       .mapa-table tr.domingo td { opacity: .55; }
       .mapa-table tr.semana-nova td { border-top: 2px solid var(--line-strong); }
-      td.mapa-cell { min-width: 79px; width: 79px; cursor: pointer; }
+      td.mapa-cell { width: 96px; max-width: 96px; cursor: pointer; }
       td.mapa-cell .cel-in { min-height: 42px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; }
       td.mapa-cell .codigo { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 12.5px; line-height: 1.15; }
       td.mapa-cell .hora { font-size: 10.5px; color: var(--muted); font-weight: 600; }
@@ -950,7 +956,7 @@
       }
       /* Tema Regência: idêntico à prévia do Mapa da Regência aprovada pelo
          Seik — creme #f6f1e5, papel #fffdf7, tinta #1d2b28, petróleo
-         #0f4c46/#0a3833, sidebar escura de 248px, Public Sans no texto,
+         #0f4c46/#0a3833, sidebar escura de 288px (prévia 248px + rodapé real), Public Sans no texto,
          Archivo nos títulos, IBM Plex Mono nos códigos do mapa. */
       :root[data-theme="regencia"] {
         color-scheme: light;
@@ -981,13 +987,13 @@
       :root[data-theme="regencia"][data-accent="grafite"] { --accent: #374151; --accent-dark: #1f2937; --accent-soft: #e8eaed; --accent-text: #ffffff; }
       :root[data-theme="regencia"] body { background: #f6f1e5; font-family: "Public Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.45; }
       :root[data-theme="regencia"] h1, :root[data-theme="regencia"] h2, :root[data-theme="regencia"] h3 { letter-spacing: -.01em; }
-      /* Estrutura da prévia: sidebar 248px, conteúdo até 1440px */
+      /* Estrutura da prévia: sidebar 288px, conteúdo até 1440px */
       @media (min-width: 761px) {
-        :root[data-theme="regencia"] .app { grid-template-columns: 248px minmax(0,1fr); }
+        :root[data-theme="regencia"] .app { grid-template-columns: 288px minmax(0,1fr); }
         :root[data-theme="regencia"] .main { padding: 22px 26px 60px; max-width: 1440px; }
       }
       /* Sidebar escura da prévia */
-      :root[data-theme="regencia"] .sidebar { background: #0a3833; border-right-color: #0a3833; color: #e9f2ec; padding: 20px 16px; gap: 18px; scrollbar-color: rgba(255,255,255,.35) transparent; }
+      :root[data-theme="regencia"] .sidebar { background: #0a3833; border-right-color: #0a3833; color: #e9f2ec; padding: 20px 18px; gap: 18px; scrollbar-color: rgba(255,255,255,.35) transparent; }
       :root[data-theme="regencia"] .side-label { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 17px; line-height: 1.25; color: #e9f2ec; padding: 0; }
       :root[data-theme="regencia"] .side-label small { display: block; font-family: "Public Sans", sans-serif; font-weight: 500; font-size: 12px; color: #a9c6ba; margin-top: 3px; }
       :root[data-theme="regencia"] .mode-switch { margin: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 3px; gap: 3px; }
@@ -1017,8 +1023,9 @@
       :root[data-theme="regencia"] .page-head { align-items: flex-end; gap: 14px; margin-bottom: 16px; }
       :root[data-theme="regencia"] .page-head h1 { font-size: 27px; font-weight: 800; }
       :root[data-theme="regencia"] .page-head .sub { color: #5c6d68; font-size: 14px; margin-top: 4px; max-width: 640px; }
-      :root[data-theme="regencia"] .page-head .setor-info { margin-left: auto; text-align: right; font-size: 13px; color: #5c6d68; }
-      :root[data-theme="regencia"] .page-head .setor-info strong { display: block; color: #1d2b28; font-size: 14.5px; }
+      :root[data-theme="regencia"] .page-head .setor-bloco { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+      :root[data-theme="regencia"] .page-head .setor-info { text-align: right; font-size: 13.5px; color: #5c6d68; line-height: 1.35; }
+      :root[data-theme="regencia"] .page-head .setor-info strong { display: block; color: #1d2b28; font-size: 16px; font-family: "Archivo", sans-serif; }
       :root[data-theme="regencia"] .btn { border: 1px solid #d3c8ab; background: #fffdf7; color: #1d2b28; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; font-family: "Public Sans", sans-serif; min-height: 38px; }
       :root[data-theme="regencia"] .btn:hover { border-color: #0f4c46; background: #fffdf7; }
       :root[data-theme="regencia"] .btn.primary { background: #0f4c46; border-color: #0f4c46; color: #fff; }
@@ -2303,6 +2310,7 @@
           a = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
           b = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
           label = a.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+          label = label.charAt(0).toUpperCase() + label.slice(1);
         }
         var days = [];
         for (var d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) days.push(secKey(d));
@@ -2330,13 +2338,20 @@
         var cols = [];
         ["manha", "tarde", "noite"].forEach(function (shift) {
           if (secMap.shift && secMap.shift !== shift) return;
+          var doTurno = [];
           D.teachers.forEach(function (t) {
             var sh = shiftsOf[t.id];
             var mine = Object.keys(sh).length ? !!sh[shift] : shift === "manha";
             if (!mine) return;
             if (secMap.teacher && secMap.teacher !== t.id) return;
-            cols.push({ teacher: t, shift: shift });
+            doTurno.push({ teacher: t, shift: shift });
           });
+          if (doTurno.length) { cols = cols.concat(doTurno); return; }
+          /* Turno sem delegação: continua visível, com os professores do
+             setor como colunas livres para o I.O. poder delegar nele. */
+          var livres = D.teachers.filter(function (t) { return !secMap.teacher || secMap.teacher === t.id; });
+          if (livres.length) livres.forEach(function (t) { cols.push({ teacher: t, shift: shift, livre: true }); });
+          else cols.push({ teacher: null, shift: shift, vazia: true });
         });
         function cellLessons(dateK, col) {
           return periodLessons.filter(function (l) {
@@ -2377,7 +2392,7 @@
         var ind = sectorMapStats(D, r, periodLessons);
         var atencoes = ind.filter(function (s) { return s.contract.hours != null && (s.pUtil > 100 || s.pUtil < 70); }).length;
         var turnosAtivos = {};
-        cols.forEach(function (c) { turnosAtivos[c.shift] = 1; });
+        periodLessons.forEach(function (l) { turnosAtivos[secShiftOfTime(l.start_time)] = 1; });
         h += '<div class="kpis">' +
           '<div class="card kpi"><span class="k-label">Professores no setor</span><span class="k-value">' + D.teachers.length + '</span><span class="k-hint">em ' + Object.keys(turnosAtivos).length + (Object.keys(turnosAtivos).length === 1 ? " turno" : " turnos") + '</span></div>' +
           '<div class="card kpi"><span class="k-label">Turmas ativas</span><span class="k-value">' + D.classes.length + '</span><span class="k-hint">' + esc(D.classes.map(function (c) { return c.name; }).slice(0, 5).join(" · ") || "nenhuma turma cadastrada") + '</span></div>' +
@@ -2425,14 +2440,17 @@
         var shiftCounts = { manha: 0, tarde: 0, noite: 0 };
         cols.forEach(function (c) { shiftCounts[c.shift]++; });
         var shiftCls = { manha: "mat", tarde: "vesp", noite: "not" };
-        h += '<div class="mapa-wrap"><table class="mapa-table"><thead><tr class="mapa-shifts"><th class="canto mapa-day">Dia</th>' +
+        h += '<div class="mapa-wrap"><table class="mapa-table"><colgroup><col class="col-dia">' +
+          cols.map(function (c) { return '<col class="' + (c.vazia ? "col-vazia" : "col-prof") + '">'; }).join("") +
+          '</colgroup><thead><tr class="mapa-shifts"><th class="canto mapa-day">Dia</th>' +
           ["manha", "tarde", "noite"].filter(function (s) { return shiftCounts[s]; }).map(function (s) {
             return '<th class="' + shiftCls[s] + '" colspan="' + shiftCounts[s] + '">' + secMapShiftLabel(s) + '</th>';
           }).join("") + '</tr><tr class="mapa-names"><th class="mapa-day"></th>' +
           cols.map(function (c) {
+            if (c.vazia) return '<th class="vazia"><span class="nome">sem professores neste turno</span></th>';
             var ct = secContract(c.teacher);
             return '<th><span class="nome">' + esc(c.teacher.name) + '</span><span class="contrato">' +
-              (ct.hours == null ? "sem contrato" : "contrato " + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "")) + '</span></th>';
+              (c.livre ? "livre neste turno" : ct.hours == null ? "sem contrato" : "contrato " + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "")) + '</span></th>';
           }).join("") + '</tr></thead><tbody>';
         r.days.forEach(function (dateK, di) {
           var d = new Date(dateK + "T12:00:00");
@@ -2447,6 +2465,7 @@
             String(d.getDate()).padStart(2, "0") + '</span><span class="sem">' + esc(sem) + '</span>' +
             (dateK === r.todayK ? '<span class="hoje-tag">HOJE</span>' : '') + '</td>' +
             cols.map(function (col) {
+              if (col.vazia) return '<td class="mapa-cell vazia"><div class="cel-in"></div></td>';
               var ls = cellLessons(dateK, col);
               var first = ls[0];
               var cls = "mapa-cell " + (first ? "tipo-" + lessonTipo(first) : "livre");
@@ -4462,8 +4481,9 @@
         }
         var cur = secCurrentSector();
         var html = '<div class="page-head"><div><h1>' + titles[page] + '</h1><div class="sub">' + subs[page] + '</div></div>' +
+          '<div class="setor-bloco">' +
           (cur ? '<div class="setor-info"><strong>' + esc(cur.name) + '</strong>' + esc(secInstName(cur.id) || "") + '</div>' : '') +
-          '<button class="btn small" id="secReload">Atualizar</button></div>';
+          '<button class="btn small" id="secReload">Atualizar</button></div></div>';
         html += sectorAdminHtml(page);
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
