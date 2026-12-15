@@ -351,6 +351,11 @@
       .ucs-seg button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); min-height: 38px; cursor: pointer; font-family: inherit; }
       .ucs-seg button.on { background: #0a3833; color: #fff; }
       .ucs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+      .sec-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+      .sec-pager-ctl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .sec-pager-ctl label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+      .sec-pager-ctl select { min-height: 36px; }
+      .sec-pager .btn[disabled] { opacity: .45; cursor: default; }
       .ucs-tcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; text-align: left; width: 100%; color: var(--ink); font-family: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
       .ucs-tcard:hover { border-color: var(--line-strong); box-shadow: 0 8px 22px rgba(29,42,38,.08); }
       .ucs-tcard-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -2420,6 +2425,30 @@
       var secVisao = { periodo: "mes", anchor: null, turno: "", professor: "", turma: "" }; /* dashboard da Visão geral */
       var secProfFilter = { vinculo: "", busca: "", turno: "", contrato: "" }; /* Professores: quadro/RPA */
       var secTurmaFilter = { situacao: "ativas", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas */
+      /* Paginação das listas do setor: 12 por página (12/24/48), para
+         centenas de turmas/professores não encherem a tela de uma vez.
+         KPIs e contadores seguem sobre o total filtrado. */
+      var secPager = { turmas: { page: 1, per: 12 }, profs: { page: 1, per: 12 }, ucs: { page: 1, per: 12 } };
+      function secPageSlice(key, list) {
+        var pg = secPager[key];
+        var pages = Math.max(1, Math.ceil(list.length / pg.per));
+        if (pg.page > pages) pg.page = pages;
+        if (pg.page < 1) pg.page = 1;
+        var start = (pg.page - 1) * pg.per;
+        return { items: list.slice(start, start + pg.per), start: list.length ? start + 1 : 0,
+                 end: Math.min(list.length, start + pg.per), total: list.length, pages: pages, page: pg.page, per: pg.per };
+      }
+      function secPagerHtml(key, pg, noun) {
+        if (!pg.total) return "";
+        return '<div class="sec-pager">' +
+          '<span class="card-sub">Mostrando <b>' + pg.start + '–' + pg.end + '</b> de <b>' + pg.total + '</b> ' + noun + '</span>' +
+          '<span class="sec-pager-ctl"><label>Por página <select data-sec-per="' + key + '" aria-label="Itens por página">' +
+          [12, 24, 48].map(function (n) { return '<option value="' + n + '"' + (pg.per === n ? " selected" : "") + '>' + n + '</option>'; }).join("") +
+          '</select></label>' +
+          '<button type="button" class="btn small" data-sec-page="' + key + ':prev"' + (pg.page <= 1 ? " disabled" : "") + '>‹ Anterior</button>' +
+          '<span class="card-sub">Página ' + pg.page + ' de ' + pg.pages + '</span>' +
+          '<button type="button" class="btn small" data-sec-page="' + key + ':next"' + (pg.page >= pg.pages ? " disabled" : "") + '>Próxima ›</button></span></div>';
+      }
       function secPageOfView(v) {
         return v === "setor-turmas" ? "turmas" : v === "setor-ucs" ? "ucs" :
                v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : "mapa";
@@ -4431,13 +4460,14 @@
               return '<button type="button" data-sec-uc-shift="' + sh + '" class="' + (secUcShiftFilter === sh ? "on" : "") + '">' + shiftLabel(sh) + '</button>';
             }).join("") + '</div></div>';
           var shown = D.classes.filter(function (c) { return !secUcShiftFilter || c.shift === secUcShiftFilter; });
+          var ucsPg = secPageSlice("ucs", shown);
           if (!D.classes.length) {
             h += '<div class="ucs-empty-state"><h3>Nenhuma turma neste setor ainda</h3>' +
               '<p>Cadastre as turmas na aba Turmas. Depois, cada U.C. nasce dentro da turma dela, aqui.</p></div>';
           } else if (!shown.length) {
             h += '<p class="ucs-empty-note">Nenhuma turma neste turno.</p>';
           } else {
-            h += '<div class="ucs-grid">' + shown.map(function (c) {
+            h += secPagerHtml("ucs", ucsPg, "turmas") + '<div class="ucs-grid">' + ucsPg.items.map(function (c) {
               var ucs = classUcs(c), x = totals(c), p = pct(x.d, x.w), room = classRoom(c), body;
               if (!ucs.length) {
                 body = '<p class="ucs-empty-note">Nenhuma U.C. ainda. Abra a turma para criar a primeira — ela já nasce associada a ' + esc(c.name) + '.</p>';
@@ -4452,7 +4482,7 @@
                 (c.shift ? '<span class="ucs-shift ' + shiftCls(c.shift) + '">' + shiftLabel(c.shift) + '</span>' : '') + '</div>' +
                 (room ? '<div class="room">' + esc(room) + '</div>' : '') + body +
                 '<div class="ucs-open-hint">Ver U.C.s desta turma →</div></button>';
-            }).join("") + '</div>';
+            }).join("") + '</div>' + secPagerHtml("ucs", ucsPg, "turmas");
           }
           return h;
         }
@@ -4560,6 +4590,7 @@
           if (tf.busca && secNormTxt(c.name).indexOf(secNormTxt(tf.busca)) < 0) return false;
           return true;
         });
+        var turmasPg = secPageSlice("turmas", turmasFiltradas);
         function segTurma(attr, val, label) {
           return '<button type="button" data-sec-turma-' + attr + '="' + val + '" class="' + (tf[attr] === val ? "ativo" : "") + '">' + label + '</button>';
         }
@@ -4587,8 +4618,8 @@
             }).join("") + '</select>' +
           '<input id="secTurmaBusca" type="search" placeholder="Buscar turma…" value="' + esc(tf.busca) + '" aria-label="Buscar turma">' +
           '<button class="btn small" id="secRelTurmas2">Relatório de turmas (CSV)</button></div>' +
-          '<div class="card-sub" style="margin-bottom:6px">Mostrando <b>' + turmasFiltradas.length + '</b> de ' + D.classes.length + ' turmas.</div>' +
-          (turmasFiltradas.length ? turmasFiltradas.map(function (c) {
+          secPagerHtml("turmas", turmasPg, "turmas filtradas") +
+          (turmasFiltradas.length ? turmasPg.items.map(function (c) {
             var cUcs = D.ucs.filter(function (u) { return u.class_id === c.id; });
             var st = secClassStatus(c);
             var stLabel = st === "ativa" ? "Ativa" : st === "finalizada" ? "Finalizada" : "Futura";
@@ -4658,6 +4689,7 @@
           if (pf.contrato === "sem" && secContract(t).hours != null) return false;
           return true;
         });
+        var profsPg = secPageSlice("profs", profsFiltrados);
         function segProf(val, label) {
           return '<button type="button" data-sec-prof-vinculo="' + val + '" class="' + (pf.vinculo === val ? "ativo" : "") + '">' + label + '</button>';
         }
@@ -4678,8 +4710,8 @@
             '<option value="com"' + (pf.contrato === "com" ? " selected" : "") + '>Com contrato configurado</option>' +
             '<option value="sem"' + (pf.contrato === "sem" ? " selected" : "") + '>Sem contrato configurado</option></select>' +
           '<button class="btn small" id="secRelRpa2">Relatório RPA (CSV)</button></div>' +
-          '<div class="card-sub" style="margin-bottom:6px">Mostrando <b>' + profsFiltrados.length + '</b> de ' + D.teachers.length + ' professores.</div>' +
-          (profsFiltrados.length ? profsFiltrados.map(function (t) {
+          secPagerHtml("profs", profsPg, "professores filtrados") +
+          (profsFiltrados.length ? profsPg.items.map(function (t) {
             var m = memberByTeacher[t.id];
             var c = secContract(t);
             var rpa = secRpaInfo(t);
@@ -4949,32 +4981,47 @@
         b = document.getElementById("secRelRpa"); if (b) b.addEventListener("click", function () { sectorReportRpaCsv(D); });
         b = document.getElementById("secRelRpa2"); if (b) b.addEventListener("click", function () { sectorReportRpaCsv(D); });
         b = document.getElementById("secRelPrint"); if (b) b.addEventListener("click", function () { sectorReportPrint(D); });
+        /* ---- Paginação das listas do setor ---- */
+        el.querySelectorAll("[data-sec-page]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var parts = btn.getAttribute("data-sec-page").split(":");
+            secPager[parts[0]].page += parts[1] === "next" ? 1 : -1;
+            rerender();
+          });
+        });
+        el.querySelectorAll("[data-sec-per]").forEach(function (sel) {
+          sel.addEventListener("change", function (ev) {
+            var pg = secPager[ev.currentTarget.getAttribute("data-sec-per")];
+            pg.per = Number(ev.currentTarget.value) || 12; pg.page = 1;
+            rerender();
+          });
+        });
         /* ---- Turmas: filtros da dashboard ---- */
         el.querySelectorAll("[data-sec-turma-situacao]").forEach(function (btn) {
-          btn.addEventListener("click", function () { secTurmaFilter.situacao = btn.getAttribute("data-sec-turma-situacao"); rerender(); });
+          btn.addEventListener("click", function () { secTurmaFilter.situacao = btn.getAttribute("data-sec-turma-situacao"); secPager.turmas.page = 1; rerender(); });
         });
         [["secTurmaTipo", "tipo"], ["secTurmaAno", "ano"], ["secTurmaMes", "mes"], ["secTurmaTurno", "turno"]].forEach(function (pair) {
           var n = document.getElementById(pair[0]);
-          if (n) n.addEventListener("change", function (ev) { secTurmaFilter[pair[1]] = ev.currentTarget.value; rerender(); });
+          if (n) n.addEventListener("change", function (ev) { secTurmaFilter[pair[1]] = ev.currentTarget.value; secPager.turmas.page = 1; rerender(); });
         });
         b = document.getElementById("secTurmaBusca");
         if (b) b.addEventListener("input", function (ev) {
-          secTurmaFilter.busca = ev.currentTarget.value;
+          secTurmaFilter.busca = ev.currentTarget.value; secPager.turmas.page = 1;
           var pos = ev.currentTarget.selectionStart; rerender();
           var n = document.getElementById("secTurmaBusca");
           if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
         });
         /* ---- Professores: filtros quadro/RPA ---- */
         el.querySelectorAll("[data-sec-prof-vinculo]").forEach(function (btn) {
-          btn.addEventListener("click", function () { secProfFilter.vinculo = btn.getAttribute("data-sec-prof-vinculo"); rerender(); });
+          btn.addEventListener("click", function () { secProfFilter.vinculo = btn.getAttribute("data-sec-prof-vinculo"); secPager.profs.page = 1; rerender(); });
         });
         [["secProfTurno", "turno"], ["secProfContrato", "contrato"]].forEach(function (pair) {
           var n = document.getElementById(pair[0]);
-          if (n) n.addEventListener("change", function (ev) { secProfFilter[pair[1]] = ev.currentTarget.value; rerender(); });
+          if (n) n.addEventListener("change", function (ev) { secProfFilter[pair[1]] = ev.currentTarget.value; secPager.profs.page = 1; rerender(); });
         });
         b = document.getElementById("secProfBusca");
         if (b) b.addEventListener("input", function (ev) {
-          secProfFilter.busca = ev.currentTarget.value;
+          secProfFilter.busca = ev.currentTarget.value; secPager.profs.page = 1;
           var pos = ev.currentTarget.selectionStart; rerender();
           var n = document.getElementById("secProfBusca");
           if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
@@ -5145,7 +5192,7 @@
         b = document.getElementById("secUcBack");
         if (b) b.addEventListener("click", function () { secUcClassFilter = null; secUcFlash = null; rerender(); window.scrollTo(0, 0); });
         el.querySelectorAll("[data-sec-uc-shift]").forEach(function (btn) {
-          btn.addEventListener("click", function () { secUcShiftFilter = btn.getAttribute("data-sec-uc-shift"); rerender(); });
+          btn.addEventListener("click", function () { secUcShiftFilter = btn.getAttribute("data-sec-uc-shift"); secPager.ucs.page = 1; rerender(); });
         });
         (function () {
           var input = document.getElementById("secUcSearch");
