@@ -21,7 +21,7 @@
     <title>Controle de Turmas e Professores — controleturmas.com.br</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
       /* Aplica tema/config salvos antes da pintura, para não piscar */
       try {
@@ -244,35 +244,91 @@
       }
       :root[data-theme="foundra-light"] .side-label { color: rgba(238,247,238,.55); }
 
-      /* Mapa da Regência (modo I.O.) */
-      .mapa-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); max-height: 72vh; }
-      .mapa-table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: 12.5px; }
-      .mapa-table th, .mapa-table td { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
-      .mapa-table thead th { position: sticky; top: 0; background: var(--accent-soft); z-index: 3; text-align: center; font-family: Archivo, sans-serif; }
-      .mapa-table thead tr.mapa-shifts th { background: var(--accent); color: var(--accent-text); }
-      .mapa-table thead tr.mapa-names th { top: 30px; }
-      .mapa-day { position: sticky; left: 0; background: var(--surface); z-index: 2; white-space: nowrap; font-weight: 700; min-width: 92px; }
-      thead .mapa-day { z-index: 4; background: var(--accent-soft); }
-      .mapa-cell { cursor: pointer; min-width: 108px; height: 46px; }
-      .mapa-cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
-      .mapa-cell.hoje { background: var(--accent-soft); }
-      .mapa-cell.fds { opacity: .55; }
-      .mapa-tag { display: block; border-radius: 8px; padding: 3px 6px; margin: 2px 0; font-weight: 700; line-height: 1.25; }
-      .mapa-tag small { display: block; font-weight: 600; opacity: .85; }
-      .mapa-aula { background: #dcebe4; color: #0c4a42; }
-      .mapa-seduc { background: #fde8c8; color: #7a4a00; }
-      .mapa-plan { background: #e3e0f5; color: #403a7a; }
-      .mapa-outra { background: #f3d9e2; color: #7a2a44; }
-      .mapa-legend { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-      .mapa-legend span { border-radius: 8px; padding: 3px 8px; font-weight: 700; font-size: 12px; }
-      .mapa-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
-      .mapa-filters select, .mapa-filters input { max-width: 230px; }
-      .mapa-ind { overflow: auto; }
-      .mapa-ind table { border-collapse: collapse; min-width: 820px; width: 100%; font-size: 13px; }
-      .mapa-ind th, .mapa-ind td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: right; white-space: nowrap; }
-      .mapa-ind th:first-child, .mapa-ind td:first-child { text-align: left; }
-      .mapa-bar { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--line); min-width: 150px; }
-      .mapa-bar i { display: block; height: 100%; }
+      /* Mapa da Regência (modo I.O.) — desenho idêntico à prévia aprovada:
+         controles em caixas papel, legenda com quadradinhos, grade com
+         cabeçalho de turnos colorido, células cheias por tipo com código
+         mono e horário, indicadores em cards. */
+      .mapa-controles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+      .mapa-mes-nav { display: flex; align-items: center; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 4px; }
+      .mapa-mes-nav button { border: 0; background: transparent; border-radius: 8px; width: 36px; min-height: 34px; font-size: 17px; color: var(--accent); font-weight: 700; cursor: pointer; }
+      .mapa-mes-nav button:hover { background: var(--accent-soft); }
+      .mapa-mes-nav .mes { font-family: "Archivo", sans-serif; font-weight: 700; font-size: 15.5px; min-width: 138px; text-align: center; text-transform: capitalize; }
+      .mapa-segmentos { display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 4px; gap: 3px; flex-wrap: wrap; }
+      .mapa-segmentos button { border: 0; background: transparent; border-radius: 8px; padding: 6px 13px; font-weight: 600; font-size: 13.5px; color: var(--muted); min-height: 34px; cursor: pointer; font-family: inherit; }
+      .mapa-segmentos button.ativo { background: var(--accent); color: #fff; }
+      .mapa-controles select, .mapa-controles input[type="search"] { border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 8px 12px; font-size: 13.5px; color: var(--ink); min-height: 38px; font-family: inherit; }
+      .mapa-controles input[type="search"] { min-width: 170px; }
+      .mapa-legenda { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 12.5px; color: var(--muted); margin: 0 2px 12px; align-items: center; }
+      .mapa-legenda .item { display: inline-flex; align-items: center; gap: 6px; }
+      .mapa-legenda .quad { width: 15px; height: 15px; border-radius: 4px; border: 1px solid rgba(0,0,0,.14); }
+      .mapa-legenda .dica { margin-left: auto; font-size: 12.5px; }
+      .mapa-wrap { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: auto; max-height: 72vh; box-shadow: 0 1px 3px rgba(60,50,20,.06); }
+      .mapa-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 13px; }
+      .mapa-table th, .mapa-table td { border-bottom: 1px solid #eee5d0; border-right: 1px solid #f0e8d5; padding: 0; }
+      .mapa-table thead th { position: sticky; background: var(--surface); z-index: 3; }
+      .mapa-table tr.mapa-shifts th { top: 0; height: 34px; font-family: "Archivo", sans-serif; font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; text-align: center; color: #fff; border-right: 1px solid rgba(255,255,255,.25); }
+      .mapa-table tr.mapa-shifts th.mat { background: #2e7d6b; }
+      .mapa-table tr.mapa-shifts th.vesp { background: #b97a12; }
+      .mapa-table tr.mapa-shifts th.not { background: #3d4a7a; }
+      .mapa-table tr.mapa-shifts th.canto { background: var(--surface); color: var(--muted); letter-spacing: .02em; text-transform: none; font-family: "Public Sans", sans-serif; font-weight: 600; }
+      .mapa-table tr.mapa-names th { top: 34px; padding: 9px 6px 8px; text-align: center; vertical-align: top; box-shadow: 0 1px 0 var(--line); }
+      .mapa-table tr.mapa-names th .nome { font-weight: 700; font-size: 13px; display: block; line-height: 1.2; }
+      .mapa-table tr.mapa-names th .contrato { font-size: 11px; color: var(--muted); font-weight: 600; }
+      .mapa-day { position: sticky; left: 0; background: var(--surface); z-index: 2; min-width: 92px; width: 92px; padding: 7px 10px !important; white-space: nowrap; }
+      thead .mapa-day { z-index: 4; }
+      .mapa-day .dia { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 15px; }
+      .mapa-day .sem { color: var(--muted); font-size: 12px; text-transform: capitalize; margin-left: 5px; }
+      .mapa-day .hoje-tag { display: inline-block; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; letter-spacing: .05em; }
+      .mapa-table tr.hoje td { background: #fbf3da; }
+      .mapa-table tr.hoje td.mapa-day { background: #fbf3da; box-shadow: inset 3px 0 0 #e8b64c; }
+      .mapa-table tr.sabado td { opacity: .78; }
+      .mapa-table tr.domingo td { opacity: .55; }
+      .mapa-table tr.semana-nova td { border-top: 2px solid var(--line-strong); }
+      td.mapa-cell { min-width: 79px; width: 79px; cursor: pointer; }
+      td.mapa-cell .cel-in { min-height: 42px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; }
+      td.mapa-cell .codigo { font-family: "IBM Plex Mono", monospace; font-weight: 600; font-size: 12.5px; line-height: 1.15; }
+      td.mapa-cell .hora { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+      td.mapa-cell.tipo-tecnica { background: #cfe6dd; } td.mapa-cell.tipo-tecnica .codigo { color: #0c4a3f; }
+      td.mapa-cell.tipo-seduc { background: #f7e3ba; } td.mapa-cell.tipo-seduc .codigo { color: #7a5205; }
+      td.mapa-cell.tipo-sesi { background: #dcebcf; } td.mapa-cell.tipo-sesi .codigo { color: #2c5a29; }
+      td.mapa-cell.tipo-curta { background: #f6d9d4; } td.mapa-cell.tipo-curta .codigo { color: #7e2a3a; }
+      td.mapa-cell.tipo-planejamento { background: #e0def2; } td.mapa-cell.tipo-planejamento .codigo { color: #403d78; font-size: 9.5px; }
+      td.mapa-cell.tipo-outra { background: #f6d9d4; } td.mapa-cell.tipo-outra .codigo { color: #7e2a3a; }
+      td.mapa-cell.livre .cel-in { color: #c9bfa4; font-size: 16px; }
+      td.mapa-cell:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+      td.mapa-cell.apagada { opacity: .22; }
+      td.mapa-cell.achada { outline: 2px solid #b97a12; outline-offset: -2px; }
+      /* Indicadores por professor em cards, como na prévia */
+      .mapa-secao { margin-top: 26px; }
+      .mapa-secao > h2 { font-size: 19px; font-weight: 800; margin: 0; }
+      .mapa-secao > p { color: var(--muted); font-size: 13.5px; margin: 4px 0 14px; max-width: 720px; }
+      .mapa-indicadores { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 12px; }
+      .mapa-ind { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 15px 16px; }
+      .mapa-ind .topo { display: flex; align-items: baseline; gap: 8px; }
+      .mapa-ind .nome { font-weight: 700; font-size: 15px; }
+      .mapa-ind .contrato { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
+      .mapa-ind .turnos-prof { font-size: 12px; color: var(--muted); margin-top: 1px; }
+      .mapa-ind .barra { display: flex; height: 9px; background: #eee5d0; border-radius: 99px; margin: 12px 0 6px; overflow: hidden; }
+      .mapa-ind .barra i { display: block; height: 100%; }
+      .mapa-ind .barra-rot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+      .mapa-ind .barra-rot strong { color: var(--ink); }
+      .mapa-ind .dist { font-size: 12px; color: var(--muted); margin-top: 6px; }
+      .mapa-ind .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; text-align: center; }
+      .mapa-ind .nums div { background: #faf5e9; border-radius: 9px; padding: 7px 2px; }
+      .mapa-ind .nums b { display: block; font-family: "Archivo", sans-serif; font-size: 15px; }
+      .mapa-ind .nums span { font-size: 10.5px; color: var(--muted); font-weight: 600; line-height: 1.15; display: block; }
+      .mapa-ind .selo { margin-top: 11px; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 6px 9px; text-align: center; }
+      .mapa-ind .selo.ok { background: #dcebcf; color: #2c5a29; }
+      .mapa-ind .selo.baixo { background: #fdf3d7; color: #7a5a08; }
+      .mapa-ind .selo.alto { background: #f9e2df; color: #b3261e; }
+      @media (max-width: 860px) {
+        .mapa-day { min-width: 78px; width: 78px; }
+        .mapa-day .sem { display: block; margin: 0; }
+        td.mapa-cell { min-width: 84px; }
+        .mapa-wrap { max-height: 66vh; }
+        .mapa-legenda .dica { display: none; }
+        .mapa-controles select, .mapa-controles input[type="search"] { flex: 1; min-width: 140px; }
+      }
       .mode-switch { display: flex; gap: 4px; margin: 2px 12px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
       .mode-switch button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
       .mode-switch button.active { background: var(--accent, #0c7a5c); color: #fff; }
@@ -892,43 +948,89 @@
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
       }
-      /* Tema Regência: o visual da prévia do Mapa da Regência — creme quente,
-         verde-petróleo, cartões brancos suaves e as cores por tipo do mapa
-         (aula, SEDUC, planejamento, outra atividade). Só aparência. */
+      /* Tema Regência: idêntico à prévia do Mapa da Regência aprovada pelo
+         Seik — creme #f6f1e5, papel #fffdf7, tinta #1d2b28, petróleo
+         #0f4c46/#0a3833, sidebar escura de 248px, Public Sans no texto,
+         Archivo nos títulos, IBM Plex Mono nos códigos do mapa. */
       :root[data-theme="regencia"] {
         color-scheme: light;
-        --bg: #f7f3ea;
+        --bg: #f6f1e5;
         --bg-soft: #efe8d8;
-        --surface: #fffdf8;
-        --surface-2: #f3edde;
-        --ink: #1e2a27;
-        --ink-2: #44564f;
-        --muted: #5d6d67;
-        --line: #e0d7c2;
-        --line-strong: #c9bc9c;
-        --accent: #0c4a42;
-        --accent-dark: #093a34;
+        --surface: #fffdf7;
+        --surface-2: #faf5e9;
+        --ink: #1d2b28;
+        --ink-2: #3d4f4a;
+        --muted: #5c6d68;
+        --line: #e2d9c6;
+        --line-2: #eee5d0;
+        --line-strong: #d3c8ab;
+        --accent: #0f4c46;
+        --accent-dark: #0a3833;
         --accent-soft: #dcebe4;
         --accent-text: #ffffff;
-        --amber: #b45309; --amber-soft: #fde8c8;
-        --red: #dc2626; --red-soft: #fee2e2;
-        --blue: #0e7c6b; --blue-soft: #ccfbf1;
-        --night: #4338ca; --night-soft: #e3e0f5;
-        --shadow: 0 10px 28px rgba(60,50,25,.10);
-        --radius: 16px;
+        --amber: #b97a12; --amber-soft: #f7e3ba;
+        --red: #b3261e; --red-soft: #f9e2df;
+        --blue: #2e7d6b; --blue-soft: #cfe6dd;
+        --night: #3d4a7a; --night-soft: #e0def2;
+        --shadow: 0 1px 3px rgba(60,50,20,.06);
+        --radius: 14px;
       }
       :root[data-theme="regencia"][data-accent="azul"] { --accent: #1d4ed8; --accent-dark: #1e40af; --accent-soft: #e3e9f8; --accent-text: #ffffff; }
       :root[data-theme="regencia"][data-accent="laranja"] { --accent: #b45309; --accent-dark: #92400e; --accent-soft: #f7ecdc; --accent-text: #ffffff; }
       :root[data-theme="regencia"][data-accent="vinho"] { --accent: #881337; --accent-dark: #6d0f2b; --accent-soft: #f6e3e9; --accent-text: #ffffff; }
       :root[data-theme="regencia"][data-accent="grafite"] { --accent: #374151; --accent-dark: #1f2937; --accent-soft: #e8eaed; --accent-text: #ffffff; }
-      :root[data-theme="regencia"] body { background: linear-gradient(180deg, #faf6ec 0%, #f3edde 100%); background-attachment: fixed; }
-      :root[data-theme="regencia"] .sidebar { background: #fbf8f0; border-right-color: var(--line); }
-      :root[data-theme="regencia"] .nav-btn { border-radius: 999px; }
-      :root[data-theme="regencia"] .btn { border-radius: 999px; }
-      :root[data-theme="regencia"] .mapa-aula { background: #dcebe4; color: #0c4a42; }
-      :root[data-theme="regencia"] .mapa-seduc { background: #fde8c8; color: #7a4a00; }
-      :root[data-theme="regencia"] .mapa-plan { background: #e3e0f5; color: #403a7a; }
-      :root[data-theme="regencia"] .mapa-outra { background: #f3d9e2; color: #7a2a44; }
+      :root[data-theme="regencia"] body { background: #f6f1e5; font-family: "Public Sans", system-ui, sans-serif; font-size: 15px; line-height: 1.45; }
+      :root[data-theme="regencia"] h1, :root[data-theme="regencia"] h2, :root[data-theme="regencia"] h3 { letter-spacing: -.01em; }
+      /* Estrutura da prévia: sidebar 248px, conteúdo até 1440px */
+      @media (min-width: 761px) {
+        :root[data-theme="regencia"] .app { grid-template-columns: 248px minmax(0,1fr); }
+        :root[data-theme="regencia"] .main { padding: 22px 26px 60px; max-width: 1440px; }
+      }
+      /* Sidebar escura da prévia */
+      :root[data-theme="regencia"] .sidebar { background: #0a3833; border-right-color: #0a3833; color: #e9f2ec; padding: 20px 16px; gap: 18px; scrollbar-color: rgba(255,255,255,.35) transparent; }
+      :root[data-theme="regencia"] .side-label { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 17px; line-height: 1.25; color: #e9f2ec; padding: 0; }
+      :root[data-theme="regencia"] .side-label small { display: block; font-family: "Public Sans", sans-serif; font-weight: 500; font-size: 12px; color: #a9c6ba; margin-top: 3px; }
+      :root[data-theme="regencia"] .mode-switch { margin: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 3px; gap: 3px; }
+      :root[data-theme="regencia"] .mode-switch button { color: #c4d9cf; border-radius: 7px; font-size: 12.5px; font-weight: 600; padding: 6px 2px; min-height: 34px; }
+      :root[data-theme="regencia"] .mode-switch button.active { background: #f6f1e5; color: #0a3833; }
+      :root[data-theme="regencia"] .side-nav { gap: 4px; }
+      :root[data-theme="regencia"] .nav-btn { gap: 8px; border-radius: 10px; padding: 10px 12px; font-family: "Public Sans", sans-serif; font-weight: 600; font-size: 13.5px; color: #d7e7de; min-height: 0; }
+      :root[data-theme="regencia"] .nav-btn:hover { background: rgba(255,255,255,.07); }
+      :root[data-theme="regencia"] .nav-btn.active { background: #0f4c46; color: #fff; box-shadow: inset 3px 0 0 #e8b64c; }
+      :root[data-theme="regencia"] .nav-btn.active:hover { background: #0f4c46; }
+      :root[data-theme="regencia"] .nav-btn .novo { margin-left: auto; flex: none; background: #e8b64c; color: #3a2a05; font-size: 10.5px; font-weight: 800; border-radius: 99px; padding: 2px 7px; letter-spacing: .04em; }
+      :root[data-theme="regencia"] .side-search input { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.20); color: #fff; border-radius: 10px; }
+      :root[data-theme="regencia"] .side-search input::placeholder { color: rgba(233,242,236,.55); }
+      :root[data-theme="regencia"] .side-search svg { color: rgba(233,242,236,.65); }
+      :root[data-theme="regencia"] .side-foot { border-top: 1px solid rgba(255,255,255,.14); padding-top: 14px; }
+      :root[data-theme="regencia"] .side-foot button { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.18); color: #e9f2ec; border-radius: 10px; font-size: 12.5px; }
+      :root[data-theme="regencia"] .side-foot button:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.28); }
+      :root[data-theme="regencia"] .side-user { background: transparent; border-color: rgba(255,255,255,.18); color: #e9f2ec; }
+      :root[data-theme="regencia"] .side-user:hover { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.28); }
+      :root[data-theme="regencia"] .side-user span span { color: #a9c6ba !important; }
+      :root[data-theme="regencia"] .sidebar .avatar { background: rgba(255,255,255,.16); color: #fff; }
+      :root[data-theme="regencia"] .side-foot .danger { color: #f2b8b2; }
+      :root[data-theme="regencia"] .mobile-nav { background: #0a3833; border-top-color: #0a3833; }
+      :root[data-theme="regencia"] .mobile-nav button { color: rgba(233,242,236,.62); }
+      :root[data-theme="regencia"] .mobile-nav button.active { color: #fff; }
+      /* Cabeçalho de página, botões e cards da prévia */
+      :root[data-theme="regencia"] .page-head { align-items: flex-end; gap: 14px; margin-bottom: 16px; }
+      :root[data-theme="regencia"] .page-head h1 { font-size: 27px; font-weight: 800; }
+      :root[data-theme="regencia"] .page-head .sub { color: #5c6d68; font-size: 14px; margin-top: 4px; max-width: 640px; }
+      :root[data-theme="regencia"] .page-head .setor-info { margin-left: auto; text-align: right; font-size: 13px; color: #5c6d68; }
+      :root[data-theme="regencia"] .page-head .setor-info strong { display: block; color: #1d2b28; font-size: 14.5px; }
+      :root[data-theme="regencia"] .btn { border: 1px solid #d3c8ab; background: #fffdf7; color: #1d2b28; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; font-family: "Public Sans", sans-serif; min-height: 38px; }
+      :root[data-theme="regencia"] .btn:hover { border-color: #0f4c46; background: #fffdf7; }
+      :root[data-theme="regencia"] .btn.primary { background: #0f4c46; border-color: #0f4c46; color: #fff; }
+      :root[data-theme="regencia"] .btn.primary:hover { background: #0a3833; border-color: #0a3833; }
+      :root[data-theme="regencia"] .btn.small { min-height: 34px; padding: 5px 11px; font-size: 12.5px; border-radius: 10px; }
+      :root[data-theme="regencia"] .card { box-shadow: none; }
+      :root[data-theme="regencia"] .kpis { gap: 12px; margin-bottom: 18px; }
+      :root[data-theme="regencia"] .kpi { text-align: left; align-items: flex-start; padding: 14px 16px; }
+      :root[data-theme="regencia"] .kpi .k-label { order: 1; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5c6d68; margin-top: 0; }
+      :root[data-theme="regencia"] .kpi .k-value { order: 2; font-size: 28px; color: #1d2b28; margin-top: 2px; }
+      :root[data-theme="regencia"] .kpi .k-hint { order: 3; font-size: 12.5px; color: #5c6d68; }
+      :root[data-theme="regencia"] .kpi.alerta .k-value { color: #b97a12; }
       /* Na impressão, os temas novos usam a paleta clara no papel */
       @media print {
         :root[data-theme="raveno"], :root[data-theme="skeuo"], :root[data-theme="neon-lime"], :root[data-theme="glass-blue"] {
@@ -2224,7 +2326,7 @@
           var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
           if (c && c.shift) shiftsOf[u.teacher_id][c.shift] = 1;
         });
-        var search = secMap.search.toLowerCase();
+        var search = secMap.search.trim().toLowerCase();
         var cols = [];
         ["manha", "tarde", "noite"].forEach(function (shift) {
           if (secMap.shift && secMap.shift !== shift) return;
@@ -2233,121 +2335,201 @@
             var mine = Object.keys(sh).length ? !!sh[shift] : shift === "manha";
             if (!mine) return;
             if (secMap.teacher && secMap.teacher !== t.id) return;
-            if (search && (t.name + " " + t.email).toLowerCase().indexOf(search) < 0) return;
             cols.push({ teacher: t, shift: shift });
           });
         });
         function cellLessons(dateK, col) {
           return periodLessons.filter(function (l) {
-            if (l.lesson_date !== dateK || secLessonTeacherId(l) !== col.teacher.id) return false;
-            if (secShiftOfTime(l.start_time) !== col.shift) return false;
-            if (secMap.classId) { var u = ucById[l.uc_id]; if (!u || u.class_id !== secMap.classId) return false; }
-            return true;
-          }).sort(function (a, b) { return a.start_time < b.start_time ? -1 : 1; });
+            return l.lesson_date === dateK && secLessonTeacherId(l) === col.teacher.id && secShiftOfTime(l.start_time) === col.shift;
+          }).sort(function (x, y) { return x.start_time < y.start_time ? -1 : 1; });
         }
-        function tagHtml(l) {
-          var u = ucById[l.uc_id];
-          var type = secLessonType(l);
-          var cls = type === "planejamento" ? "mapa-plan" : type === "outra" ? "mapa-outra"
-            : (u && /seduc|sesi/i.test(secClassName(u.class_id) + " " + u.name)) ? "mapa-seduc" : "mapa-aula";
-          var title = type === "planejamento" ? (l.activity_label || "PLANEJAMENTO")
-            : type === "outra" ? (l.activity_label || "Outra atividade")
-            : (u ? secClassName(u.class_id) : "Aula");
-          var sub = secTime(l.start_time) + "–" + secTime(l.end_time) + (u && type === "aula" ? " · " + u.name : "") + (l.room ? " · " + l.room : "");
-          return '<span class="mapa-tag ' + cls + '">' + esc(title) + '<small>' + esc(sub) + '</small></span>';
+        function lessonTipo(l) {
+          var u = ucById[l.uc_id], type = secLessonType(l);
+          if (type === "planejamento") return "planejamento";
+          if (type === "outra") return "outra";
+          var nome = u ? (secClassName(u.class_id) + " " + u.name) : "";
+          if (/seduc/i.test(nome)) return "seduc";
+          if (/sesi/i.test(nome)) return "sesi";
+          if (/\bopl\b|curso curto/i.test(nome)) return "curta";
+          return "tecnica";
         }
+        function lessonCodigo(l) {
+          var u = ucById[l.uc_id], type = secLessonType(l);
+          if (type === "planejamento") return l.activity_label || "PLANEJAMENTO";
+          if (type === "outra") return l.activity_label || "Outra atividade";
+          return u ? secClassName(u.class_id) : "Aula";
+        }
+        function horaCurta(t) { return secTime(t).replace(":00", "h").replace(":", "h"); }
         var h = "";
         if (!sectorData.mapa) {
           h += '<div class="card card-pad" style="margin-bottom:12px"><div class="card-sub"><b>Planejamento e outras atividades</b> entram no mapa assim que a ativação do banco for concluída pelo administrador. Por enquanto o mapa mostra e delega aulas normalmente.</div></div>';
         }
-        h += '<div class="mapa-filters">' +
-          '<button class="btn small" id="mapPrev">‹ Anterior</button>' +
-          '<b style="text-transform:capitalize">' + esc(r.label) + '</b>' +
-          '<button class="btn small" id="mapNext">Próximo ›</button>' +
+        /* Resumo no topo, como na prévia */
+        var totSala = 0, totPlan = 0, totOutras = 0;
+        periodLessons.forEach(function (l) {
+          var type = secLessonType(l);
+          if (type === "planejamento") totPlan += secHours(l);
+          else if (type === "outra") totOutras += secHours(l);
+          else totSala += secHours(l);
+        });
+        var totGeral = totSala + totPlan + totOutras;
+        var pctSalaMedio = totGeral > 0 ? Math.round(totSala / totGeral * 100) : 0;
+        var ind = sectorMapStats(D, r, periodLessons);
+        var atencoes = ind.filter(function (s) { return s.contract.hours != null && (s.pUtil > 100 || s.pUtil < 70); }).length;
+        var turnosAtivos = {};
+        cols.forEach(function (c) { turnosAtivos[c.shift] = 1; });
+        h += '<div class="kpis">' +
+          '<div class="card kpi"><span class="k-label">Professores no setor</span><span class="k-value">' + D.teachers.length + '</span><span class="k-hint">em ' + Object.keys(turnosAtivos).length + (Object.keys(turnosAtivos).length === 1 ? " turno" : " turnos") + '</span></div>' +
+          '<div class="card kpi"><span class="k-label">Turmas ativas</span><span class="k-value">' + D.classes.length + '</span><span class="k-hint">' + esc(D.classes.map(function (c) { return c.name; }).slice(0, 5).join(" · ") || "nenhuma turma cadastrada") + '</span></div>' +
+          '<div class="card kpi"><span class="k-label">% médio em sala</span><span class="k-value">' + pctSalaMedio + '%</span><span class="k-hint">do tempo delegado no período</span></div>' +
+          '<div class="card kpi' + (atencoes ? " alerta" : "") + '"><span class="k-label">Atenções de jornada</span><span class="k-value">' + atencoes + '</span><span class="k-hint">professor(es) fora da meta do contrato</span></div>' +
+          '</div>';
+        /* Controles da prévia: navegação do período, segmentos de turno,
+           professor, turma e busca (período/Hoje são recursos reais). */
+        h += '<div class="mapa-controles">' +
+          '<div class="mapa-mes-nav"><button type="button" id="mapPrev" aria-label="Período anterior">‹</button>' +
+          '<span class="mes">' + esc(r.label) + '</span>' +
+          '<button type="button" id="mapNext" aria-label="Próximo período">›</button></div>' +
           '<button class="btn small" id="mapToday">Hoje</button>' +
           '<select id="mapPeriod" aria-label="Período">' +
             '<option value="mes"' + (secMap.period === "mes" ? " selected" : "") + '>Mês</option>' +
             '<option value="semana"' + (secMap.period === "semana" ? " selected" : "") + '>Semana</option>' +
             '<option value="ciclo"' + (secMap.period === "ciclo" ? " selected" : "") + '>Ciclo 21→20</option></select>' +
-          '<select id="mapShift" aria-label="Turno"><option value="">Todos os turnos</option>' +
-            ["manha", "tarde", "noite"].map(function (s) { return '<option value="' + s + '"' + (secMap.shift === s ? " selected" : "") + '>' + secMapShiftLabel(s) + '</option>'; }).join("") + '</select>' +
-          '<select id="mapTeacher" aria-label="Professor"><option value="">Todos os professores</option>' +
+          '<div class="mapa-segmentos" role="group" aria-label="Filtrar por turno">' +
+            '<button type="button" data-map-shift="" class="' + (!secMap.shift ? "ativo" : "") + '">Todos</button>' +
+            ["manha", "tarde", "noite"].map(function (s) {
+              return '<button type="button" data-map-shift="' + s + '" class="' + (secMap.shift === s ? "ativo" : "") + '">' + secMapShiftLabel(s) + '</button>';
+            }).join("") + '</div>' +
+          '<select id="mapTeacher" aria-label="Filtrar por professor"><option value="">Todos os professores</option>' +
             D.teachers.map(function (t) { return '<option value="' + t.id + '"' + (secMap.teacher === t.id ? " selected" : "") + '>' + esc(t.name) + '</option>'; }).join("") + '</select>' +
-          '<select id="mapClass" aria-label="Turma"><option value="">Todas as turmas</option>' +
+          '<select id="mapClass" aria-label="Filtrar por turma"><option value="">Todas as turmas</option>' +
             D.classes.map(function (c) { return '<option value="' + c.id + '"' + (secMap.classId === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>' +
-          '<input id="mapSearch" type="search" placeholder="Buscar professor…" value="' + esc(secMap.search) + '" aria-label="Buscar professor">' +
+          '<input id="mapSearch" type="search" placeholder="Buscar professor ou turma…" value="' + esc(secMap.search) + '" aria-label="Buscar">' +
           '</div>';
-        h += '<div class="mapa-legend"><span class="mapa-aula">Aula em sala</span><span class="mapa-seduc">SEDUC / SESI</span><span class="mapa-plan">Planejamento</span><span class="mapa-outra">Outra atividade</span><span class="card-sub">Clique numa célula para delegar ou editar.</span></div>';
+        h += '<div class="mapa-legenda">' +
+          '<span class="item"><span class="quad" style="background:#cfe6dd"></span>Turma técnica</span>' +
+          '<span class="item"><span class="quad" style="background:#f7e3ba"></span>SEDUC / Ensino Médio</span>' +
+          '<span class="item"><span class="quad" style="background:#dcebcf"></span>SESI</span>' +
+          '<span class="item"><span class="quad" style="background:#f6d9d4"></span>Curso curto (OPL) / outra atividade</span>' +
+          '<span class="item"><span class="quad" style="background:#e0def2"></span>Planejamento</span>' +
+          '<span class="item"><span class="quad" style="background:#fff"></span>Livre</span>' +
+          '<span class="dica">Clique numa célula para delegar ou editar aquele dia</span></div>';
         if (!D.teachers.length) {
           h += '<div class="card"><div class="empty"><b>Nenhum professor no setor</b>Vincule professores na página Professores para o mapa ganhar colunas.</div></div>';
           return h;
         }
         if (!cols.length) {
-          h += '<div class="card"><div class="empty"><b>Nenhum professor com esses filtros</b>Limpe o turno, o professor ou a busca para ver o mapa inteiro.</div></div>';
-          return h + sectorMapIndicatorsHtml(D, r, periodLessons);
+          h += '<div class="card"><div class="empty"><b>Nenhum professor com esses filtros</b>Limpe o turno ou o professor para ver o mapa inteiro.</div></div>';
+          return h + sectorMapIndicatorsHtml(D, r, periodLessons, ind);
         }
         var shiftCounts = { manha: 0, tarde: 0, noite: 0 };
         cols.forEach(function (c) { shiftCounts[c.shift]++; });
-        h += '<div class="mapa-wrap"><table class="mapa-table"><thead><tr class="mapa-shifts"><th class="mapa-day">Dia</th>' +
+        var shiftCls = { manha: "mat", tarde: "vesp", noite: "not" };
+        h += '<div class="mapa-wrap"><table class="mapa-table"><thead><tr class="mapa-shifts"><th class="canto mapa-day">Dia</th>' +
           ["manha", "tarde", "noite"].filter(function (s) { return shiftCounts[s]; }).map(function (s) {
-            return '<th colspan="' + shiftCounts[s] + '">' + secMapShiftLabel(s) + '</th>';
+            return '<th class="' + shiftCls[s] + '" colspan="' + shiftCounts[s] + '">' + secMapShiftLabel(s) + '</th>';
           }).join("") + '</tr><tr class="mapa-names"><th class="mapa-day"></th>' +
-          cols.map(function (c) { return '<th>' + esc(c.teacher.name) + '</th>'; }).join("") + '</tr></thead><tbody>';
-        r.days.forEach(function (dateK) {
+          cols.map(function (c) {
+            var ct = secContract(c.teacher);
+            return '<th><span class="nome">' + esc(c.teacher.name) + '</span><span class="contrato">' +
+              (ct.hours == null ? "sem contrato" : "contrato " + secFmtH(ct.hours) + (ct.period === "monthly" ? "/mês" : "")) + '</span></th>';
+          }).join("") + '</tr></thead><tbody>';
+        r.days.forEach(function (dateK, di) {
           var d = new Date(dateK + "T12:00:00");
-          var fds = d.getDay() === 0 || d.getDay() === 6;
-          h += '<tr><td class="mapa-day' + (dateK === r.todayK ? " hoje" : "") + '">' +
-            d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }) +
-            (dateK === r.todayK ? ' <span class="status-pill active">hoje</span>' : '') + '</td>' +
+          var dow = d.getDay();
+          var rowCls = [];
+          if (dateK === r.todayK) rowCls.push("hoje");
+          if (dow === 6) rowCls.push("sabado");
+          if (dow === 0) rowCls.push("domingo");
+          if (dow === 1 && di > 0) rowCls.push("semana-nova");
+          var sem = d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+          h += '<tr class="' + rowCls.join(" ") + '"><td class="mapa-day"><span class="dia">' +
+            String(d.getDate()).padStart(2, "0") + '</span><span class="sem">' + esc(sem) + '</span>' +
+            (dateK === r.todayK ? '<span class="hoje-tag">HOJE</span>' : '') + '</td>' +
             cols.map(function (col) {
               var ls = cellLessons(dateK, col);
-              return '<td class="mapa-cell' + (dateK === r.todayK ? " hoje" : "") + (fds ? " fds" : "") + '" data-map-cell="' + dateK + '|' + col.shift + '|' + col.teacher.id + '" title="Delegar ou editar — ' + esc(col.teacher.name) + ', ' + esc(secDate(dateK)) + ', ' + secMapShiftLabel(col.shift) + '">' +
-                ls.map(tagHtml).join("") + '</td>';
+              var first = ls[0];
+              var cls = "mapa-cell " + (first ? "tipo-" + lessonTipo(first) : "livre");
+              var match = true;
+              if (secMap.classId) match = ls.some(function (l) { var u = ucById[l.uc_id]; return u && u.class_id === secMap.classId; });
+              if (match && search) {
+                match = col.teacher.name.toLowerCase().indexOf(search) > -1 ||
+                  ls.some(function (l) { return lessonCodigo(l).toLowerCase().indexOf(search) > -1; });
+              }
+              if ((secMap.classId || search)) cls += match && first ? " achada" : " apagada";
+              var inner = first
+                ? ls.map(function (l) {
+                    var u = ucById[l.uc_id];
+                    var title = lessonCodigo(l) + (u && secLessonType(l) === "aula" ? " · " + u.name : "") + (l.room ? " · " + l.room : "");
+                    return '<span class="codigo" title="' + esc(title) + '">' + esc(lessonCodigo(l)) + '</span>' +
+                      '<span class="hora">' + horaCurta(l.start_time) + "–" + horaCurta(l.end_time) + '</span>';
+                  }).join("")
+                : '<span aria-hidden="true">+</span>';
+              return '<td class="' + cls + '" data-map-cell="' + dateK + '|' + col.shift + '|' + col.teacher.id +
+                '" title="Delegar ou editar — ' + esc(col.teacher.name) + ', ' + esc(secDate(dateK)) + ', ' + secMapShiftLabel(col.shift) +
+                '"><div class="cel-in">' + inner + '</div></td>';
             }).join("") + '</tr>';
         });
         h += '</tbody></table></div>';
-        h += sectorMapIndicatorsHtml(D, r, periodLessons);
+        h += sectorMapIndicatorsHtml(D, r, periodLessons, ind);
         return h;
       }
-      function sectorMapIndicatorsHtml(D, r, periodLessons) {
-        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
+      function sectorMapStats(D, r, periodLessons) {
         var weekdays = r.days.filter(function (k) { var d = new Date(k + "T12:00:00").getDay(); return d >= 1 && d <= 5; }).length || 1;
         var weeks = Math.max(1, r.days.length / 7);
         function pct(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : 0; }
-        var h = '<div class="card card-pad" style="margin-top:14px"><h3>Indicadores por professor — ' + esc(r.label) + '</h3>' +
-          '<div class="card-sub">Percentuais sobre a carga contratada esperada no período (contrato semanal × semanas, ou mensal × meses). Sem contrato configurado, os percentuais são sobre o total delegado no período.</div>' +
-          '<div class="mapa-ind"><table><thead><tr><th>Professor</th><th>Contrato</th><th>Em sala</th><th>Planejamento</th><th>Outras</th><th>Distribuição</th><th>h/dia</th><th>Média semanal</th><th>% útil</th><th>Meta</th></tr></thead><tbody>';
-        D.teachers.forEach(function (t) {
+        return D.teachers.map(function (t) {
           var mine = periodLessons.filter(function (l) { return secLessonTeacherId(l) === t.id; });
-          var sala = 0, plan = 0, outras = 0;
+          var sala = 0, plan = 0, outras = 0, shifts = {};
           mine.forEach(function (l) {
             var type = secLessonType(l);
             if (type === "planejamento") plan += secHours(l);
             else if (type === "outra") outras += secHours(l);
             else sala += secHours(l);
+            shifts[secShiftOfTime(l.start_time)] = 1;
           });
           var total = sala + plan + outras;
           var c = secContract(t);
           var expected = c.hours == null ? total
             : c.period === "monthly" ? c.hours * (r.days.length / 30.44)
             : c.hours * weeks;
-          var pSala = pct(sala, expected), pPlan = pct(plan, expected), pOutras = pct(outras, expected);
-          var pUtil = pct(total, expected);
-          var meta = c.hours == null ? '<span class="status-pill pending">sem contrato</span>'
-            : pUtil > 100 ? '<span class="status-pill blocked">acima do contrato</span>'
-            : pUtil >= 85 ? '<span class="status-pill active">dentro da meta</span>'
-            : '<span class="status-pill pending">abaixo da meta</span>';
-          h += '<tr><td><b>' + esc(t.name) + '</b></td>' +
-            '<td>' + (c.hours == null ? "—" : secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/sem")) + '</td>' +
-            '<td>' + secFmtH(sala) + ' (' + pSala + '%)</td>' +
-            '<td>' + secFmtH(plan) + ' (' + pPlan + '%)</td>' +
-            '<td>' + secFmtH(outras) + ' (' + pOutras + '%)</td>' +
-            '<td><span class="mapa-bar"><i style="width:' + Math.min(100, pSala) + '%;background:#2e7d5b"></i><i style="width:' + Math.min(100, pPlan) + '%;background:#7a72c9"></i><i style="width:' + Math.min(100, pOutras) + '%;background:#c95f84"></i></span></td>' +
-            '<td>' + secFmtH(total / weekdays) + '</td>' +
-            '<td>' + secFmtH(total / weeks) + '</td>' +
-            '<td>' + pUtil + '%</td><td>' + meta + '</td></tr>';
+          return {
+            teacher: t, contract: c, sala: sala, plan: plan, outras: outras, total: total,
+            pSala: pct(sala, expected), pPlan: pct(plan, expected), pOutras: pct(outras, expected),
+            pUtil: pct(total, expected), hDia: total / weekdays, mediaSemanal: total / weeks,
+            shifts: Object.keys(shifts)
+          };
         });
-        h += '</tbody></table></div></div>';
+      }
+      function sectorMapIndicatorsHtml(D, r, periodLessons, ind) {
+        ind = ind || sectorMapStats(D, r, periodLessons);
+        var h = '<div class="mapa-secao"><h2>Indicadores por professor</h2>' +
+          '<p>Como no rodapé da planilha — contrato, horas por dia, % em sala, média semanal e % útil — calculados automaticamente a partir do mapa do período em exibição (' + esc(r.label) + '). Os percentuais são sobre a carga contratada esperada no período; sem contrato configurado, sobre o total delegado.</p>' +
+          '<div class="mapa-indicadores">';
+        ind.forEach(function (s) {
+          var t = s.teacher, c = s.contract;
+          var selo = c.hours == null ? '<div class="selo baixo">Sem contrato configurado</div>'
+            : s.pUtil > 100 ? '<div class="selo alto">Acima do contrato — rever delegações</div>'
+            : s.pUtil >= 85 ? '<div class="selo ok">Dentro da meta do contrato</div>'
+            : '<div class="selo baixo">Abaixo da meta — há espaço para delegar</div>';
+          h += '<div class="mapa-ind">' +
+            '<div class="topo"><span class="nome">' + esc(t.name) + '</span><span class="contrato">' +
+              (c.hours == null ? "sem contrato" : secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/sem")) + '</span></div>' +
+            '<div class="turnos-prof">' + (s.shifts.length ? s.shifts.map(secMapShiftLabel).join(" · ") : "sem delegações no período") + '</div>' +
+            '<div class="barra">' +
+              '<i style="width:' + Math.min(100, s.pSala) + '%;background:#0f4c46"></i>' +
+              '<i style="width:' + Math.min(100, s.pPlan) + '%;background:#5d5a9e"></i>' +
+              '<i style="width:' + Math.min(100, s.pOutras) + '%;background:#a63d4e"></i></div>' +
+            '<div class="barra-rot"><span>Média semanal <strong>' + secFmtH(s.mediaSemanal) + '</strong></span><span><strong>' + s.pUtil + '%</strong> do contrato</span></div>' +
+            '<div class="dist">Em sala ' + secFmtH(s.sala) + ' (' + s.pSala + '%) · Planejamento ' + secFmtH(s.plan) + ' (' + s.pPlan + '%) · Outras ' + secFmtH(s.outras) + ' (' + s.pOutras + '%)</div>' +
+            '<div class="nums">' +
+              '<div><b>' + secFmtH(s.hDia) + '</b><span>h / dia</span></div>' +
+              '<div><b>' + s.pSala + '%</b><span>em sala</span></div>' +
+              '<div><b>' + secFmtH(s.mediaSemanal) + '</b><span>média sem.</span></div>' +
+              '<div><b>' + s.pUtil + '%</b><span>% útil</span></div>' +
+            '</div>' + selo + '</div>';
+        });
+        h += '</div></div>';
         return h;
       }
 
@@ -3646,7 +3828,7 @@
         b = document.getElementById("mapNext"); if (b) b.addEventListener("click", function () { mapAnchorShift(1); });
         b = document.getElementById("mapToday"); if (b) b.addEventListener("click", function () { secMap.anchor = null; mapRerender(); });
         b = document.getElementById("mapPeriod"); if (b) b.addEventListener("change", function () { secMap.period = b.value; mapRerender(); });
-        b = document.getElementById("mapShift"); if (b) b.addEventListener("change", function () { secMap.shift = b.value; mapRerender(); });
+        el.querySelectorAll("[data-map-shift]").forEach(function (btn) { btn.addEventListener("click", function () { secMap.shift = btn.getAttribute("data-map-shift"); mapRerender(); }); });
         b = document.getElementById("mapTeacher"); if (b) b.addEventListener("change", function () { secMap.teacher = b.value; mapRerender(); });
         b = document.getElementById("mapClass"); if (b) b.addEventListener("change", function () { secMap.classId = b.value; mapRerender(); });
         b = document.getElementById("mapSearch"); if (b) b.addEventListener("input", function () {
@@ -4259,7 +4441,7 @@
         page = page || secPageOfView(ui.view);
         var titles = { mapa: "Mapa da Regência", visao: "Visão geral do setor", turmas: "Turmas", ucs: "Unidades Curriculares", professores: "Professores" };
         var subs = {
-          mapa: "Grade de dias por professores agrupados por turno, como a planilha de regência. Clique numa célula para delegar aula, planejamento ou outra atividade; abaixo, quanto do contrato de cada professor está em sala, em planejamento e em outras atividades.",
+          mapa: "O setor inteiro num olhar: cada linha é um dia, cada coluna é um professor no seu turno. Clique numa célula para delegar ou editar aquele dia.",
           visao: "Indicadores do setor, carga de cada professor em relação ao contrato, conflitos e atenções de jornada e próximas aulas.",
           turmas: "Crie as turmas do setor e abra uma turma para ver as unidades curriculares dela.",
           ucs: "Crie a unidade curricular de cada turma com professor, carga e bloco padrão; Marcar dias define as datas das aulas e Delegar aula agenda uma aula avulsa. Se o professor já tiver delegação no mesmo dia e horário em outro setor, ou quebra de interjornada, a delegação é impedida.",
@@ -4279,9 +4461,8 @@
           return;
         }
         var cur = secCurrentSector();
-        var html = '<div class="page-head"><div><h1>' + titles[page] + '</h1><div class="sub">Modo I.O.' +
-          (cur ? ' · <b>' + esc(cur.name) + '</b>' + (secInstName(cur.id) ? ' · ' + esc(secInstName(cur.id)) : '') : '') +
-          '. ' + subs[page] + '</div></div>' +
+        var html = '<div class="page-head"><div><h1>' + titles[page] + '</h1><div class="sub">' + subs[page] + '</div></div>' +
+          (cur ? '<div class="setor-info"><strong>' + esc(cur.name) + '</strong>' + esc(secInstName(cur.id) || "") + '</div>' : '') +
           '<button class="btn small" id="secReload">Atualizar</button></div>';
         html += sectorAdminHtml(page);
         el.innerHTML = html;
@@ -4338,15 +4519,15 @@
          comum não vê seletor nenhum. As funções availableModes() e
          currentViewMode()/setViewMode() vivem na camada de nuvem. */
       var VIEW_MODES = [
-        { id: "admin", label: "Administrador", home: "admin" },
+        { id: "admin", label: "Admin", home: "admin" },
         { id: "io", label: "I.O.", home: "setor-mapa" },
         { id: "usuario", label: "Usuário", home: "dashboard" }
       ];
       var NAV = [
         { id: "admin", label: "Contas e acesso", short: "Contas", icon: "shield", modes: ["admin"] },
         { id: "instituicoes", label: "Instituições e setores", short: "Setores", icon: "users", modes: ["admin"] },
-        { id: "setor-mapa", label: "Mapa da Regência", short: "Mapa", icon: "cal", modes: ["io"] },
         { id: "setor-visao", label: "Visão geral do setor", short: "Visão geral", icon: "dash", modes: ["io"] },
+        { id: "setor-mapa", label: "Mapa da Regência", short: "Mapa", icon: "cal", modes: ["io"], novo: true },
         { id: "setor-turmas", label: "Turmas", short: "Turmas", icon: "users", modes: ["io"] },
         { id: "setor-ucs", label: "Unidades Curriculares", short: "U.C.s", icon: "book", modes: ["io"] },
         { id: "setor-professores", label: "Professores", short: "Professores", icon: "user", modes: ["io"] },
@@ -4385,11 +4566,11 @@
         var alerts = alertCount();
         var confN = conflictTotal();
         var mode = navMode();
-        var html = '<div class="side-label">Central de controle</div>' + modeSelectorHtml() +
+        var html = '<div class="side-label">Controle de Turmas<small>e Professores</small></div>' + modeSelectorHtml() +
           (mode === "usuario" ? '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' : "") +
           '<div class="side-nav">';
         NAV.filter(function (n) { return !n.modes || n.modes.indexOf(mode) !== -1; }).forEach(function (n) {
-          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
+          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '">' + icon(n.icon) + "<span>" + n.label + "</span>" + (n.novo ? '<span class="novo">NOVO</span>' : "") +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") +
             (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") +
             (n.id === "admin" && typeof authDB !== "undefined" && authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
