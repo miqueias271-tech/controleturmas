@@ -431,6 +431,124 @@
         .ucs-turma-head h2 { font-size: 27px; }
         .ucs-search { max-width: none; }
       }
+
+      /* Visão geral do setor — dashboard idêntica à prévia aprovada:
+         5 KPIs, ocupação por turno, aulas por semana, distribuição do
+         tempo, professores × contrato, atenções, próximas aulas e
+         progresso das turmas. */
+      .visao-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 18px; }
+      .visao-filtros select { background: var(--surface); border: 1px solid var(--line); border-radius: 11px; padding: 9px 12px; font-weight: 600; font-size: 13.5px; min-height: 42px; color: var(--ink); max-width: 100%; font-family: inherit; }
+      .visao-filtros .limpar { background: none; border: 0; color: var(--accent); font-weight: 700; text-decoration: underline; min-height: 36px; padding: 0 6px; cursor: pointer; font-family: inherit; }
+      .visao-filtros .csv { margin-left: auto; }
+      .visao-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+      .visao-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); min-width: 0; }
+      .visao-kpi .rotulo { font-size: 11.5px; font-weight: 800; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; }
+      .visao-kpi .valor { font-family: "Archivo", sans-serif; font-size: 34px; font-weight: 800; line-height: 1.15; margin-top: 4px; }
+      .visao-kpi .detalhe { color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+      .visao-kpi.alerta .valor { color: #b3261e; }
+      .visao-grade { display: grid; grid-template-columns: 1.15fr 1.3fr 1fr; gap: 14px; margin-top: 14px; }
+      .visao-grade2 { display: grid; grid-template-columns: 1.9fr 1.1fr; gap: 14px; margin-top: 14px; }
+      .visao-grade3 { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 14px; margin-top: 14px; }
+      .visao-painel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; box-shadow: var(--shadow); }
+      .visao-painel h2 { font-size: 17px; font-weight: 700; margin: 0; }
+      .visao-painel .sub { color: var(--muted); font-size: 13px; margin: 3px 0 16px; line-height: 1.45; }
+      .visao-turno-linha { margin-bottom: 16px; }
+      .visao-turno-linha:last-child { margin-bottom: 2px; }
+      .visao-turno-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+      .visao-turno-topo span { color: var(--muted); font-size: 12.5px; }
+      .visao-barra { height: 14px; background: #efe7d3; border-radius: 99px; overflow: hidden; }
+      .visao-barra i { display: block; height: 100%; border-radius: 99px; transition: width .45s ease; }
+      .visao-barra .b-mat { background: #2e7d6b; } .visao-barra .b-ves { background: #e8a33d; } .visao-barra .b-not { background: #3d4e8f; }
+      .visao-legenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+      .visao-legenda i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+      .visao-semanas { display: flex; align-items: flex-end; gap: 14px; height: 150px; padding-top: 8px; }
+      .visao-semana { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; height: 100%; justify-content: flex-end; min-width: 0; }
+      .visao-semana .coluna { width: 100%; max-width: 52px; background: #cfe6dd; border-radius: 8px 8px 3px 3px; position: relative; transition: height .45s ease; }
+      .visao-semana .coluna::after { content: attr(data-n); position: absolute; top: -22px; left: 0; right: 0; text-align: center; font-family: "IBM Plex Mono", monospace; font-size: 12.5px; font-weight: 600; color: #0f4c46; }
+      .visao-semana small { color: var(--muted); font-size: 11.5px; text-align: center; line-height: 1.3; }
+      .visao-semana.atual .coluna { background: #0f4c46; }
+      .visao-donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+      .visao-donut { width: 132px; height: 132px; flex: 0 0 132px; }
+      .visao-donut-legenda { font-size: 13.5px; display: flex; flex-direction: column; gap: 9px; }
+      .visao-donut-legenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 8px; vertical-align: -1px; }
+      .visao-donut-legenda b { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+      .visao-prof { display: grid; grid-template-columns: 200px 1fr 150px; gap: 16px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee3cb; padding: 13px 4px; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .visao-prof:first-of-type { border-top: 0; }
+      .visao-prof:hover { background: #faf4e3; }
+      .visao-prof-quem { display: flex; gap: 11px; align-items: center; min-width: 0; }
+      .visao-prof-quem .avatar { width: 38px; height: 38px; border-radius: 50%; background: #cfe6dd; color: #0f4c46; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: 0 0 38px; }
+      .visao-prof-quem b { display: block; font-size: 14.5px; }
+      .visao-prof-quem span span { font-size: 12.5px; color: var(--muted); }
+      .visao-pilha { display: flex; height: 16px; border-radius: 99px; overflow: hidden; background: #efe7d3; }
+      .visao-pilha i { display: block; height: 100%; }
+      .visao-pilha .p-sala { background: #2e7d6b; } .visao-pilha .p-plan { background: #8f8cc9; } .visao-pilha .p-outras { background: #d98a94; }
+      .visao-prof-nums { display: block; font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+      .visao-prof-nums b { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
+      .visao-prof-meta { text-align: right; }
+      .visao-selo { display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 99px; white-space: nowrap; }
+      .visao-selo.ok { background: #dcebcf; color: #3d7a3a; }
+      .visao-selo.baixo { background: #f7e3ba; color: #6d4705; }
+      .visao-selo.alto { background: #f9e2df; color: #b3261e; }
+      .visao-prof-meta small { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.4; }
+      .visao-atencao { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee3cb; padding: 13px 4px; align-items: flex-start; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .visao-atencao:first-of-type { border-top: 0; }
+      .visao-atencao:hover { background: #faf4e3; }
+      .visao-at-icone { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: 0 0 34px; font-weight: 800; }
+      .visao-at-vermelho { background: #f9e2df; color: #b3261e; }
+      .visao-at-ambar { background: #f7e3ba; color: #6d4705; }
+      .visao-atencao b { display: block; font-size: 14px; line-height: 1.35; }
+      .visao-atencao .txt { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; margin-top: 2px; }
+      .visao-vazio { color: var(--muted); font-size: 14px; padding: 10px 0; line-height: 1.5; }
+      .visao-aula-linha { display: flex; gap: 14px; padding: 11px 4px; border-top: 1px solid #eee3cb; align-items: center; }
+      .visao-aula-linha:first-of-type { border-top: 0; }
+      .visao-aula-data { text-align: center; flex: 0 0 46px; background: #dcebe4; border-radius: 10px; padding: 6px 0; }
+      .visao-aula-data b { font-family: "Archivo", sans-serif; font-size: 17px; display: block; line-height: 1.1; color: #0f4c46; }
+      .visao-aula-data span { font-size: 11px; font-weight: 700; color: #0f4c46; text-transform: uppercase; }
+      .visao-aula-linha .tit { font-size: 14.5px; font-weight: 700; display: block; }
+      .visao-aula-linha .det { color: var(--muted); font-size: 13px; }
+      .visao-aula-hora { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; color: #0f4c46; white-space: nowrap; }
+      .visao-turma-linha { display: grid; grid-template-columns: 92px 1fr 150px; gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee3cb; padding: 12px 4px; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .visao-turma-linha:first-of-type { border-top: 0; }
+      .visao-turma-linha:hover { background: #faf4e3; }
+      .visao-turma-linha .cod { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 15px; overflow-wrap: anywhere; }
+      .visao-turma-linha .cod small { display: block; font-family: "Public Sans", sans-serif; font-weight: 600; color: var(--muted); font-size: 12px; }
+      .visao-turma-linha .nums { text-align: right; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+      .visao-turma-linha .nums b { color: var(--ink); font-family: "IBM Plex Mono", monospace; }
+      @media (max-width: 1180px) { .visao-kpis { grid-template-columns: repeat(3, 1fr); } .visao-grade { grid-template-columns: 1fr 1fr; } .visao-grade .visao-painel:last-child { grid-column: 1 / -1; } .visao-grade2, .visao-grade3 { grid-template-columns: 1fr; } }
+      @media (max-width: 760px) {
+        .visao-kpis { grid-template-columns: 1fr 1fr; }
+        .visao-grade { grid-template-columns: 1fr; }
+        .visao-prof { grid-template-columns: 1fr; gap: 8px; }
+        .visao-prof-meta { text-align: left; }
+        .visao-turma-linha { grid-template-columns: 78px 1fr; }
+        .visao-turma-linha .nums { grid-column: 1 / -1; text-align: left; }
+        .visao-filtros .csv { margin-left: 0; }
+      }
+
+      /* Janelas de edição do setor (Delegar, Editar delegação, Contrato):
+         grade limpa, campo contido na coluna — select com nome longo
+         nunca estoura nem cobre o vizinho. */
+      .modal label > input, .modal label > select, .modal label > textarea {
+        width: 100%; min-width: 0; max-width: 100%;
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+        color: var(--ink); padding: 9px 12px; min-height: 42px; font-family: inherit; font-size: 14.5px;
+      }
+      .sec-form { display: grid; gap: 12px; margin-top: 12px; }
+      .sec-form .linha { display: grid; gap: 12px; }
+      .sec-form .linha.tipo-uc { grid-template-columns: 1fr 2fr; }
+      .sec-form .linha.tempos { grid-template-columns: 1fr 1fr 1.4fr; }
+      .sec-form .linha.duas { grid-template-columns: 1fr 1fr; }
+      .sec-field { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 600; }
+      .sec-field > input, .sec-field > select, .sec-field > textarea {
+        width: 100%; min-width: 0; max-width: 100%;
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+        color: var(--ink); padding: 9px 12px; min-height: 44px; font-family: inherit; font-size: 14.5px; font-weight: 400;
+      }
+      .sec-field > input:focus, .sec-field > select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+      .sec-field[hidden] { display: none; }
+      @media (max-width: 560px) {
+        .sec-form .linha.tipo-uc, .sec-form .linha.tempos, .sec-form .linha.duas { grid-template-columns: 1fr; }
+      }
       .mode-switch { display: flex; gap: 4px; margin: 2px 12px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
       .mode-switch button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
       .mode-switch button.active { background: var(--accent, #0c7a5c); color: #fff; }
@@ -2215,6 +2333,7 @@
       var secUcClassFilter = null; /* turma aberta na página de U.C.s */
       var secUcShiftFilter = "";   /* filtro de turno dos cards de turma */
       var secUcFlash = null;       /* U.C. destacada ao abrir pela busca */
+      var secVisao = { periodo: "mes", anchor: null, turno: "", professor: "", turma: "" }; /* dashboard da Visão geral */
       function secPageOfView(v) {
         return v === "setor-turmas" ? "turmas" : v === "setor-ucs" ? "ucs" :
                v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : "mapa";
@@ -3709,105 +3828,264 @@
         return { todayK: secKey(now), startK: secKey(s), endK: secKey(e) };
       }
       function sectorDashboardHtml(D) {
+        /* Dashboard idêntica à prévia aprovada, com dados reais do setor:
+           5 KPIs, ocupação por turno, aulas por semana, distribuição do
+           tempo, Professores × contrato, Atenções clicáveis, próximas
+           aulas e progresso das turmas. Período Mês/Ciclo 21→20 e
+           filtros turno/professor/turma recalculam tudo. */
         var now = new Date(); now.setHours(0, 0, 0, 0);
-        var cyc = secCycle();
-        var monday = new Date(now); var dow = (now.getDay() + 6) % 7; monday.setDate(now.getDate() - dow);
-        var sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
-        var weekStartK = secKey(monday), weekEndK = secKey(sunday);
-        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
-        var lessons = D.lessons.map(function (l) { var u = ucById[l.uc_id] || {}; return { l: l, uc: u, teacherId: u.teacher_id || null, classId: u.class_id || null, hours: secHours(l) }; });
-        var linked = D.teachers.filter(function (t) { return !!t.user_id; }).length;
-        var waiting = D.teachers.length - linked;
-        var weekLessons = lessons.filter(function (x) { return x.l.lesson_date >= weekStartK && x.l.lesson_date <= weekEndK; });
-        function kpiS(label, value, hint) { return '<div class="card kpi"><div class="k-label">' + label + '</div><div class="k-value">' + value + '</div><div class="k-hint">' + hint + '</div></div>'; }
-        var h = '<div class="page-head" style="margin-top:20px"><div><h1 style="font-size:22px">Visão geral do setor</h1><div class="sub">Ciclo atual: ' + secDate(cyc.startK) + ' a ' + secDate(cyc.endK) + ' (21→20).</div></div></div>';
-        h += '<div class="kpis">' +
-          kpiS("Professores do setor", D.teachers.length, linked + " com conta vinculada · " + waiting + " aguardando conta") +
-          kpiS("Turmas do setor", D.classes.length, "turmas cadastradas pelo I.O.") +
-          kpiS("U.C.s delegadas", D.ucs.length, secFmtH(D.ucs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0)) + " de carga delegada") +
-          kpiS("Aulas na semana", weekLessons.length, secFmtH(weekLessons.reduce(function (a, x) { return a + x.hours; }, 0)) + " de segunda a domingo") +
-          '</div>';
-        var rows = D.teachers.map(function (t) {
-          var myUcs = D.ucs.filter(function (u) { return u.teacher_id === t.id; });
-          var delegated = myUcs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
-          var c = lessons.filter(function (x) { return x.teacherId === t.id && x.l.lesson_date >= cyc.startK && x.l.lesson_date <= cyc.endK; });
-          var scheduled = c.reduce(function (a, x) { return a + x.hours; }, 0);
-          var done = c.filter(function (x) { return x.l.lesson_date < cyc.todayK; }).reduce(function (a, x) { return a + x.hours; }, 0);
-          return { t: t, ucs: myUcs.length, delegated: delegated, scheduled: scheduled, done: done, remaining: Math.max(0, delegated - scheduled) };
-        });
-        function contractLine(t) {
-          if (!sectorData.jornada) return '';
-          var c = secContract(t);
-          if (c.hours == null) return '<div class="card-sub" style="margin:4px 0 0">Contrato não configurado — use o botão <b>Contrato</b> na aba Professores. Regras padrão ativas: interjornada ' + secFmtH(c.inter) + ', limite ' + secFmtH(c.maxDay) + '/dia.</div>';
-          var periodHours = secTeacherPeriodHours(t.id, c.period);
-          var pctC = c.hours > 0 ? Math.min(100, Math.round(periodHours / c.hours * 100)) : 0;
-          var label = c.period === "monthly" ? "neste mês" : "nesta semana";
-          return '<div class="card-sub" style="margin:4px 0 0">Contrato: <b>' + secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/semana") + '</b> · delegadas ' + label + ': <b>' + secFmtH(periodHours) + '</b> (' + pctC + '%)' +
-            (periodHours > c.hours ? ' · <b>acima do contrato</b>' : ' · faltam ' + secFmtH(Math.max(0, c.hours - periodHours))) +
-            ' · interjornada ' + secFmtH(c.inter) + ' · limite ' + secFmtH(c.maxDay) + '/dia</div>' +
-            '<div class="progress" style="margin-top:4px"><div style="width:' + pctC + '%"></div></div>';
+        var todayK = secKey(now);
+        var anchor = secVisao.anchor ? new Date(secVisao.anchor + "T12:00:00") : now;
+        var ini, fim, rotuloPeriodo;
+        var MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        if (secVisao.periodo === "ciclo") {
+          ini = new Date(anchor.getFullYear(), anchor.getMonth() - 1, 21);
+          fim = new Date(anchor.getFullYear(), anchor.getMonth(), 20);
+          rotuloPeriodo = "ciclo de " + ini.toLocaleDateString("pt-BR") + " a " + fim.toLocaleDateString("pt-BR");
+        } else {
+          ini = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+          fim = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0);
+          rotuloPeriodo = MESES[anchor.getMonth()].toLowerCase() + " de " + anchor.getFullYear();
         }
-        h += '<div class="card card-pad" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Carga horária por professor — ciclo atual</h3><button class="btn small" id="secCsv">Exportar fechamento (CSV)</button></div>';
-        if (!rows.length) h += '<div class="empty"><b>Nenhum professor vinculado</b>Vincule professores ao setor na aba Professores para acompanhar a carga de cada um.</div>';
-        rows.forEach(function (r) {
-          var pct = r.delegated > 0 ? Math.min(100, Math.round(r.done / r.delegated * 100)) : 0;
-          h += '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>' + esc(r.t.name) + '</b> · ' + esc(r.t.email) + (r.t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') + '</span><span>' + r.ucs + (r.ucs === 1 ? " U.C." : " U.C.s") + ' · cumpridas <b>' + secFmtH(r.done) + '</b> de <b>' + secFmtH(r.delegated) + '</b> delegadas (' + pct + '%)</span></div>' +
-            '<div class="progress" style="margin-top:6px"><div style="width:' + pct + '%"></div></div>' +
-            '<div class="card-sub" style="margin:6px 0 0">No ciclo: ' + secFmtH(r.scheduled) + ' agendadas · faltam agendar ' + secFmtH(r.remaining) + ' para fechar a carga delegada.</div>' +
-            contractLine(r.t) + '</div>';
+        var iniK = secKey(ini), fimK = secKey(fim);
+        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
+        function tipoDe(l) { var t = secLessonType(l); return t === "planejamento" ? "plan" : t === "outra" ? "outras" : "sala"; }
+        function turnoDe(l) { return secShiftOfTime(l.start_time); }
+        function turnoLabel(s) { return s === "manha" ? "Matutino" : s === "tarde" ? "Vespertino" : "Noturno"; }
+        var todas = D.lessons.filter(function (l) { return l.lesson_date >= iniK && l.lesson_date <= fimK; });
+        function passa(l) {
+          if (secVisao.turno && turnoDe(l) !== secVisao.turno) return false;
+          if (secVisao.professor && secLessonTeacherId(l) !== secVisao.professor) return false;
+          if (secVisao.turma) { var u = ucById[l.uc_id]; if (!u || u.class_id !== secVisao.turma) return false; }
+          return true;
+        }
+        var lista = todas.filter(passa);
+        var diasUteis = 0;
+        for (var dd = new Date(ini); dd <= fim; dd.setDate(dd.getDate() + 1)) { var dw = dd.getDay(); if (dw >= 1 && dw <= 5) diasUteis++; }
+        var semanas = diasUteis / 5 || 1;
+        var profsVisiveis = secVisao.professor ? D.teachers.filter(function (t) { return t.id === secVisao.professor; }) : D.teachers;
+        var turmasVisiveis = secVisao.turma ? D.classes.filter(function (c) { return c.id === secVisao.turma; }) : D.classes;
+        var porProf = {};
+        D.teachers.forEach(function (t) { porProf[t.id] = { sala: 0, plan: 0, outras: 0 }; });
+        lista.forEach(function (l) { var tid = secLessonTeacherId(l); if (tid && porProf[tid]) porProf[tid][tipoDe(l)] += secHours(l); });
+        function meta(t) {
+          var c = secContract(t), d = porProf[t.id] || { sala: 0, plan: 0, outras: 0 };
+          var total = d.sala + d.plan + d.outras;
+          var esperado = c.hours == null ? total : c.period === "monthly" ? c.hours * (((fim - ini) / 86400000 + 1) / 30.44) : c.hours * semanas;
+          var ocup = esperado ? total / esperado * 100 : 0;
+          return { contrato: c, d: d, esperado: esperado, total: total, ocup: ocup,
+            pctSala: total ? d.sala / total * 100 : 0, pctPlan: total ? d.plan / total * 100 : 0, pctOutras: total ? d.outras / total * 100 : 0,
+            estado: c.hours == null ? "sem" : ocup < 85 ? "baixo" : ocup > 105 ? "alto" : "ok" };
+        }
+        function fmt(n) { return String(Math.round(n * 10) / 10).replace(".", ","); }
+        function iniciais(nome) { var p = String(nome || "?").split(" ").filter(Boolean); return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
+
+        /* Atenções clicáveis */
+        var atencoes = [];
+        D.ucs.filter(function (u) { return !u.teacher_id && (!secVisao.turma || u.class_id === secVisao.turma); }).forEach(function (u) {
+          atencoes.push({ nivel: "vermelho", icone: "!", kind: "uc", id: u.id, classId: u.class_id,
+            titulo: "U.C. sem professor: " + u.name + " (" + secClassName(u.class_id) + ")",
+            texto: secFmtH(Number(u.workload_hours || 0)) + " de carga ainda sem delegação. Toque para abrir a turma e delegar." });
         });
-        h += '</div>';
-        var conflicts = [];
-        var byDate = {};
-        lessons.forEach(function (x) { (byDate[x.l.lesson_date] = byDate[x.l.lesson_date] || []).push(x); });
-        Object.keys(byDate).sort().forEach(function (dateK) {
-          var day = byDate[dateK];
-          for (var i = 0; i < day.length; i++) for (var j = i + 1; j < day.length; j++) {
-            var a = day[i], b = day[j];
-            if (a.l.start_time < b.l.end_time && b.l.start_time < a.l.end_time) {
-              var when = secDate(dateK) + " · " + secTime(a.l.start_time) + "–" + secTime(a.l.end_time) + " × " + secTime(b.l.start_time) + "–" + secTime(b.l.end_time);
-              if (a.teacherId && a.teacherId === b.teacherId) conflicts.push("Professor " + secTeacherName(a.teacherId) + " com duas aulas sobrepostas — " + when + " (" + (a.uc.name || "") + " × " + (b.uc.name || "") + ").");
-              if (a.classId && a.classId === b.classId) conflicts.push("Turma " + secClassName(a.classId) + " com duas aulas sobrepostas — " + when + " (" + (a.uc.name || "") + " × " + (b.uc.name || "") + ").");
-            }
+        profsVisiveis.forEach(function (t) {
+          var m = meta(t);
+          if (m.estado === "baixo") atencoes.push({ nivel: "ambar", icone: "↓", kind: "prof", id: t.id,
+            titulo: t.name + " abaixo da meta do contrato",
+            texto: fmt(m.ocup) + "% do contrato de " + secFmtH(m.contrato.hours) + (m.contrato.period === "monthly" ? "/mês" : "/semana") + " delegado no período (" + fmt(m.total) + "h de " + fmt(m.esperado) + "h)." });
+          if (m.estado === "alto") atencoes.push({ nivel: "vermelho", icone: "↑", kind: "prof", id: t.id,
+            titulo: t.name + " acima do contrato",
+            texto: fmt(m.ocup) + "% do contrato de " + secFmtH(m.contrato.hours) + (m.contrato.period === "monthly" ? "/mês" : "/semana") + " delegado no período (" + fmt(m.total) + "h de " + fmt(m.esperado) + "h). Confira a jornada." });
+        });
+        profsVisiveis.forEach(function (t) {
+          var c = secContract(t);
+          var mine = todas.filter(function (l) { return secLessonTeacherId(l) === t.id; })
+            .sort(function (a, b2) { return (a.lesson_date + a.start_time) < (b2.lesson_date + b2.start_time) ? -1 : 1; });
+          var apertadas = 0, pior = null;
+          for (var i = 1; i < mine.length; i++) {
+            if (mine[i - 1].lesson_date === mine[i].lesson_date) continue;
+            var rest = (new Date(mine[i].lesson_date + "T" + secTime(mine[i].start_time) + ":00") -
+                        new Date(mine[i - 1].lesson_date + "T" + secTime(mine[i - 1].end_time) + ":00")) / 3600000;
+            if (rest >= 0 && rest < c.inter) { apertadas++; if (pior === null || rest < pior) pior = rest; }
           }
-          var perTeacher = {};
-          day.forEach(function (x) { if (x.teacherId) (perTeacher[x.teacherId] = perTeacher[x.teacherId] || []).push(x); });
-          Object.keys(perTeacher).forEach(function (tid) {
-            var list = perTeacher[tid].slice().sort(function (a, b) { return a.l.start_time < b.l.start_time ? -1 : 1; });
-            var total = list.reduce(function (a, x) { return a + x.hours; }, 0);
-            var c = secContract(D.teachers.filter(function (t) { return t.id === tid; })[0]);
-            if (total > c.maxDay) conflicts.push("Professor " + secTeacherName(tid) + " com " + secFmtH(total) + " de aula em " + secDate(dateK) + " — acima do limite de " + secFmtH(c.maxDay) + "/dia do contrato.");
-            if (total > c.intraThreshold && c.intraBreak > 0) {
-              var maxGap = 0;
-              for (var gi = 1; gi < list.length; gi++) {
-                var gap = secHours({ start_time: list[gi - 1].l.end_time, end_time: list[gi].l.start_time });
-                if (gap > maxGap) maxGap = gap;
-              }
-              if (maxGap < c.intraBreak) conflicts.push("Intrajornada: " + secTeacherName(tid) + " com " + secFmtH(total) + " em " + secDate(dateK) + " sem intervalo de " + secFmtH(c.intraBreak) + " entre as aulas.");
-            }
+          if (apertadas) atencoes.push({ nivel: "vermelho", icone: "◷", kind: "prof", id: t.id,
+            titulo: "Interjornada apertada: " + t.name,
+            texto: apertadas + " troca(s) de dia com descanso abaixo das " + secFmtH(c.inter) + " no período (menor descanso: " + secFmtH(pior) + "). Toque para ver no Mapa." });
+        });
+        var seg = new Date(now); seg.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        var sex = new Date(seg); sex.setDate(seg.getDate() + 4);
+        if (ini <= sex && fim >= seg) {
+          turmasVisiveis.forEach(function (c) {
+            var tem = D.lessons.some(function (l) {
+              var u = ucById[l.uc_id];
+              return u && u.class_id === c.id && tipoDe(l) === "sala" && l.lesson_date >= secKey(seg) && l.lesson_date <= secKey(sex);
+            });
+            if (!tem) atencoes.push({ nivel: "ambar", icone: "○", kind: "turma", id: c.id,
+              titulo: "Turma " + c.name + " sem aula na semana de " + String(seg.getDate()).padStart(2, "0") + "/" + String(seg.getMonth() + 1).padStart(2, "0"),
+              texto: "Nenhuma aula delegada entre " + seg.toLocaleDateString("pt-BR") + " e " + sex.toLocaleDateString("pt-BR") + ". Se for recesso da turma, ignore; senão, delegue pelo Mapa." });
           });
-        });
-        /* Interjornada entre dias seguidos (aulas já delegadas neste setor) */
-        var byTeacher = {};
-        lessons.forEach(function (x) { if (x.teacherId) (byTeacher[x.teacherId] = byTeacher[x.teacherId] || []).push(x); });
-        Object.keys(byTeacher).forEach(function (tid) {
-          var list = byTeacher[tid].slice().sort(function (a, b) { return (a.l.lesson_date + a.l.start_time) < (b.l.lesson_date + b.l.start_time) ? -1 : 1; });
-          var c = secContract(D.teachers.filter(function (t) { return t.id === tid; })[0]);
-          for (var i2 = 1; i2 < list.length; i2++) {
-            var prev = list[i2 - 1].l, curL = list[i2].l;
-            if (prev.lesson_date === curL.lesson_date) continue;
-            var rest = (new Date(curL.lesson_date + "T" + secTime(curL.start_time) + ":00") - new Date(prev.lesson_date + "T" + secTime(prev.end_time) + ":00")) / 3600000;
-            if (rest >= 0 && rest < c.inter) conflicts.push("Interjornada: " + secTeacherName(tid) + " termina " + secTime(prev.end_time) + " em " + secDate(prev.lesson_date) + " e recomeça " + secTime(curL.start_time) + " em " + secDate(curL.lesson_date) + " — descanso de " + secFmtH(rest) + ", mínimo " + secFmtH(c.inter) + ".");
-          }
-        });
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Conflitos e atenções de jornada (' + conflicts.length + ')</h3>' +
-          (conflicts.length ? conflicts.slice(0, 30).map(function (c) { return '<div style="padding:6px 0;border-bottom:1px solid var(--line)">' + esc(c) + '</div>'; }).join("") + (conflicts.length > 30 ? '<div class="card-sub" style="margin-top:8px">…e mais ' + (conflicts.length - 30) + ' conflitos.</div>' : '')
-            : '<div class="card-sub">Nenhum conflito nem atenção de jornada. Sobreposição e interjornada são conferidas na hora de delegar, somando todos os setores do professor.</div>') + '</div>';
-        var upcoming = lessons.filter(function (x) { return x.l.lesson_date >= cyc.todayK; }).slice(0, 10);
-        h += '<div class="card card-pad" style="margin-bottom:12px"><h3>Próximas aulas do setor</h3>' +
-          (upcoming.length ? upcoming.map(function (x) {
-            return '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)"><span class="status-pill active">' + esc(secDate(x.l.lesson_date)) + '</span><b>' + secTime(x.l.start_time) + '–' + secTime(x.l.end_time) + '</b><span>' + esc(secClassName(x.classId)) + ' · ' + esc(x.uc.name || "") + ' · ' + esc(secTeacherName(x.teacherId)) + (x.l.room ? ' · Sala ' + esc(x.l.room) : '') + '</span></div>';
-          }).join("") : '<div class="card-sub">Nenhuma aula futura delegada no setor.</div>') + '</div>';
+        }
+
+        /* Filtros */
+        var h = '<div class="visao-filtros">' +
+          '<div class="mapa-mes-nav"><button type="button" id="visaoPrev" aria-label="Mês anterior">‹</button>' +
+          '<span class="mes">' + MESES[anchor.getMonth()] + ' de ' + anchor.getFullYear() + '</span>' +
+          '<button type="button" id="visaoNext" aria-label="Próximo mês">›</button></div>' +
+          '<div class="mapa-segmentos" role="group" aria-label="Período">' +
+            '<button type="button" data-visao-periodo="mes" class="' + (secVisao.periodo === "mes" ? "ativo" : "") + '">Mês</button>' +
+            '<button type="button" data-visao-periodo="ciclo" class="' + (secVisao.periodo === "ciclo" ? "ativo" : "") + '">Ciclo 21 → 20</button></div>' +
+          '<div class="mapa-segmentos" role="group" aria-label="Filtrar por turno">' +
+            '<button type="button" data-visao-turno="" class="' + (!secVisao.turno ? "ativo" : "") + '">Todos</button>' +
+            ["manha", "tarde", "noite"].map(function (s) {
+              return '<button type="button" data-visao-turno="' + s + '" class="' + (secVisao.turno === s ? "ativo" : "") + '">' + turnoLabel(s) + '</button>';
+            }).join("") + '</div>' +
+          '<select id="visaoProfessor" aria-label="Filtrar por professor"><option value="">Todos os professores</option>' +
+            D.teachers.map(function (t) { return '<option value="' + t.id + '"' + (secVisao.professor === t.id ? " selected" : "") + '>' + esc(t.name) + '</option>'; }).join("") + '</select>' +
+          '<select id="visaoTurma" aria-label="Filtrar por turma"><option value="">Todas as turmas</option>' +
+            D.classes.map(function (c) { return '<option value="' + c.id + '"' + (secVisao.turma === c.id ? " selected" : "") + '>' + esc(c.name) + '</option>'; }).join("") + '</select>' +
+          ((secVisao.turno || secVisao.professor || secVisao.turma) ? '<button type="button" class="limpar" id="visaoLimpar">Limpar filtros</button>' : '') +
+          '<button class="btn small csv" id="secCsv">Exportar fechamento (CSV)</button>' +
+          '</div>';
+
+        /* KPIs */
+        var aulas = lista.filter(function (l) { return tipoDe(l) === "sala"; });
+        var pcts = profsVisiveis.map(function (t) { return meta(t).pctSala; }).filter(function (v) { return v > 0; });
+        var pctMedio = pcts.length ? pcts.reduce(function (a, v) { return a + v; }, 0) / pcts.length : 0;
+        var turnosAtivos = {}; lista.forEach(function (l) { turnosAtivos[turnoDe(l)] = 1; });
+        function kpi(rotulo, valor, detalhe, alerta) {
+          return '<div class="visao-kpi' + (alerta ? " alerta" : "") + '"><div class="rotulo">' + rotulo + '</div><div class="valor">' + valor + '</div><div class="detalhe">' + detalhe + '</div></div>';
+        }
+        h += '<section class="visao-kpis">' +
+          kpi("Professores no setor", profsVisiveis.length, "em " + Object.keys(turnosAtivos).length + " turno(s) no período") +
+          kpi("Turmas ativas", turmasVisiveis.length, esc(turmasVisiveis.map(function (c) { return c.name; }).join(" · ") || "nenhuma turma cadastrada")) +
+          kpi("Aulas delegadas", aulas.length, "em sala, " + fmt(aulas.reduce(function (a, l) { return a + secHours(l); }, 0)) + "h no período") +
+          kpi("% médio em sala", Math.round(pctMedio) + "%", "do tempo delegado de cada professor") +
+          kpi("Atenções", atencoes.length, atencoes.length ? "itens pedindo sua decisão abaixo" : "nada pedindo decisão no período", atencoes.length > 0) +
+          '</section>';
+
+        /* Ocupação por turno · Aulas por semana · Distribuição */
+        var cores = { manha: "b-mat", tarde: "b-ves", noite: "b-not" };
+        h += '<div class="visao-grade"><section class="visao-painel"><h2>Ocupação por turno</h2>' +
+          '<p class="sub">Horas delegadas em cada turno no período, sobre a capacidade dos professores que atuam nele.</p>' +
+          ["manha", "tarde", "noite"].map(function (s) {
+            var doTurno = todas.filter(function (l) {
+              return turnoDe(l) === s && (!secVisao.professor || secLessonTeacherId(l) === secVisao.professor) &&
+                (!secVisao.turma || (ucById[l.uc_id] && ucById[l.uc_id].class_id === secVisao.turma));
+            });
+            var horasTurno = doTurno.reduce(function (a, l) { return a + secHours(l); }, 0);
+            var quem = {};
+            todas.forEach(function (l) { if (turnoDe(l) === s) { var tid = secLessonTeacherId(l); if (tid) quem[tid] = 1; } });
+            D.ucs.forEach(function (u) {
+              var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
+              if (u.teacher_id && c && c.shift === s) quem[u.teacher_id] = 1;
+            });
+            var capacidade = Object.keys(quem).length * 20 * semanas;
+            var pct = capacidade ? Math.min(100, horasTurno / capacidade * 100) : 0;
+            var nAulas = doTurno.filter(function (l) { return tipoDe(l) === "sala"; }).length;
+            return '<div class="visao-turno-linha"><div class="visao-turno-topo"><b>' + turnoLabel(s) + '</b><span>' + nAulas + ' aulas · ' + fmt(horasTurno) + 'h delegadas · <b>' + Math.round(pct) + '%</b> da capacidade</span></div>' +
+              '<div class="visao-barra"><i class="' + cores[s] + '" style="width:' + pct + '%"></i></div></div>';
+          }).join("") + '</section>';
+
+        var blocos = [], bd = new Date(ini);
+        bd.setDate(bd.getDate() - ((bd.getDay() + 6) % 7));
+        while (bd <= fim) {
+          var bf = new Date(bd); bf.setDate(bf.getDate() + 6);
+          var bkI = secKey(bd), bkF = secKey(bf);
+          blocos.push({ ini: new Date(bd), atual: todayK >= bkI && todayK <= bkF,
+            n: lista.filter(function (l) { return tipoDe(l) === "sala" && l.lesson_date >= bkI && l.lesson_date <= bkF; }).length });
+          bd.setDate(bd.getDate() + 7);
+        }
+        var maxN = Math.max.apply(null, blocos.map(function (x) { return x.n; }).concat([1]));
+        h += '<section class="visao-painel"><h2>Aulas por semana</h2>' +
+          '<p class="sub">Aulas em sala delegadas em cada semana de ' + rotuloPeriodo + '.</p>' +
+          '<div class="visao-semanas">' + blocos.map(function (x) {
+            return '<div class="visao-semana' + (x.atual ? " atual" : "") + '"><div class="coluna" data-n="' + x.n + '" style="height:' + Math.max(4, x.n / maxN * 108) + 'px"></div>' +
+              '<small>' + String(x.ini.getDate()).padStart(2, "0") + "/" + String(x.ini.getMonth() + 1).padStart(2, "0") + (x.atual ? "<br>esta semana" : "") + '</small></div>';
+          }).join("") + '</div></section>';
+
+        var tot = { sala: 0, plan: 0, outras: 0 };
+        lista.forEach(function (l) { tot[tipoDe(l)] += secHours(l); });
+        var totGeral = tot.sala + tot.plan + tot.outras || 1;
+        var fatias = [["Em sala", tot.sala, "#2e7d6b"], ["Planejamento", tot.plan, "#8f8cc9"], ["Outras atividades", tot.outras, "#d98a94"]];
+        var acc = 0, circ = 2 * Math.PI * 46;
+        h += '<section class="visao-painel"><h2>Distribuição do tempo</h2>' +
+          '<p class="sub">Para onde vai o tempo delegado do setor no período.</p>' +
+          '<div class="visao-donut-wrap"><svg class="visao-donut" viewBox="0 0 120 120" role="img" aria-label="Gráfico de distribuição do tempo">' +
+          '<circle cx="60" cy="60" r="46" fill="none" stroke="#efe7d3" stroke-width="17"/>' +
+          fatias.map(function (f) {
+            var frac = f[1] / totGeral;
+            var segSvg = '<circle cx="60" cy="60" r="46" fill="none" stroke="' + f[2] + '" stroke-width="17" stroke-dasharray="' + (frac * circ) + ' ' + circ + '" stroke-dashoffset="' + (-acc * circ) + '" transform="rotate(-90 60 60)"/>';
+            acc += frac; return segSvg;
+          }).join("") +
+          '<text x="60" y="57" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="19" fill="#1d2b28">' + Math.round(tot.sala / totGeral * 100) + '%</text>' +
+          '<text x="60" y="74" text-anchor="middle" font-size="10.5" fill="#5c6d68">em sala</text></svg>' +
+          '<div class="visao-donut-legenda">' + fatias.map(function (f) {
+            return '<span><i style="background:' + f[2] + '"></i>' + f[0] + ' · <b>' + fmt(f[1]) + 'h</b> (' + Math.round(f[1] / totGeral * 100) + '%)</span>';
+          }).join("") + '</div></div></section></div>';
+
+        /* Professores × contrato · Atenções */
+        h += '<div class="visao-grade2"><section class="visao-painel"><h2>Professores × contrato</h2>' +
+          '<p class="sub">Quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Clique num professor para ver o Mapa filtrado por ele.</p>' +
+          (profsVisiveis.length ? profsVisiveis.map(function (t) {
+            var m = meta(t), d = m.d;
+            var wSala = m.esperado ? d.sala / m.esperado * 100 : 0;
+            var wPlan = m.esperado ? d.plan / m.esperado * 100 : 0;
+            var wOut = m.esperado ? d.outras / m.esperado * 100 : 0;
+            var selo = m.estado === "ok" ? '<span class="visao-selo ok">Na meta</span>'
+              : m.estado === "baixo" ? '<span class="visao-selo baixo">Abaixo da meta</span>'
+              : m.estado === "alto" ? '<span class="visao-selo alto">Acima do contrato</span>'
+              : '<span class="visao-selo baixo">Sem contrato</span>';
+            return '<button type="button" class="visao-prof" data-visao-prof="' + t.id + '">' +
+              '<span class="visao-prof-quem"><span class="avatar">' + esc(iniciais(t.name)) + '</span><span><b>' + esc(t.name) + '</b><span>' +
+                (m.contrato.hours == null ? "Contrato não configurado" : "Contrato de " + secFmtH(m.contrato.hours) + (m.contrato.period === "monthly" ? "/mês" : "/semana")) + '</span></span></span>' +
+              '<span><span class="visao-pilha"><i class="p-sala" style="width:' + Math.min(wSala, 100) + '%"></i><i class="p-plan" style="width:' + Math.min(wPlan, Math.max(0, 100 - wSala)) + '%"></i><i class="p-outras" style="width:' + Math.min(wOut, Math.max(0, 100 - wSala - wPlan)) + '%"></i></span>' +
+              '<span class="visao-prof-nums">Sala <b>' + Math.round(m.pctSala) + '%</b> · Planejamento <b>' + Math.round(m.pctPlan) + '%</b> · Outras <b>' + Math.round(m.pctOutras) + '%</b></span></span>' +
+              '<span class="visao-prof-meta">' + selo + '<small>' + fmt(m.total) + 'h de ' + fmt(m.esperado) + 'h do contrato<br>' + Math.round(m.ocup) + '% delegado</small></span></button>';
+          }).join("") : '<p class="visao-vazio">Nenhum professor neste filtro. Vincule professores na página Professores.</p>') +
+          '<div class="visao-legenda"><span><i style="background:#2e7d6b"></i>Em sala</span><span><i style="background:#8f8cc9"></i>Planejamento</span><span><i style="background:#d98a94"></i>Outras atividades</span><span><i style="background:#efe7d3"></i>Não delegado</span></div></section>' +
+          '<section class="visao-painel"><h2>Atenções</h2>' +
+          '<p class="sub">O que pede uma decisão sua neste período. Clique para ir direto ao ponto.</p>' +
+          (atencoes.length ? atencoes.map(function (a) {
+            return '<button type="button" class="visao-atencao" data-visao-atencao="' + a.kind + '" data-id="' + a.id + '"' +
+              (a.classId ? ' data-class="' + a.classId + '"' : '') + '><span class="visao-at-icone visao-at-' + a.nivel + '">' + a.icone + '</span>' +
+              '<span><b>' + esc(a.titulo) + '</b><span class="txt">' + esc(a.texto) + '</span></span></button>';
+          }).join("") : '<p class="visao-vazio">Nenhuma atenção neste período e filtro. O setor está redondo.</p>') +
+          '</section></div>';
+
+        /* Próximas aulas · Turmas e progresso */
+        var DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+        var DIAS_CURTO = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+        var futuras = D.lessons.filter(function (l) { return l.lesson_date >= todayK && tipoDe(l) === "sala" && passa(l); })
+          .sort(function (a, b2) { return (a.lesson_date + a.start_time) < (b2.lesson_date + b2.start_time) ? -1 : 1; }).slice(0, 6);
+        h += '<div class="visao-grade3"><section class="visao-painel"><h2>Próximas aulas do setor</h2>' +
+          '<p class="sub">A partir de hoje, ' + DIAS[now.getDay()] + ', ' + now.getDate() + '/' + (now.getMonth() + 1) + ', em todos os turnos.</p>' +
+          (futuras.length ? futuras.map(function (l) {
+            var u = ucById[l.uc_id], d = new Date(l.lesson_date + "T12:00:00");
+            var sala = l.room || (u && u.default_room) || "";
+            return '<div class="visao-aula-linha"><div class="visao-aula-data"><b>' + String(d.getDate()).padStart(2, "0") + '</b><span>' + DIAS_CURTO[d.getDay()] + '</span></div>' +
+              '<div><span class="tit">' + esc(u ? secClassName(u.class_id) : "Turma") + ' · ' + esc(u ? u.name : "Aula") + '</span>' +
+              '<span class="det">' + esc(secTeacherName(secLessonTeacherId(l))) + (sala ? ' · ' + esc(sala) : '') + ' · ' + turnoLabel(turnoDe(l)) + '</span></div>' +
+              '<span class="visao-aula-hora">' + secTime(l.start_time).replace(":", "h") + '–' + secTime(l.end_time).replace(":", "h") + '</span></div>';
+          }).join("") : '<p class="visao-vazio">Nenhuma aula futura neste filtro.</p>') + '</section>' +
+          '<section class="visao-painel"><h2>Turmas e progresso de carga</h2>' +
+          '<p class="sub">Horas com a turma já delegadas no período (aulas em sala e cursos curtos) sobre a carga total das U.C.s da turma. Clique para filtrar a dashboard pela turma.</p>' +
+          (turmasVisiveis.length ? turmasVisiveis.map(function (c) {
+            var carga = D.ucs.filter(function (u) { return u.class_id === c.id; })
+              .reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
+            var delegada = todas.filter(function (l) {
+              var u = ucById[l.uc_id];
+              return u && u.class_id === c.id && tipoDe(l) !== "plan" &&
+                (!secVisao.professor || secLessonTeacherId(l) === secVisao.professor);
+            }).reduce(function (a, l) { return a + secHours(l); }, 0);
+            var pct = carga ? Math.min(100, delegada / carga * 100) : 0;
+            var semProf = D.ucs.some(function (u) { return u.class_id === c.id && !u.teacher_id; });
+            var cor = c.shift === "manha" ? "b-mat" : c.shift === "tarde" ? "b-ves" : "b-not";
+            return '<button type="button" class="visao-turma-linha" data-visao-turma="' + c.id + '">' +
+              '<span class="cod">' + esc(c.name) + '<small>' + (c.shift ? turnoLabel(c.shift) : "") + '</small></span>' +
+              '<span class="visao-barra"><i class="' + cor + '" style="width:' + pct + '%"></i></span>' +
+              '<span class="nums"><b>' + fmt(delegada) + 'h</b> de ' + fmt(carga) + 'h · ' + Math.round(pct) + '%' +
+              (semProf ? '<br><span style="color:#b3261e;font-weight:700">U.C. sem professor</span>' : '') + '</span></button>';
+          }).join("") : '<p class="visao-vazio">Nenhuma turma neste filtro. Cadastre em Turmas.</p>') +
+          '</section></div>';
         return h;
       }
       function sectorExportCsv(D) {
@@ -4129,18 +4407,21 @@
             (sectorData.mapa ? '<option value="planejamento">Planejamento</option><option value="outra">Outra atividade</option>' : '');
           openModal("<h2>Delegar — " + esc(teacher.name) + "</h2>" +
             "<div class='m-sub'>" + esc(secDate(dateK)) + " · " + secMapShiftLabel(shift) + ". A conferência de jornada (conflito entre setores, interjornada, limite do dia e intrajornada) acontece ao salvar. Planejamento e outras atividades contam na jornada e nos indicadores, mas não como carga de U.C.</div>" +
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">' +
-            '<label style="display:grid;gap:4px;font-size:13px">Tipo<select id="mapType">' + typeOpts + '</select></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px" id="mapUcWrap">Unidade curricular<select id="mapUc">' +
+            '<div class="sec-form">' +
+            '<div class="linha tipo-uc">' +
+            '<label class="sec-field">Tipo<select id="mapType">' + typeOpts + '</select></label>' +
+            '<label class="sec-field" id="mapUcWrap">Unidade curricular<select id="mapUc">' +
               (myUcs.length ? myUcs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("")
                             : '<option value="">— nenhuma U.C. deste professor —</option>') + '</select></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px" id="mapLabelWrap" hidden>Descrição<input id="mapLabel" placeholder="ex.: PLANEJAMENTO"></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px">Início<input id="mapStart" type="time" value="' + defStart + '"></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px">Término<input id="mapEnd" type="time" value="' + defEnd + '"></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px">Sala<input id="mapRoom" placeholder="Sala"></label>' +
             '</div>' +
+            '<label class="sec-field" id="mapLabelWrap" hidden>Descrição<input id="mapLabel" placeholder="ex.: PLANEJAMENTO"></label>' +
+            '<div class="linha tempos">' +
+            '<label class="sec-field">Início<input id="mapStart" type="time" value="' + defStart + '"></label>' +
+            '<label class="sec-field">Término<input id="mapEnd" type="time" value="' + defEnd + '"></label>' +
+            '<label class="sec-field">Sala<input id="mapRoom" placeholder="Sala"></label>' +
+            '</div></div>' +
             (existing && existing.length ? '<div class="card-sub" style="margin-top:10px">Já delegado neste turno: ' + existing.map(function (l) { return secTime(l.start_time) + "–" + secTime(l.end_time); }).join(", ") + '.</div>' : '') +
-            "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapSave'>Delegar</button></div>");
+            "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapSave'>Delegar</button></div>", true);
           var typeSel = document.getElementById("mapType");
           function syncType() {
             var isAula = typeSel.value === "aula";
@@ -4184,16 +4465,23 @@
             : (u ? secClassName(u.class_id) + " · " + u.name : "Aula");
           openModal("<h2>" + esc(title) + "</h2>" +
             "<div class='m-sub'>" + esc(teacher.name) + " · " + esc(secDate(lesson.lesson_date)) + ". Editar passa pela mesma conferência de jornada.</div>" +
-            '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">' +
-            (sectorData.mapa ? '<label style="display:grid;gap:4px;font-size:13px">Tipo<select id="mapEditType">' +
+            '<div class="sec-form">' +
+            (sectorData.mapa ? '<label class="sec-field">Tipo<select id="mapEditType">' +
               '<option value="aula"' + (type === "aula" ? " selected" : "") + '>Aula em sala</option>' +
               '<option value="planejamento"' + (type === "planejamento" ? " selected" : "") + '>Planejamento</option>' +
-              '<option value="outra"' + (type === "outra" ? " selected" : "") + '>Outra atividade</option></select></label>' : '') +
-            '<label style="display:grid;gap:4px;font-size:13px">Início<input id="mapEditStart" type="time" value="' + secTime(lesson.start_time) + '"></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px">Término<input id="mapEditEnd" type="time" value="' + secTime(lesson.end_time) + '"></label>' +
-            '<label style="display:grid;gap:4px;font-size:13px">Sala<input id="mapEditRoom" value="' + esc(lesson.room || "") + '"></label>' +
-            '</div>' +
-            "<div class='foot'><button class='btn danger-ghost' id='mapEditDel'>Excluir delegação</button><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapEditSave'>Salvar</button></div>");
+              '<option value="outra"' + (type === "outra" ? " selected" : "") + '>Outra atividade</option></select></label>' +
+              '<label class="sec-field" id="mapEditLabelWrap"' + (type === "aula" ? " hidden" : "") + '>Descrição<input id="mapEditLabel" value="' + esc(lesson.activity_label || "") + '" placeholder="ex.: PLANEJAMENTO"></label>' : '') +
+            '<div class="linha tempos">' +
+            '<label class="sec-field">Início<input id="mapEditStart" type="time" value="' + secTime(lesson.start_time) + '"></label>' +
+            '<label class="sec-field">Término<input id="mapEditEnd" type="time" value="' + secTime(lesson.end_time) + '"></label>' +
+            '<label class="sec-field">Sala<input id="mapEditRoom" value="' + esc(lesson.room || "") + '"></label>' +
+            '</div></div>' +
+            "<div class='foot'><button class='btn danger-ghost' id='mapEditDel'>Excluir delegação</button><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mapEditSave'>Salvar</button></div>", true);
+          var editTypeSel = document.getElementById("mapEditType");
+          if (editTypeSel) editTypeSel.addEventListener("change", function () {
+            var wrap = document.getElementById("mapEditLabelWrap");
+            if (wrap) wrap.hidden = editTypeSel.value === "aula";
+          });
           document.getElementById("mapEditDel").addEventListener("click", function () {
             supa.from("sector_lessons").delete().eq("id", lesson.id).then(function (r) {
               closeModal();
@@ -4205,7 +4493,13 @@
             if (!val("mapEditStart") || !val("mapEditEnd") || val("mapEditEnd") <= val("mapEditStart")) { toast("Informe início e término, com o término depois do início."); return; }
             var row = { id: lesson.id, lesson_date: lesson.lesson_date, start_time: val("mapEditStart"), end_time: val("mapEditEnd"), room: val("mapEditRoom") || null };
             var patch = { start_time: row.start_time, end_time: row.end_time, room: row.room, updated_at: new Date().toISOString() };
-            if (sectorData.mapa) patch.activity_type = val("mapEditType") || type;
+            if (sectorData.mapa) {
+              patch.activity_type = val("mapEditType") || type;
+              if (patch.activity_type === "aula" && !lesson.uc_id) { toast("Esta delegação não tem U.C. Para virar aula, exclua e delegue de novo escolhendo a U.C."); return; }
+              patch.activity_label = patch.activity_type === "aula" ? null
+                : (val("mapEditLabel") || (patch.activity_type === "planejamento" ? "PLANEJAMENTO" : "Outra atividade"));
+              patch.teacher_id = teacher.id;
+            }
             mapCheckAndSave(teacher.id, row, function () {
               supa.from("sector_lessons").update(patch).eq("id", lesson.id).then(function (r) {
                 closeModal();
@@ -4252,6 +4546,53 @@
           rerender();
         });
         b = document.getElementById("secCsv"); if (b) b.addEventListener("click", function () { sectorExportCsv(D); });
+        /* ---- Visão geral: filtros e cliques da dashboard ---- */
+        function visaoAnchorShift(dir) {
+          var base = secVisao.anchor ? new Date(secVisao.anchor + "T12:00:00") : new Date();
+          base.setDate(1); base.setMonth(base.getMonth() + dir);
+          secVisao.anchor = secKey(base);
+          rerender();
+        }
+        b = document.getElementById("visaoPrev"); if (b) b.addEventListener("click", function () { visaoAnchorShift(-1); });
+        b = document.getElementById("visaoNext"); if (b) b.addEventListener("click", function () { visaoAnchorShift(1); });
+        el.querySelectorAll("[data-visao-periodo]").forEach(function (btn) { btn.addEventListener("click", function () { secVisao.periodo = btn.getAttribute("data-visao-periodo"); rerender(); }); });
+        el.querySelectorAll("[data-visao-turno]").forEach(function (btn) { btn.addEventListener("click", function () { secVisao.turno = btn.getAttribute("data-visao-turno"); rerender(); }); });
+        b = document.getElementById("visaoProfessor"); if (b) b.addEventListener("change", function () { secVisao.professor = b.value; rerender(); });
+        b = document.getElementById("visaoTurma"); if (b) b.addEventListener("change", function () { secVisao.turma = b.value; rerender(); });
+        b = document.getElementById("visaoLimpar"); if (b) b.addEventListener("click", function () {
+          secVisao.turno = ""; secVisao.professor = ""; secVisao.turma = ""; rerender();
+          toast("Filtros limpos — setor inteiro de novo.");
+        });
+        function visaoAbrirMapaProfessor(teacherId) {
+          secMap.teacher = teacherId;
+          secMap.period = secVisao.periodo === "ciclo" ? "ciclo" : "mes";
+          secMap.anchor = secVisao.anchor;
+          ui.view = "setor-mapa"; render(); window.scrollTo(0, 0);
+        }
+        el.querySelectorAll("[data-visao-prof]").forEach(function (btn) {
+          btn.addEventListener("click", function () { visaoAbrirMapaProfessor(btn.getAttribute("data-visao-prof")); });
+        });
+        el.querySelectorAll("[data-visao-turma]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-visao-turma");
+            secVisao.turma = secVisao.turma === id ? "" : id;
+            rerender();
+            toast(secVisao.turma ? "Dashboard filtrada pela turma " + secClassName(id) + ". Toque de novo para limpar." : "Filtro de turma removido.");
+          });
+        });
+        el.querySelectorAll("[data-visao-atencao]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var kind = btn.getAttribute("data-visao-atencao"), id = btn.getAttribute("data-id");
+            if (kind === "prof") { visaoAbrirMapaProfessor(id); return; }
+            if (kind === "uc") {
+              secUcClassFilter = btn.getAttribute("data-class");
+              secUcFlash = id;
+              ui.view = "setor-ucs"; render(); window.scrollTo(0, 0);
+              return;
+            }
+            if (kind === "turma") { secVisao.turma = id; rerender(); toast("Dashboard filtrada pela turma " + secClassName(id) + "."); }
+          });
+        });
         b = document.getElementById("secInstAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secNewInst")) { toast("Informe o nome da instituição."); return; }
           insert("institutions", { name: val("secNewInst") }, "Instituição criada.");
@@ -4578,11 +4919,11 @@
                      '<option value="warn"' + (sel === "warn" ? " selected" : "") + '>Só avisar</option>';
             }
             function field(label, inner) {
-              return '<label style="display:grid;gap:4px;font-size:13px">' + label + inner + '</label>';
+              return '<label class="sec-field">' + label + inner + '</label>';
             }
             openModal("<h2>Contrato — " + esc(t.name) + "</h2>" +
               "<div class='m-sub'>Carga contratada e regras de jornada deste professor, somando todos os setores. Sobreposição de aula sempre bloqueia.</div>" +
-              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px">' +
+              '<div class="sec-form"><div class="linha duas">' +
               field("Carga contratada (h)", '<input id="ctHours" type="number" min="0" step="0.5" value="' + (c.hours == null ? "" : c.hours) + '" placeholder="ex.: 40">') +
               field("Período da carga", '<select id="ctPeriod"><option value="weekly"' + (c.period === "weekly" ? " selected" : "") + '>Semanal</option><option value="monthly"' + (c.period === "monthly" ? " selected" : "") + '>Mensal</option></select>') +
               field("Limite de horas por dia", '<input id="ctMaxDay" type="number" min="1" max="24" step="0.5" value="' + c.maxDay + '">') +
@@ -4592,8 +4933,8 @@
               field("Intrajornada: jornada do dia acima de (h)", '<input id="ctIntraT" type="number" min="0" max="24" step="0.5" value="' + c.intraThreshold + '">') +
               field("Intervalo mínimo dentro do dia (h)", '<input id="ctIntraB" type="number" min="0" max="12" step="0.5" value="' + c.intraBreak + '">') +
               field("Se faltar o intervalo", '<select id="ctIntraMode">' + modeOpts(c.intraMode) + '</select>') +
-              '</div>' +
-              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='ctSave'>Salvar contrato</button></div>");
+              '</div></div>' +
+              "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='ctSave'>Salvar contrato</button></div>", true);
             document.getElementById("ctSave").addEventListener("click", function () {
               var row = {
                 contract_hours: val("ctHours") === "" ? null : Number(val("ctHours")),
@@ -4807,7 +5148,7 @@
         var titles = { mapa: "Mapa da Regência", visao: "Visão geral do setor", turmas: "Turmas", ucs: "Unidades Curriculares", professores: "Professores" };
         var subs = {
           mapa: "O setor inteiro num olhar: cada linha é um dia, cada coluna é um professor no seu turno. Clique numa célula para delegar ou editar aquele dia.",
-          visao: "Indicadores do setor, carga de cada professor em relação ao contrato, conflitos e atenções de jornada e próximas aulas.",
+          visao: "Como o setor está no período: ocupação dos turnos, quanto do contrato de cada professor está em sala, em planejamento e em outras atividades — e o que precisa da sua atenção.",
           turmas: "Crie as turmas do setor e abra uma turma para ver as unidades curriculares dela.",
           ucs: "Cada U.C. pertence a uma turma. Escolha a turma para ver as U.C.s dela — nada de lista única com tudo misturado.",
           professores: "Defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador."
@@ -7558,7 +7899,7 @@
         }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "setor-mapa", target: null, title: "Gestão do setor (modo I.O.)",
-            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: indicadores, carga de cada professor no ciclo 21→20 e em relação ao contrato, com exportação em CSV, conflitos e próximas aulas. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: dashboard do período (mês ou ciclo 21→20, com filtros de turno, professor e turma) com indicadores, ocupação por turno, aulas por semana, distribuição sala/planejamento/outras, professores × contrato, atenções clicáveis, próximas aulas, progresso das turmas e exportação do fechamento em CSV. Turmas: crie as turmas do setor e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
         }
         if (typeof secIsAdmin === "function" && secIsAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",
