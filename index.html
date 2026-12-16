@@ -500,6 +500,17 @@
       .visao-at-vermelho { background: #f9e2df; color: #b3261e; }
       .visao-at-ambar { background: #f7e3ba; color: #6d4705; }
       .visao-atencao b { display: block; font-size: 14px; line-height: 1.35; }
+      /* Card de atenções clicável + lista de conflitos com conserto */
+      button.kpi-btn, button.visao-kpi-btn { font-family: inherit; text-align: left; cursor: pointer; width: 100%; }
+      button.kpi-btn:hover, button.visao-kpi-btn:hover { border-color: var(--accent); }
+      button.kpi-btn:focus-visible, button.visao-kpi-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .sec-att-list { display: grid; gap: 4px; max-height: 62vh; overflow: auto; padding-right: 4px; }
+      .sec-att-item { display: flex; gap: 12px; border-top: 1px solid var(--line); padding: 13px 4px; align-items: flex-start; }
+      .sec-att-item:first-child { border-top: 0; }
+      .sec-att-body { min-width: 0; }
+      .sec-att-body b { display: block; font-size: 14.5px; line-height: 1.35; }
+      .sec-att-body .txt { color: var(--muted); font-size: 13.5px; line-height: 1.5; display: block; margin-top: 3px; }
+      .sec-att-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
       .visao-atencao .txt { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; margin-top: 2px; }
       .visao-vazio { color: var(--muted); font-size: 14px; padding: 10px 0; line-height: 1.5; }
       .visao-aula-linha { display: flex; gap: 14px; padding: 11px 4px; border-top: 1px solid #eee3cb; align-items: center; }
@@ -2516,9 +2527,14 @@
               sectorData.mapa = !(pr2 && pr2.error);
               return supa.from("sector_teachers").select("id,bond_type").limit(1).then(function (pr3) {
                 sectorData.cadastro = !(pr3 && pr3.error);
-                return sectorData;
-              }).catch(function () { sectorData.cadastro = false; return sectorData; });
-            }).catch(function () { sectorData.mapa = false; sectorData.cadastro = false; return sectorData; }).then(function () {
+                /* Evento da turma: coluna do SQL supabase-evento-turma.sql;
+                   antes dele, o campo aparece desativado com aviso. */
+                return supa.from("sector_classes").select("id,evento").limit(1).then(function (pr4) {
+                  sectorData.evento = !(pr4 && pr4.error);
+                  return sectorData;
+                }).catch(function () { sectorData.evento = false; return sectorData; });
+              }).catch(function () { sectorData.cadastro = false; sectorData.evento = false; return sectorData; });
+            }).catch(function () { sectorData.mapa = false; sectorData.cadastro = false; sectorData.evento = false; return sectorData; }).then(function () {
             if (!isIOorAdmin()) return sectorData;
             return supa.rpc("list_linkable_accounts").then(function (r) {
               sectorData.accounts = (r && !r.error && r.data) || [];
@@ -2535,7 +2551,7 @@
             supa.from("sector_lessons").select("*").order("lesson_date").order("start_time")
           ]).then(function (rs) {
             for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
-            sectorData = { legacy: true, jornada: false, institutions: [], sectors: [], members: [], accounts: [],
+            sectorData = { legacy: true, jornada: false, evento: false, institutions: [], sectors: [], members: [], accounts: [],
               classes: rs[0].data || [], teachers: rs[1].data || [], ucs: rs[2].data || [], lessons: rs[3].data || [] };
             return sectorData;
           }).catch(function (e) { sectorData = { error: (e && e.message) || "erro" }; return sectorData; });
@@ -2659,6 +2675,238 @@
         (sectorData.ucs || []).forEach(function (u) { if (u.teacher_id === teacherId) ucIds[u.id] = 1; });
         return (sectorData.lessons || []).filter(function (l) { return ucIds[l.uc_id] && l.lesson_date >= r.startK && l.lesson_date <= r.endK; })
           .reduce(function (a, l) { return a + secHours(l); }, 0);
+      }
+
+
+      /* ---- Conflitos e atenções de jornada (15/12/2026) ----
+         Uma lista só, usada pelo card do Mapa e pelo da Visão geral:
+         cada item explica o que é e traz botões para consertar a causa
+         reusando os fluxos existentes (editar delegação, contrato,
+         trocar professor da U.C., abrir a turma, ver no Mapa).
+         opts: { teachers, lessons, semanas, baixo, alto, classId, turno,
+                 turmaSemAula } — filtros do período exibido. */
+      var secAttCache = { mapa: null, visao: null };
+      function secAttentions(D, iniK, fimK, opts) {
+        opts = opts || {};
+        var baixo = opts.baixo == null ? 85 : opts.baixo;
+        var alto = opts.alto == null ? 105 : opts.alto;
+        var teachers = opts.teachers || D.teachers;
+        var lessons = (opts.lessons || D.lessons).filter(function (l) {
+          return l.lesson_date >= iniK && l.lesson_date <= fimK;
+        }).slice().sort(function (a, b) {
+          return (a.lesson_date + a.start_time) < (b.lesson_date + b.start_time) ? -1 : 1;
+        });
+        var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
+        var dias = Math.round((new Date(fimK + "T12:00:00") - new Date(iniK + "T12:00:00")) / 86400000) + 1;
+        var semanas = opts.semanas || Math.max(1, dias / 7);
+        function fmt1(n) { return String(Math.round(n * 10) / 10).replace(".", ","); }
+        function lessonLabel(l) {
+          var u = ucById[l.uc_id], type = secLessonType(l);
+          if (type === "planejamento") return l.activity_label || "PLANEJAMENTO";
+          if (type === "outra") return l.activity_label || "Outra atividade";
+          return u ? secClassName(u.class_id) + " · " + u.name : "Aula";
+        }
+        function whenLabel(l) {
+          return secDate(l.lesson_date) + ", " + secTime(l.start_time) + "–" + secTime(l.end_time);
+        }
+        var items = [];
+
+        /* U.C. sem professor */
+        D.ucs.filter(function (u) {
+          if (u.teacher_id) return false;
+          if (opts.classId && u.class_id !== opts.classId) return false;
+          if (opts.semUcSemProf) return false;
+          var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
+          return !opts.turno || (c && c.shift === opts.turno);
+        }).forEach(function (u) {
+          items.push({ nivel: "vermelho", icone: "!", kind: "uc-sem-prof",
+            titulo: "U.C. sem professor: " + u.name + " (" + secClassName(u.class_id) + ")",
+            texto: "São " + secFmtH(Number(u.workload_hours || 0)) + " de carga sem ninguém delegado: a turma fica sem essas aulas até um professor assumir. Conserto: delegue um professor para a U.C.",
+            acoes: [
+              { label: "Delegar professor", act: "uc-teacher", id: u.id },
+              { label: "Abrir a turma", act: "uc-open", id: u.id, classId: u.class_id }
+            ] });
+        });
+
+        teachers.forEach(function (t) {
+          var c = secContract(t);
+          var mine = lessons.filter(function (l) { return secLessonTeacherId(l) === t.id; });
+          var total = mine.reduce(function (a, l) { return a + secHours(l); }, 0);
+
+          /* Fora da meta do contrato */
+          if (c.hours != null) {
+            var esperado = c.period === "monthly" ? c.hours * (dias / 30.44) : c.hours * semanas;
+            var ocup = esperado ? total / esperado * 100 : 0;
+            var contratoTxt = "contrato de " + secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/semana");
+            if (ocup < baixo) items.push({ nivel: "ambar", icone: "↓", kind: "meta-baixo",
+              titulo: t.name + " abaixo da meta do contrato",
+              texto: "No período, " + fmt1(total) + "h delegadas de " + fmt1(esperado) + "h esperadas (" + Math.round(ocup) + "% do " + contratoTxt + "). Há espaço para delegar mais aulas, planejamento ou outras atividades — ou o contrato cadastrado está maior que o real.",
+              acoes: [
+                { label: "Ver no Mapa e delegar", act: "prof-mapa", id: t.id },
+                { label: "Ajustar contrato", act: "contrato", id: t.id }
+              ] });
+            if (ocup > alto) items.push({ nivel: "vermelho", icone: "↑", kind: "meta-alto",
+              titulo: t.name + " acima do contrato",
+              texto: "No período, " + fmt1(total) + "h delegadas de " + fmt1(esperado) + "h esperadas (" + Math.round(ocup) + "% do " + contratoTxt + "). Pode gerar hora extra ou estourar a jornada: confira as delegações ou ajuste o contrato se ele mudou.",
+              acoes: [
+                { label: "Ver no Mapa", act: "prof-mapa", id: t.id },
+                { label: "Ajustar contrato", act: "contrato", id: t.id }
+              ] });
+          }
+
+          /* Sobreposição do mesmo professor */
+          var overlaps = [];
+          for (var i = 0; i < mine.length; i++) {
+            for (var j = i + 1; j < mine.length; j++) {
+              if (mine[j].lesson_date !== mine[i].lesson_date) break;
+              if (secTime(mine[j].start_time) < secTime(mine[i].end_time) &&
+                  secTime(mine[i].start_time) < secTime(mine[j].end_time)) overlaps.push([mine[i], mine[j]]);
+            }
+          }
+          if (overlaps.length) {
+            var ov = overlaps[0];
+            items.push({ nivel: "vermelho", icone: "⧉", kind: "sobreposicao-prof",
+              titulo: "Sobreposição: " + t.name + " em dois lugares ao mesmo tempo",
+              texto: overlaps.length + " choque(s) de horário no período. O primeiro: " + lessonLabel(ov[0]) + " (" + whenLabel(ov[0]) + ") × " + lessonLabel(ov[1]) + " (" + whenLabel(ov[1]) + "). Conserto: edite ou exclua uma das delegações.",
+              acoes: [
+                { label: "Editar a 1ª delegação", act: "lesson-edit", id: ov[0].id, teacherId: t.id },
+                { label: "Editar a 2ª delegação", act: "lesson-edit", id: ov[1].id, teacherId: t.id },
+                { label: "Ver no Mapa", act: "prof-mapa", id: t.id }
+              ] });
+          }
+
+          /* Interjornada apertada (descanso entre dias) */
+          var apertadas = [];
+          for (var k = 1; k < mine.length; k++) {
+            if (mine[k - 1].lesson_date === mine[k].lesson_date) continue;
+            var rest = (new Date(mine[k].lesson_date + "T" + secTime(mine[k].start_time) + ":00") -
+                        new Date(mine[k - 1].lesson_date + "T" + secTime(mine[k - 1].end_time) + ":00")) / 3600000;
+            if (rest >= 0 && rest < c.inter) apertadas.push({ prev: mine[k - 1], next: mine[k], rest: rest });
+          }
+          if (apertadas.length) {
+            apertadas.sort(function (a, b) { return a.rest - b.rest; });
+            var ap = apertadas[0];
+            items.push({ nivel: "vermelho", icone: "◷", kind: "interjornada",
+              titulo: "Interjornada apertada: " + t.name,
+              texto: apertadas.length + " troca(s) de dia com descanso abaixo das " + secFmtH(c.inter) + " mínimas. A pior: termina " + lessonLabel(ap.prev) + " (" + whenLabel(ap.prev) + ") e recomeça " + lessonLabel(ap.next) + " (" + whenLabel(ap.next) + ") — só " + secFmtH(ap.rest) + " de descanso. Conserto: mova ou exclua uma das pontas, ou ajuste a interjornada no contrato se a regra for outra.",
+              acoes: [
+                { label: "Editar a delegação da manhã seguinte", act: "lesson-edit", id: ap.next.id, teacherId: t.id },
+                { label: "Editar a delegação da noite anterior", act: "lesson-edit", id: ap.prev.id, teacherId: t.id },
+                { label: "Ajustar contrato", act: "contrato", id: t.id }
+              ] });
+          }
+
+          /* Dia acima do limite + intrajornada (intervalo dentro do dia) */
+          var porDia = {};
+          mine.forEach(function (l) { (porDia[l.lesson_date] = porDia[l.lesson_date] || []).push(l); });
+          var diasAcima = [], diasSemIntervalo = [];
+          Object.keys(porDia).sort().forEach(function (dk) {
+            var day = porDia[dk].slice().sort(function (a, b) { return a.start_time < b.start_time ? -1 : 1; });
+            var horasDia = day.reduce(function (a, l) { return a + secHours(l); }, 0);
+            if (horasDia > c.maxDay) diasAcima.push({ dk: dk, horas: horasDia, first: day[0] });
+            var span = (new Date(dk + "T" + secTime(day[day.length - 1].end_time) + ":00") -
+                        new Date(dk + "T" + secTime(day[0].start_time) + ":00")) / 3600000;
+            var maiorGap = 0;
+            for (var g = 1; g < day.length; g++) {
+              var gap = (new Date(dk + "T" + secTime(day[g].start_time) + ":00") -
+                         new Date(dk + "T" + secTime(day[g - 1].end_time) + ":00")) / 3600000;
+              if (gap > maiorGap) maiorGap = gap;
+            }
+            if (span > c.intraThreshold && maiorGap < c.intraBreak) diasSemIntervalo.push({ dk: dk, span: span, gap: maiorGap, first: day[0] });
+          });
+          if (diasAcima.length) {
+            diasAcima.sort(function (a, b) { return b.horas - a.horas; });
+            var da = diasAcima[0];
+            items.push({ nivel: "vermelho", icone: "⏱", kind: "limite-dia",
+              titulo: t.name + " acima do limite de horas do dia",
+              texto: diasAcima.length + " dia(s) acima das " + secFmtH(c.maxDay) + " do contrato. O pior: " + secDate(da.dk) + " com " + secFmtH(da.horas) + " delegadas. Conserto: redistribua ou exclua delegações desse dia, ou ajuste o limite no contrato.",
+              acoes: [
+                { label: "Ver no Mapa", act: "prof-mapa", id: t.id },
+                { label: "Editar delegação desse dia", act: "lesson-edit", id: da.first.id, teacherId: t.id },
+                { label: "Ajustar contrato", act: "contrato", id: t.id }
+              ] });
+          }
+          if (diasSemIntervalo.length) {
+            var di = diasSemIntervalo[0];
+            items.push({ nivel: "ambar", icone: "☕", kind: "intrajornada",
+              titulo: "Sem intervalo suficiente: " + t.name,
+              texto: diasSemIntervalo.length + " dia(s) com jornada acima de " + secFmtH(c.intraThreshold) + " e intervalo menor que " + secFmtH(c.intraBreak) + ". Exemplo: " + secDate(di.dk) + ", jornada de " + secFmtH(di.span) + " com maior pausa de " + secFmtH(di.gap) + ". Conserto: abra um intervalo entre as delegações do dia ou ajuste a regra no contrato.",
+              acoes: [
+                { label: "Ver no Mapa", act: "prof-mapa", id: t.id },
+                { label: "Ajustar contrato", act: "contrato", id: t.id }
+              ] });
+          }
+        });
+
+        /* Sobreposição da mesma turma (dois professores, mesmo horário) */
+        var porTurma = {};
+        lessons.forEach(function (l) {
+          var u = ucById[l.uc_id];
+          if (!u || secLessonType(l) !== "aula") return;
+          (porTurma[u.class_id] = porTurma[u.class_id] || []).push(l);
+        });
+        Object.keys(porTurma).forEach(function (classId) {
+          if (opts.classId && classId !== opts.classId) return;
+          var list = porTurma[classId], choque = null, nChoques = 0;
+          for (var i = 0; i < list.length; i++) {
+            for (var j = i + 1; j < list.length; j++) {
+              if (list[j].lesson_date !== list[i].lesson_date) break;
+              if (secLessonTeacherId(list[i]) === secLessonTeacherId(list[j])) continue;
+              if (secTime(list[j].start_time) < secTime(list[i].end_time) &&
+                  secTime(list[i].start_time) < secTime(list[j].end_time)) { nChoques++; if (!choque) choque = [list[i], list[j]]; }
+            }
+          }
+          if (!choque) return;
+          items.push({ nivel: "vermelho", icone: "⧉", kind: "sobreposicao-turma",
+            titulo: "Sobreposição na turma " + secClassName(classId),
+            texto: nChoques + " choque(s) com dois professores ao mesmo tempo. O primeiro: " + lessonLabel(choque[0]) + " com " + secTeacherName(secLessonTeacherId(choque[0])) + " (" + whenLabel(choque[0]) + ") × " + lessonLabel(choque[1]) + " com " + secTeacherName(secLessonTeacherId(choque[1])) + " (" + whenLabel(choque[1]) + "). Conserto: edite ou exclua uma das delegações.",
+            acoes: [
+              { label: "Editar a 1ª delegação", act: "lesson-edit", id: choque[0].id, teacherId: secLessonTeacherId(choque[0]) },
+              { label: "Editar a 2ª delegação", act: "lesson-edit", id: choque[1].id, teacherId: secLessonTeacherId(choque[1]) },
+              { label: "Abrir a turma", act: "turma-open", id: classId }
+            ] });
+        });
+
+        /* Turma sem aula na semana atual */
+        if (opts.turmaSemAula) {
+          var now = new Date(); now.setHours(0, 0, 0, 0);
+          var seg = new Date(now); seg.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+          var sex = new Date(seg); sex.setDate(seg.getDate() + 4);
+          var segK = secKey(seg), sexK = secKey(sex);
+          if (iniK <= sexK && fimK >= segK) {
+            D.classes.forEach(function (c) {
+              if (opts.classId && c.id !== opts.classId) return;
+              if (opts.turno && c.shift !== opts.turno) return;
+              if (secClassStatus(c) !== "ativa") return;
+              var tem = D.lessons.some(function (l) {
+                var u = ucById[l.uc_id];
+                return u && u.class_id === c.id && secLessonType(l) === "aula" &&
+                  l.lesson_date >= segK && l.lesson_date <= sexK;
+              });
+              if (tem) return;
+              items.push({ nivel: "ambar", icone: "○", kind: "turma-sem-aula",
+                titulo: "Turma " + c.name + " sem aula na semana de " + String(seg.getDate()).padStart(2, "0") + "/" + String(seg.getMonth() + 1).padStart(2, "0"),
+                texto: "Nenhuma aula delegada entre " + seg.toLocaleDateString("pt-BR") + " e " + sex.toLocaleDateString("pt-BR") + ". Se for recesso da turma, ignore; senão, delegue pelo Mapa.",
+                acoes: [
+                  { label: "Delegar pelo Mapa", act: "turma-mapa", id: c.id },
+                  { label: "Abrir a turma", act: "turma-open", id: c.id }
+                ] });
+            });
+          }
+        }
+
+        var ordem = { vermelho: 0, ambar: 1 };
+        items.sort(function (a, b) { return (ordem[a.nivel] - ordem[b.nivel]) || (a.titulo < b.titulo ? -1 : 1); });
+        return items;
+      }
+      function secAttentionItemHtml(a) {
+        return '<div class="sec-att-item"><span class="visao-at-icone visao-at-' + a.nivel + '">' + a.icone + '</span>' +
+          '<span class="sec-att-body"><b>' + esc(a.titulo) + '</b><span class="txt">' + esc(a.texto) + '</span>' +
+          '<span class="sec-att-acoes">' + a.acoes.map(function (ac) {
+            return '<button type="button" class="btn small" data-att-act="' + ac.act + '" data-id="' + ac.id + '"' +
+              (ac.classId ? ' data-class="' + ac.classId + '"' : '') +
+              (ac.teacherId ? ' data-teacher="' + ac.teacherId + '"' : '') + '>' + esc(ac.label) + '</button>';
+          }).join("") + '</span></span></div>';
       }
 
       /* ================= Mapa da Regência =================
@@ -2826,14 +3074,22 @@
         var totGeral = totSala + totPlan + totOutras;
         var pctSalaMedio = totGeral > 0 ? Math.round(totSala / totGeral * 100) : 0;
         var ind = sectorMapStats({ teachers: visibleTeachers }, r, filteredLessons);
-        var atencoes = ind.filter(function (s) { return s.contract.hours != null && (s.pUtil > 100 || s.pUtil < 70); }).length;
+        /* Card de atenções: conta a lista inteira de conflitos do período
+           exibido e abre a visão de correção ao clicar. */
+        var attItems = secAttentions(D, r.startK, r.endK, {
+          teachers: visibleTeachers, lessons: filteredLessons,
+          semanas: Math.max(1, r.days.length / 7), baixo: 70, alto: 100,
+          classId: secMap.classId || "", turno: secMap.shift || "", turmaSemAula: true, semUcSemProf: !!secMap.teacher
+        });
+        secAttCache.mapa = { items: attItems, label: r.label };
+        var atencoes = attItems.length;
         var turnosAtivos = {};
         filteredLessons.forEach(function (l) { turnosAtivos[secShiftOfTime(l.start_time)] = 1; });
         h += '<div class="kpis">' +
           '<div class="card kpi"><span class="k-label">Professores no setor</span><span class="k-value">' + visibleTeachers.length + '</span><span class="k-hint">em ' + Object.keys(turnosAtivos).length + (Object.keys(turnosAtivos).length === 1 ? " turno" : " turnos") + '</span></div>' +
           '<div class="card kpi"><span class="k-label">Turmas ativas</span><span class="k-value">' + visibleClasses.length + '</span><span class="k-hint">' + esc(visibleClasses.map(function (c) { return c.name; }).slice(0, 5).join(" · ") || "nenhuma turma neste filtro") + '</span></div>' +
           '<div class="card kpi"><span class="k-label">% médio em sala</span><span class="k-value">' + pctSalaMedio + '%</span><span class="k-hint">do tempo delegado no período</span></div>' +
-          '<div class="card kpi' + (atencoes ? " alerta" : "") + '"><span class="k-label">Atenções de jornada</span><span class="k-value">' + atencoes + '</span><span class="k-hint">professor(es) fora da meta do contrato</span></div>' +
+          '<button type="button" class="card kpi kpi-btn' + (atencoes ? " alerta" : "") + '" id="mapAttentions" aria-label="Ver conflitos e atenções de jornada"><span class="k-label">Atenções de jornada</span><span class="k-value">' + atencoes + '</span><span class="k-hint">' + (atencoes ? "toque para ver cada conflito e corrigir" : "nenhum conflito no período") + '</span></button>' +
           '</div>';
         /* Controles da prévia: navegação do período, segmentos de turno,
            professor, turma e busca (período/Hoje são recursos reais). */
@@ -4106,57 +4362,14 @@
         function fmt(n) { return String(Math.round(n * 10) / 10).replace(".", ","); }
         function iniciais(nome) { var p = String(nome || "?").split(" ").filter(Boolean); return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); }
 
-        /* Atenções clicáveis */
-        var atencoes = [];
-        D.ucs.filter(function (u) {
-          if (u.teacher_id || secVisao.professor) return false;
-          if (secVisao.turma && u.class_id !== secVisao.turma) return false;
-          var c = D.classes.filter(function (x) { return x.id === u.class_id; })[0];
-          return !secVisao.turno || (c && c.shift === secVisao.turno);
-        }).forEach(function (u) {
-          atencoes.push({ nivel: "vermelho", icone: "!", kind: "uc", id: u.id, classId: u.class_id,
-            titulo: "U.C. sem professor: " + u.name + " (" + secClassName(u.class_id) + ")",
-            texto: secFmtH(Number(u.workload_hours || 0)) + " de carga ainda sem delegação. Toque para abrir a turma e delegar." });
+        /* Atenções clicáveis: mesma lista do card do Mapa, com os
+           filtros da dashboard e os limites da meta da Visão geral. */
+        var atencoes = secAttentions(D, iniK, fimK, {
+          teachers: profsVisiveis, lessons: todas, semanas: semanas,
+          baixo: 85, alto: 105, classId: secVisao.turma || "",
+          turno: secVisao.turno || "", turmaSemAula: true, semUcSemProf: !!secVisao.professor
         });
-        profsVisiveis.forEach(function (t) {
-          var m = metaFull(t);
-          if (m.estado === "baixo") atencoes.push({ nivel: "ambar", icone: "↓", kind: "prof", id: t.id,
-            titulo: t.name + " abaixo da meta do contrato",
-            texto: fmt(m.ocup) + "% do contrato de " + secFmtH(m.contrato.hours) + (m.contrato.period === "monthly" ? "/mês" : "/semana") + " delegado no período (" + fmt(m.total) + "h de " + fmt(m.esperado) + "h)." });
-          if (m.estado === "alto") atencoes.push({ nivel: "vermelho", icone: "↑", kind: "prof", id: t.id,
-            titulo: t.name + " acima do contrato",
-            texto: fmt(m.ocup) + "% do contrato de " + secFmtH(m.contrato.hours) + (m.contrato.period === "monthly" ? "/mês" : "/semana") + " delegado no período (" + fmt(m.total) + "h de " + fmt(m.esperado) + "h). Confira a jornada." });
-        });
-        profsVisiveis.forEach(function (t) {
-          var c = secContract(t);
-          var mine = todas.filter(function (l) { return secLessonTeacherId(l) === t.id; })
-            .sort(function (a, b2) { return (a.lesson_date + a.start_time) < (b2.lesson_date + b2.start_time) ? -1 : 1; });
-          var apertadas = 0, pior = null;
-          for (var i = 1; i < mine.length; i++) {
-            if (mine[i - 1].lesson_date === mine[i].lesson_date) continue;
-            var rest = (new Date(mine[i].lesson_date + "T" + secTime(mine[i].start_time) + ":00") -
-                        new Date(mine[i - 1].lesson_date + "T" + secTime(mine[i - 1].end_time) + ":00")) / 3600000;
-            if (rest >= 0 && rest < c.inter) { apertadas++; if (pior === null || rest < pior) pior = rest; }
-          }
-          if (apertadas) atencoes.push({ nivel: "vermelho", icone: "◷", kind: "prof", id: t.id,
-            titulo: "Interjornada apertada: " + t.name,
-            texto: apertadas + " troca(s) de dia com descanso abaixo das " + secFmtH(c.inter) + " no período (menor descanso: " + secFmtH(pior) + "). Toque para ver no Mapa." });
-        });
-        var seg = new Date(now); seg.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-        var sex = new Date(seg); sex.setDate(seg.getDate() + 4);
-        if (ini <= sex && fim >= seg) {
-          turmasVisiveis.forEach(function (c) {
-            var tem = D.lessons.some(function (l) {
-              var u = ucById[l.uc_id];
-              return u && u.class_id === c.id && tipoDe(l) === "sala" && l.lesson_date >= secKey(seg) && l.lesson_date <= secKey(sex) &&
-                (!secVisao.professor || secLessonTeacherId(l) === secVisao.professor) &&
-                (!secVisao.turno || turnoDe(l) === secVisao.turno);
-            });
-            if (!tem) atencoes.push({ nivel: "ambar", icone: "○", kind: "turma", id: c.id,
-              titulo: "Turma " + c.name + " sem aula na semana de " + String(seg.getDate()).padStart(2, "0") + "/" + String(seg.getMonth() + 1).padStart(2, "0"),
-              texto: "Nenhuma aula delegada entre " + seg.toLocaleDateString("pt-BR") + " e " + sex.toLocaleDateString("pt-BR") + ". Se for recesso da turma, ignore; senão, delegue pelo Mapa." });
-          });
-        }
+        secAttCache.visao = { items: atencoes, label: rotuloPeriodo };
 
         /* Filtros */
         var h = '<div class="visao-filtros">' +
@@ -4187,15 +4400,18 @@
         var pcts = profsVisiveis.map(function (t) { return meta(t); }).filter(function (m) { return m.total > 0; }).map(function (m) { return m.pctSala; });
         var pctMedio = pcts.length ? pcts.reduce(function (a, v) { return a + v; }, 0) / pcts.length : 0;
         var turnosAtivos = {}; lista.forEach(function (l) { turnosAtivos[turnoDe(l)] = 1; });
-        function kpi(rotulo, valor, detalhe, alerta) {
-          return '<div class="visao-kpi' + (alerta ? " alerta" : "") + '"><div class="rotulo">' + rotulo + '</div><div class="valor">' + valor + '</div><div class="detalhe">' + detalhe + '</div></div>';
+        function kpi(rotulo, valor, detalhe, alerta, id) {
+          var inner = '<div class="rotulo">' + rotulo + '</div><div class="valor">' + valor + '</div><div class="detalhe">' + detalhe + '</div>';
+          return id
+            ? '<button type="button" class="visao-kpi visao-kpi-btn' + (alerta ? " alerta" : "") + '" id="' + id + '" aria-label="Ver conflitos e atenções">' + inner + '</button>'
+            : '<div class="visao-kpi' + (alerta ? " alerta" : "") + '">' + inner + '</div>';
         }
         h += '<section class="visao-kpis">' +
           kpi("Professores no setor", profsVisiveis.length, "em " + Object.keys(turnosAtivos).length + " turno(s) no período") +
           kpi("Turmas ativas", turmasVisiveis.length, esc(turmasVisiveis.map(function (c) { return c.name; }).join(" · ") || "nenhuma turma cadastrada")) +
           kpi("Aulas delegadas", aulas.length, "em sala, " + fmt(aulas.reduce(function (a, l) { return a + secHours(l); }, 0)) + "h no período") +
           kpi("% médio em sala", Math.round(pctMedio) + "%", "do tempo delegado de cada professor") +
-          kpi("Atenções", atencoes.length, atencoes.length ? "itens pedindo sua decisão abaixo" : "nada pedindo decisão no período", atencoes.length > 0) +
+          kpi("Atenções", atencoes.length, atencoes.length ? "toque para ver cada conflito e corrigir" : "nada pedindo decisão no período", atencoes.length > 0, "visaoAttentions") +
           '</section>';
 
         /* Ocupação por turno · Aulas por semana · Distribuição */
@@ -4281,12 +4497,9 @@
           }).join("") : '<p class="visao-vazio">Nenhum professor neste filtro. Vincule professores na página Professores.</p>') +
           '<div class="visao-legenda"><span><i style="background:#2e7d6b"></i>Em sala</span><span><i style="background:#8f8cc9"></i>Planejamento</span><span><i style="background:#d98a94"></i>Outras atividades</span><span><i style="background:#efe7d3"></i>Não delegado</span></div></section>' +
           '<section class="visao-painel"><h2>Atenções</h2>' +
-          '<p class="sub">O que pede uma decisão sua neste período. Clique para ir direto ao ponto.</p>' +
-          (atencoes.length ? atencoes.map(function (a) {
-            return '<button type="button" class="visao-atencao" data-visao-atencao="' + a.kind + '" data-id="' + a.id + '"' +
-              (a.classId ? ' data-class="' + a.classId + '"' : '') + '><span class="visao-at-icone visao-at-' + a.nivel + '">' + a.icone + '</span>' +
-              '<span><b>' + esc(a.titulo) + '</b><span class="txt">' + esc(a.texto) + '</span></span></button>';
-          }).join("") : '<p class="visao-vazio">Nenhuma atenção neste período e filtro. O setor está redondo.</p>') +
+          '<p class="sub">O que pede uma decisão sua neste período, com o conserto em cada item.</p>' +
+          (atencoes.length ? atencoes.map(secAttentionItemHtml).join("")
+            : '<p class="visao-vazio">Nenhuma atenção neste período e filtro. O setor está redondo.</p>') +
           '</section></div>';
 
         /* Próximas aulas · Turmas e progresso */
@@ -4337,12 +4550,12 @@
       function secCsvQ(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
       function secCsvNum(v) { return v == null ? "" : String(Math.round(Number(v) * 10) / 10).replace(".", ","); }
       function sectorReportTurmasCsv(D) {
-        var lines = [["Turma", "Tipo de curso", "Turno", "Início", "Término", "Situação", "U.C.s", "Carga das U.C.s (h)", "Delegado (h)"].map(secCsvQ).join(";")];
+        var lines = [["Turma", "Evento", "Tipo de curso", "Turno", "Início", "Término", "Situação", "U.C.s", "Carga das U.C.s (h)", "Delegado (h)"].map(secCsvQ).join(";")];
         D.classes.forEach(function (c) {
           var ucs = D.ucs.filter(function (u) { return u.class_id === c.id; });
           var carga = ucs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
           var deleg = ucs.reduce(function (a, u) { return a + secUcScheduledHours(u.id); }, 0);
-          lines.push([c.name, SEC_COURSE_TYPES[secCourseType(c)] || "Não informado",
+          lines.push([c.name, c.evento || "", SEC_COURSE_TYPES[secCourseType(c)] || "Não informado",
             { manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || "",
             c.start_year ? (c.start_month ? String(c.start_month).padStart(2, "0") + "/" : "") + c.start_year : "",
             c.end_year ? (c.end_month ? String(c.end_month).padStart(2, "0") + "/" : "") + c.end_year : "",
@@ -4487,7 +4700,7 @@
               return '<button type="button" class="ucs-tcard" data-sec-uc-open="' + c.id + '" aria-label="Abrir turma ' + esc(c.name) + '">' +
                 '<div class="ucs-tcard-top"><span class="ucs-tcode">' + esc(c.name) + '</span>' +
                 (c.shift ? '<span class="ucs-shift ' + shiftCls(c.shift) + '">' + shiftLabel(c.shift) + '</span>' : '') + '</div>' +
-                (room ? '<div class="room">' + esc(room) + '</div>' : '') + body +
+                ((room || c.evento) ? '<div class="room">' + esc([c.evento ? "Evento " + c.evento : "", room].filter(Boolean).join(" · ")) + '</div>' : '') + body +
                 '<div class="ucs-open-hint">Ver U.C.s desta turma →</div></button>';
             }).join("") + '</div>' + secPagerHtml("ucs", ucsPg, "turmas");
           }
@@ -4498,7 +4711,7 @@
         h += '<button type="button" class="ucs-back" id="secUcBack">← Todas as turmas</button>' +
           '<div class="ucs-turma-head"><div class="row"><div><h2>' + esc(open.name) +
           (open.shift ? '<span class="ucs-shift ' + shiftCls(open.shift) + '">' + shiftLabel(open.shift) + '</span>' : '') + '</h2>' +
-          '<div class="meta">' + (room ? esc(room) + ' · ' : '') + ucs.length + ' U.C.s' +
+          '<div class="meta">' + (open.evento ? 'Evento ' + esc(open.evento) + ' · ' : '') + (room ? esc(room) + ' · ' : '') + ucs.length + ' U.C.s' +
           (x.noProf ? ' · <b style="color:#f3b8a8">' + x.noProf + ' sem professor</b>' : '') + '</div></div>' +
           '<button type="button" class="ucs-btn-amber" data-sec-uc-new="' + open.id + '">+ Nova U.C. nesta turma</button></div>' +
           '<div class="ucs-progress-row"><div class="ucs-bar"><i style="width:' + p + '%"></i></div>' +
@@ -4592,7 +4805,7 @@
             if (c.start_year && c.end_year && c.start_year === c.end_year && (mm < iniM || mm > fimM)) return false;
           }
           if (tf.turno && c.shift !== tf.turno) return false;
-          if (tf.busca && secNormTxt(c.name).indexOf(secNormTxt(tf.busca)) < 0) return false;
+          if (tf.busca && secNormTxt(c.name + " " + (c.evento || "")).indexOf(secNormTxt(tf.busca)) < 0) return false;
           return true;
         });
         var turmasPg = secPageSlice("turmas", turmasFiltradas);
@@ -4622,7 +4835,7 @@
             [["manha","Matutino"],["tarde","Vespertino"],["noite","Noturno"]].map(function (o) {
               return '<option value="' + o[0] + '"' + (tf.turno === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
             }).join("") + '</select>' +
-          '<input id="secTurmaBusca" type="search" placeholder="Buscar turma…" value="' + esc(tf.busca) + '" aria-label="Buscar turma">' +
+          '<input id="secTurmaBusca" type="search" placeholder="Buscar turma ou evento…" value="' + esc(tf.busca) + '" aria-label="Buscar turma ou evento">' +
           '<button class="btn small" id="secRelTurmas2">Relatório de turmas (CSV)</button></div>' +
           secPagerHtml("turmas", turmasPg, "turmas filtradas") +
           (turmasFiltradas.length ? turmasPg.items.map(function (c) {
@@ -4630,6 +4843,7 @@
             var st = secClassStatus(c);
             var stLabel = st === "ativa" ? "Ativa" : st === "finalizada" ? "Finalizada" : "Futura";
             return '<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>' + esc(c.name) + '</b>' +
+              (c.evento ? ' · Evento ' + esc(c.evento) : '') +
               (secCourseType(c) ? ' · ' + esc(SEC_COURSE_TYPES[secCourseType(c)]) : '') +
               (c.shift ? ' · ' + esc({ manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || c.shift) : '') +
               (secClassPeriod(c) ? ' · ' + esc(secClassPeriod(c)) : '') +
@@ -4954,6 +5168,64 @@
             document.getElementById("mapCellNew").addEventListener("click", function () { mapDelegateModal(dateK, shift, teacher, existing); });
           });
         });
+
+        /* ---- Conflitos e atenções: card clicável e botões de conserto ---- */
+        function bindAttActions(root) {
+          root.querySelectorAll("[data-att-act]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var act = btn.getAttribute("data-att-act"), id = btn.getAttribute("data-id");
+              if (act === "prof-mapa") {
+                closeModal();
+                if (ui.view === "setor-visao" || ui.view === "instituicoes") { visaoAbrirMapaProfessor(id); return; }
+                secMap.teacher = id; secMap.classId = ""; secMap.search = "";
+                rerender(); window.scrollTo(0, 0); return;
+              }
+              if (act === "contrato") {
+                openContractForm(D.teachers.filter(function (x) { return x.id === id; })[0]); return;
+              }
+              if (act === "uc-teacher") {
+                openUcTeacherForm(D.ucs.filter(function (x) { return x.id === id; })[0]); return;
+              }
+              if (act === "uc-open") {
+                closeModal();
+                secUcClassFilter = btn.getAttribute("data-class"); secUcFlash = id;
+                ui.view = "setor-ucs"; render(); window.scrollTo(0, 0); return;
+              }
+              if (act === "lesson-edit") {
+                var lesson = D.lessons.filter(function (x) { return x.id === id; })[0];
+                var teacher = D.teachers.filter(function (x) { return x.id === btn.getAttribute("data-teacher"); })[0];
+                if (lesson && teacher) mapEditModal(lesson, teacher);
+                return;
+              }
+              if (act === "turma-open") {
+                closeModal();
+                var cls = D.classes.filter(function (x) { return x.id === id; })[0];
+                secTurmaFilter = { situacao: "", tipo: "", ano: "", mes: "", turno: "", busca: cls ? cls.name : "" };
+                secPager.turmas.page = 1;
+                ui.view = "setor-turmas"; render(); window.scrollTo(0, 0); return;
+              }
+              if (act === "turma-mapa") {
+                closeModal();
+                secMap.classId = id; secMap.teacher = ""; secMap.search = "";
+                ui.view = "setor-mapa"; render(); window.scrollTo(0, 0); return;
+              }
+            });
+          });
+        }
+        function openAttentionsModal(cache) {
+          var items = cache ? cache.items : [];
+          openModal("<h2>Conflitos e atenções de jornada</h2>" +
+            "<div class='m-sub'>" + esc(cache ? cache.label : "") + " — cada item explica o que está acontecendo e traz o botão para consertar a causa: editar ou excluir a delegação, ajustar o contrato, delegar um professor ou abrir a turma. Ao salvar, a lista é recalculada.</div>" +
+            (items.length ? '<div class="sec-att-list">' + items.map(secAttentionItemHtml).join("") + '</div>'
+              : '<div class="card-sub">Nenhum conflito neste período e filtro. O setor está redondo.</div>') +
+            "<div class='foot'><button class='btn primary' data-close>Fechar</button></div>", true);
+          bindAttActions(document.getElementById("modalBox"));
+        }
+        b = document.getElementById("mapAttentions");
+        if (b) b.addEventListener("click", function () { openAttentionsModal(secAttCache.mapa); });
+        b = document.getElementById("visaoAttentions");
+        if (b) b.addEventListener("click", function () { openAttentionsModal(secAttCache.visao); });
+        bindAttActions(el);
         b = document.getElementById("secSectorSel");
         if (b) b.addEventListener("change", function (ev) {
           secSelSector = ev.currentTarget.value;
@@ -5084,19 +5356,6 @@
             toast(secVisao.turma ? "Dashboard filtrada pela turma " + secClassName(id) + ". Toque de novo para limpar." : "Filtro de turma removido.");
           });
         });
-        el.querySelectorAll("[data-visao-atencao]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var kind = btn.getAttribute("data-visao-atencao"), id = btn.getAttribute("data-id");
-            if (kind === "prof") { visaoAbrirMapaProfessor(id); return; }
-            if (kind === "uc") {
-              secUcClassFilter = btn.getAttribute("data-class");
-              secUcFlash = id;
-              ui.view = "setor-ucs"; render(); window.scrollTo(0, 0);
-              return;
-            }
-            if (kind === "turma") { secVisao.turma = id; rerender(); toast("Dashboard filtrada pela turma " + secClassName(id) + "."); }
-          });
-        });
         b = document.getElementById("secInstAdd"); if (b) b.addEventListener("click", function () {
           if (!val("secNewInst")) { toast("Informe o nome da instituição."); return; }
           insert("institutions", { name: val("secNewInst") }, "Instituição criada.");
@@ -5115,6 +5374,10 @@
             "<div class='m-sub'>" + (c ? "Ajuste os dados da turma." : "Cadastre a turma do setor; as U.C.s entram depois, dentro dela.") + "</div>" +
             '<form id="secClassForm">' +
             '<div class="ucs-field"><label for="secClassFormName">Nome da turma</label><input id="secClassFormName" required placeholder="Ex.: EE-75" value="' + esc(c ? c.name : "") + '"></div>' +
+            '<div class="ucs-field"><label for="secClassFormEvento">Evento</label><input id="secClassFormEvento" inputmode="numeric" maxlength="40" placeholder="Número do evento da turma" value="' + esc(c && c.evento ? c.evento : "") + '"' + (sectorData.evento ? "" : " disabled") + '>' +
+            '<div class="ucs-field-note">' + (sectorData.evento
+              ? "Número do Evento desta turma no sistema da instituição (opcional). Aparece na lista, na busca e no relatório de turmas."
+              : "O campo Evento aparece para preencher depois da ativação no banco (SQL supabase-evento-turma.sql).") + '</div></div>' +
             '<div class="ucs-frow"><div class="ucs-field"><label for="secClassFormShift">Turno</label><select id="secClassFormShift">' +
             '<option value=""' + (!c || !c.shift ? " selected" : "") + '>Turno…</option>' +
             '<option value="manha"' + (c && c.shift === "manha" ? " selected" : "") + '>Matutino</option>' +
@@ -5133,6 +5396,7 @@
           document.getElementById("secClassForm").addEventListener("submit", function (ev) { ev.preventDefault();
             if (!val("secClassFormName")) { toast("Informe o nome da turma."); return; }
             var row = { name: val("secClassFormName"), shift: val("secClassFormShift") || null };
+            if (sectorData.evento) row.evento = val("secClassFormEvento") || null;
             if (sectorData.cadastro) {
               row.course_type = val("secClassFormType") || null;
               row.start_year = val("secClassFormStartYear") ? Number(val("secClassFormStartYear")) : null;
@@ -5476,10 +5740,8 @@
             });
           });
         });
-        /* ---- Contrato do professor ---- */
-        el.querySelectorAll("[data-sec-contract]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var t = D.teachers.filter(function (x) { return x.id === btn.getAttribute("data-sec-contract"); })[0];
+        /* ---- Contrato do professor (reusado pela visão de conflitos) ---- */
+        function openContractForm(t) {
             if (!t) return;
             var c = secContract(t);
             function modeOpts(sel) {
@@ -5518,12 +5780,14 @@
                 closeModal(); done("Contrato de " + t.name + " salvo.");
               });
             });
+        }
+        el.querySelectorAll("[data-sec-contract]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openContractForm(D.teachers.filter(function (x) { return x.id === btn.getAttribute("data-sec-contract"); })[0]);
           });
         });
         /* ---- Trocar professor da U.C. (servidor confere jornada) ---- */
-        el.querySelectorAll("[data-sec-uc-teacher]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            var u = D.ucs.filter(function (x) { return x.id === btn.getAttribute("data-sec-uc-teacher"); })[0];
+        function openUcTeacherForm(u) {
             if (!u) return;
             openModal("<h2>Trocar professor — " + esc(u.name) + "</h2>" +
               "<div class='m-sub'>Turma " + esc(secClassName(u.class_id)) + ". Ao trocar, o sistema confere todas as aulas já delegadas desta U.C. contra a jornada do novo professor (conflito entre setores, interjornada e limites em modo bloquear). Se houver impedimento, a troca é recusada com o motivo.</div>" +
@@ -5536,6 +5800,10 @@
                 closeModal(); done("Professor da U.C. atualizado.");
               });
             });
+        }
+        el.querySelectorAll("[data-sec-uc-teacher]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openUcTeacherForm(D.ucs.filter(function (x) { return x.id === btn.getAttribute("data-sec-uc-teacher"); })[0]);
           });
         });
         /* ---- Marcar dias em lote ---- */
@@ -7367,7 +7635,7 @@
           var min = ls.reduce(function (s, l) { return s + durMin(l); }, 0);
           var nUc = state.ucs.filter(function (u) { return u.classId === c.id; }).length;
           return '<div class="row-item"><div class="avatar">' + esc(initials(c.name)) + '</div><div class="grow"><div class="name">' + esc(c.name) + '</div>' +
-            '<div class="desc">' + nUc + (nUc === 1 ? " U.C." : " U.C.s") + " · " + ls.length + (ls.length === 1 ? " aula agendada" : " aulas agendadas") + " · " + fmtH(min) + " no total" + (c.notes ? " · " + esc(c.notes) : "") + "</div></div>" +
+            '<div class="desc">' + (c.evento ? "Evento " + esc(c.evento) + " · " : "") + nUc + (nUc === 1 ? " U.C." : " U.C.s") + " · " + ls.length + (ls.length === 1 ? " aula agendada" : " aulas agendadas") + " · " + fmtH(min) + " no total" + (c.notes ? " · " + esc(c.notes) : "") + "</div></div>" +
             '<span class="chip ' + shiftKey(c.shift) + '">' + c.shift + "</span>" +
             '<button class="icon-btn" data-edit-class="' + c.id + '" title="Editar turma">' + icon("edit", 16) + '</button>' +
             '<button class="icon-btn" data-del-class="' + c.id + '" title="Excluir turma">' + icon("trash", 16) + "</button></div>";
@@ -7399,6 +7667,7 @@
           "<h2>" + (c ? "Editar turma" : "Nova turma") + "</h2><div class='m-sub'>O turno ajuda a organizar a turma; cada aula continua valendo pelo seu próprio horário.</div>" +
           '<div class="form-grid">' +
           '<div class="field full"><label>Nome da turma</label><input id="fClsName" value="' + esc(c ? c.name : "") + '" placeholder="Ex.: Técnico em Informática — 2º módulo"></div>' +
+          '<div class="field"><label>Evento (opcional)</label><input id="fClsEvento" inputmode="numeric" maxlength="40" value="' + esc(c && c.evento ? c.evento : "") + '" placeholder="Número do evento da turma"></div>' +
           '<div class="field"><label>Turno</label><select id="fClsShift">' + shiftOpts + "</select></div>" +
           '<div class="field"><label>Observação (opcional)</label><input id="fClsNotes" value="' + esc(c ? c.notes : "") + '" placeholder="Ex.: Sala base 4"></div>' +
           "</div><div class='form-error' id='formError'></div>" +
@@ -7407,7 +7676,7 @@
         document.getElementById("clsSave").addEventListener("click", function () {
           var name = document.getElementById("fClsName").value.trim();
           if (!name) return formError("Informe o nome da turma.");
-          var data = { name: name, shift: document.getElementById("fClsShift").value, notes: document.getElementById("fClsNotes").value.trim() };
+          var data = { name: name, evento: document.getElementById("fClsEvento").value.trim(), shift: document.getElementById("fClsShift").value, notes: document.getElementById("fClsNotes").value.trim() };
           if (c) { Object.assign(c, data); toast("Turma atualizada."); } else { data.id = uid(); state.classes.push(data); toast("Turma criada."); }
           saveState(); closeModal(); render();
         });
@@ -8361,14 +8630,14 @@
         } else {
           function hit(txt) { return String(txt || "").toLowerCase().indexOf(q) !== -1; }
           var teachers = state.teachers.filter(function (t) { return hit(t.name) || hit(t.area); });
-          var classes = state.classes.filter(function (c) { return hit(c.name) || hit(c.notes) || hit(c.shift); });
+          var classes = state.classes.filter(function (c) { return hit(c.name) || hit(c.evento) || hit(c.notes) || hit(c.shift); });
           var ucs = state.ucs.filter(function (u) { return hit(u.name) || hit(teacherName(u.teacherId)) || hit(className(u.classId)) || hit(u.room); });
           var lessons = sortedLessons(state.lessons.filter(function (l) { return hit(l.title) || hit(teacherName(l.teacherId)) || hit(l.classId ? className(l.classId) : "") || hit(l.room) || hit(l.subtype) || hit(l.notes) || hit(kindLabel(kindOf(l))); }));
           var total = teachers.length + classes.length + ucs.length + lessons.length;
           html += '<div style="font-weight:700;color:var(--ink-2);margin-bottom:4px">' + total + (total === 1 ? " resultado" : " resultados") + ' para “' + esc(ui.globalSearch) + '”</div>';
           if (!total) html += '<div class="card"><div class="empty"><b>Nada encontrado</b>Tente outro termo — nome de professor, turma, U.C., título do evento ou sala.</div></div>';
           if (teachers.length) html += '<div class="search-group"><h3>Professores (' + teachers.length + ')</h3>' + teachers.map(function (t) { return '<div class="row-item"><div class="avatar">' + esc(initials(t.name)) + '</div><div class="grow"><div class="name">' + esc(t.name) + '</div><div class="desc">' + esc(t.area || "Professor") + '</div></div><button class="btn small" data-goto2="professores">Ver professores</button></div>'; }).join("") + "</div>";
-          if (classes.length) html += '<div class="search-group"><h3>Turmas (' + classes.length + ')</h3>' + classes.map(function (c) { return '<div class="row-item"><div class="avatar">' + esc(initials(c.name)) + '</div><div class="grow"><div class="name">' + esc(c.name) + '</div><div class="desc">Turno ' + esc(c.shift) + (c.notes ? " · " + esc(c.notes) : "") + '</div></div><button class="btn small" data-goto2="turmas">Ver turmas</button></div>'; }).join("") + "</div>";
+          if (classes.length) html += '<div class="search-group"><h3>Turmas (' + classes.length + ')</h3>' + classes.map(function (c) { return '<div class="row-item"><div class="avatar">' + esc(initials(c.name)) + '</div><div class="grow"><div class="name">' + esc(c.name) + '</div><div class="desc">Turno ' + esc(c.shift) + (c.evento ? " · Evento " + esc(c.evento) : "") + (c.notes ? " · " + esc(c.notes) : "") + '</div></div><button class="btn small" data-goto2="turmas">Ver turmas</button></div>'; }).join("") + "</div>";
           if (ucs.length) html += '<div class="search-group"><h3>Unidades curriculares (' + ucs.length + ')</h3>' + ucs.map(function (u) { var done = ucScheduledMinutes(u.id), tot = ucTotalMinutes(u); return '<div class="row-item"><div class="grow"><div class="name">' + esc(u.name) + '</div><div class="desc"><b>' + esc(className(u.classId)) + "</b> · " + esc(teacherName(u.teacherId)) + " · " + fmtH(done) + " de " + fmtH(tot) + " agendadas · faltam " + fmtH(Math.max(0, tot - done)) + '</div></div><button class="btn small" data-goto2="unidades">Abrir U.C.s</button></div>'; }).join("") + "</div>";
           if (lessons.length) html += '<div class="search-group"><h3>Aulas, planejamentos e eventos (' + lessons.length + ')</h3>' + lessons.slice(0, 40).map(function (l) { return lessonCard(l, true); }).join("") + (lessons.length > 40 ? '<div style="color:var(--muted);font-size:13px;margin-top:8px">Mostrando os 40 primeiros — refine a busca para ver menos resultados.</div>' : "") + "</div>";
         }

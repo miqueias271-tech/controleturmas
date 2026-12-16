@@ -164,3 +164,12 @@ que congela papel/status/e-mail para não-admins.
   regras de recontratação aguardam confirmação da empresa.
 - Sem o SQL, o cliente degrada: todos aparecem como quadro e os campos
   novos ficam ocultos. RLS inalterada.
+
+## Evento da turma (2026-12-15)
+- `docs/supabase-evento-turma.sql` (aditivo): `sector_classes` ganha
+  `evento` (texto curto, número do Evento da turma na instituição).
+  RLS inalterada; sem o SQL, o campo aparece desativado com aviso.
+- A visão de conflitos/atenções (card do Mapa e da Visão geral) é só
+  leitura calculada no cliente sobre dados já visíveis ao I.O./admin;
+  os botões de correção reusam os fluxos existentes com as mesmas
+  conferências do servidor.

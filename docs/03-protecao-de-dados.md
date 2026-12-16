@@ -64,3 +64,7 @@ não revelam detalhes de outro setor.
 Fica sob a mesma RLS do cadastro do setor (I.O. do setor e administrador
 gerenciam; o professor lê só o próprio registro) e só sai do sistema nos
 relatórios CSV gerados pelo próprio I.O./administrador.
+
+## Evento da turma (2026-12-15)
+`sector_classes.evento` guarda o número do Evento da turma, dado
+administrativo do setor sob a mesma RLS das demais colunas da turma.
