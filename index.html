@@ -447,7 +447,7 @@
       .visao-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); min-width: 0; }
       .visao-kpi .rotulo { font-size: 11.5px; font-weight: 800; letter-spacing: .07em; color: var(--muted); text-transform: uppercase; }
       .visao-kpi .valor { font-family: "Archivo", sans-serif; font-size: 34px; font-weight: 800; line-height: 1.15; margin-top: 4px; }
-      .visao-kpi .detalhe { color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+      .visao-kpi .detalhe { color: var(--muted); font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.8em; }
       .visao-kpi.alerta .valor { color: #b3261e; }
       .visao-grade { display: grid; grid-template-columns: 1.15fr 1.3fr 1fr; gap: 14px; margin-top: 14px; }
       .visao-grade2 { display: grid; grid-template-columns: 1.9fr 1.1fr; gap: 14px; margin-top: 14px; }
@@ -2439,6 +2439,7 @@
          de U.C.s, vindo do "Ver U.C.s" da página Turmas. */
       var secUcClassFilter = null; /* turma aberta na página de U.C.s */
       var secUcShiftFilter = "";   /* filtro de turno dos cards de turma */
+      var secUcFilter = { tipo: "", ano: "", professor: "", situacao: "", turma: "" }; /* filtros dos cards de turma em U.C.s */
       var secUcFlash = null;       /* U.C. destacada ao abrir pela busca */
       var secVisao = { periodo: "mes", anchor: null, turno: "", professor: "", turma: "" }; /* dashboard da Visão geral */
       var secProfFilter = { vinculo: "", busca: "", turno: "", contrato: "" }; /* Professores: quadro/RPA */
@@ -4407,9 +4408,16 @@
             ? '<button type="button" class="visao-kpi visao-kpi-btn' + (alerta ? " alerta" : "") + '" id="' + id + '" aria-label="Ver conflitos e atenções">' + inner + '</button>'
             : '<div class="visao-kpi' + (alerta ? " alerta" : "") + '">' + inner + '</div>';
         }
+        var turmasPorTurno = { manha: 0, tarde: 0, noite: 0 };
+        turmasVisiveis.forEach(function (c) { if (turmasPorTurno[c.shift] != null) turmasPorTurno[c.shift]++; });
+        var resumoTurmas = turmasVisiveis.length
+          ? [turmasPorTurno.manha ? turmasPorTurno.manha + " matutino" : "",
+             turmasPorTurno.tarde ? turmasPorTurno.tarde + " vespertino" : "",
+             turmasPorTurno.noite ? turmasPorTurno.noite + " noturno" : ""].filter(Boolean).join(" · ") || "sem turno definido"
+          : "nenhuma turma cadastrada";
         h += '<section class="visao-kpis">' +
           kpi("Professores no setor", profsVisiveis.length, "em " + Object.keys(turnosAtivos).length + " turno(s) no período") +
-          kpi("Turmas ativas", turmasVisiveis.length, esc(turmasVisiveis.map(function (c) { return c.name; }).join(" · ") || "nenhuma turma cadastrada")) +
+          kpi("Turmas ativas", turmasVisiveis.length, resumoTurmas) +
           kpi("Aulas delegadas", aulas.length, "em sala, " + fmt(aulas.reduce(function (a, l) { return a + secHours(l); }, 0)) + "h no período") +
           kpi("% médio em sala", Math.round(pctMedio) + "%", "do tempo delegado de cada professor") +
           kpi("Atenções", atencoes.length, atencoes.length ? "toque para ver cada conflito e corrigir" : "nada pedindo decisão no período", atencoes.length > 0, "visaoAttentions") +
@@ -4671,22 +4679,58 @@
             '<div class="card kpi"><span class="k-label">Carga delegada</span><span class="k-value">' + pct(totD, totW) + '%</span><span class="k-hint">' + secFmtH(totD) + ' de ' + secFmtH(totW) + ' cadastradas</span></div>' +
             '<div class="card kpi' + (totNoProf ? " warn" : "") + '"><span class="k-label">Sem professor</span><span class="k-value">' + totNoProf + '</span><span class="k-hint">' + (totNoProf ? "U.C. aguardando delegação" : "todas as U.C.s com professor") + '</span></div>' +
             '</div>';
+          var uf = secUcFilter;
+          var anosUcs = {};
+          D.classes.forEach(function (c) {
+            if (c.start_year) anosUcs[c.start_year] = 1;
+            if (c.end_year) anosUcs[c.end_year] = 1;
+          });
+          function ucSituacao(u) {
+            if (!u.teacher_id) return "sem-professor";
+            var w = Number(u.workload_hours || 0);
+            return w > 0 && ucDelegated(u) >= w ? "carga-completa" : "faltam-dias";
+          }
+          function classPassa(c) {
+            if (secUcShiftFilter && c.shift !== secUcShiftFilter) return false;
+            if (uf.turma && c.id !== uf.turma) return false;
+            if (uf.tipo && secCourseType(c) !== uf.tipo) return false;
+            if (uf.ano && !(c.start_year && c.start_year <= Number(uf.ano) && (!c.end_year || c.end_year >= Number(uf.ano)))) return false;
+            if (uf.professor && !classUcs(c).some(function (u) { return u.teacher_id === uf.professor; })) return false;
+            if (uf.situacao && !classUcs(c).some(function (u) { return ucSituacao(u) === uf.situacao; })) return false;
+            return true;
+          }
+          var shown = D.classes.filter(classPassa);
+          var ucFiltroAtivo = secUcShiftFilter || uf.tipo || uf.ano || uf.professor || uf.situacao || uf.turma;
           h += '<div class="ucs-toolbar"><div class="ucs-search">' +
             '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
-            '<input id="secUcSearch" type="search" placeholder="Buscar uma U.C. e ir direto à turma dela…" aria-label="Buscar unidade curricular" autocomplete="off">' +
+            '<input id="secUcSearch" type="search" placeholder="Buscar U.C., turma, evento ou professor…" aria-label="Buscar unidade curricular, turma, evento ou professor" autocomplete="off">' +
             '<div class="ucs-results" id="secUcResults" hidden></div></div>' +
             '<div class="ucs-seg" role="group" aria-label="Filtrar por turno">' +
             '<button type="button" data-sec-uc-shift="" class="' + (!secUcShiftFilter ? "on" : "") + '">Todos</button>' +
             ["manha", "tarde", "noite"].map(function (sh) {
               return '<button type="button" data-sec-uc-shift="' + sh + '" class="' + (secUcShiftFilter === sh ? "on" : "") + '">' + shiftLabel(sh) + '</button>';
             }).join("") + '</div></div>';
-          var shown = D.classes.filter(function (c) { return !secUcShiftFilter || c.shift === secUcShiftFilter; });
+          h += '<div class="visao-filtros" style="margin:-6px 0 14px">' +
+            '<select id="secUcTurma" aria-label="Filtrar por turma"><option value="">Todas as turmas</option>' +
+              D.classes.map(function (c) { return '<option value="' + c.id + '"' + (uf.turma === c.id ? " selected" : "") + '>' + esc(c.name) + (c.evento ? " · Evento " + esc(c.evento) : "") + '</option>'; }).join("") + '</select>' +
+            '<select id="secUcTipo" aria-label="Filtrar por tipo de curso"><option value="">Todos os tipos de curso</option>' +
+              Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '"' + (uf.tipo === k ? " selected" : "") + '>' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select>' +
+            '<select id="secUcAno" aria-label="Filtrar por ano"><option value="">Todos os anos</option>' +
+              Object.keys(anosUcs).sort().map(function (a) { return '<option value="' + a + '"' + (uf.ano === a ? " selected" : "") + '>' + a + '</option>'; }).join("") + '</select>' +
+            '<select id="secUcProfessor" aria-label="Filtrar por professor"><option value="">Todos os professores</option>' +
+              D.teachers.map(function (t) { return '<option value="' + t.id + '"' + (uf.professor === t.id ? " selected" : "") + '>' + esc(t.name) + '</option>'; }).join("") + '</select>' +
+            '<select id="secUcSituacao" aria-label="Filtrar por situação da U.C."><option value="">Toda situação</option>' +
+              [["sem-professor", "Sem professor"], ["faltam-dias", "Faltam dias"], ["carga-completa", "Carga completa"]].map(function (o) {
+                return '<option value="' + o[0] + '"' + (uf.situacao === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+              }).join("") + '</select>' +
+            (ucFiltroAtivo ? '<button type="button" class="limpar" id="secUcLimpar">Limpar filtros</button>' : '') +
+            '<span class="card-sub">' + shown.length + (shown.length === 1 ? " turma" : " turmas") + (ucFiltroAtivo ? " neste filtro" : " no setor") + '</span></div>';
           var ucsPg = secPageSlice("ucs", shown);
           if (!D.classes.length) {
             h += '<div class="ucs-empty-state"><h3>Nenhuma turma neste setor ainda</h3>' +
               '<p>Cadastre as turmas na aba Turmas. Depois, cada U.C. nasce dentro da turma dela, aqui.</p></div>';
           } else if (!shown.length) {
-            h += '<p class="ucs-empty-note">Nenhuma turma neste turno.</p>';
+            h += '<p class="ucs-empty-note">Nenhuma turma neste filtro. Ajuste ou limpe os filtros acima.</p>';
           } else {
             h += secPagerHtml("ucs", ucsPg, "turmas") + '<div class="ucs-grid">' + ucsPg.items.map(function (c) {
               var ucs = classUcs(c), x = totals(c), p = pct(x.d, x.w), room = classRoom(c), body;
@@ -5502,6 +5546,18 @@
         el.querySelectorAll("[data-sec-uc-shift]").forEach(function (btn) {
           btn.addEventListener("click", function () { secUcShiftFilter = btn.getAttribute("data-sec-uc-shift"); secPager.ucs.page = 1; rerender(); });
         });
+        [["secUcTurma", "turma"], ["secUcTipo", "tipo"], ["secUcAno", "ano"],
+         ["secUcProfessor", "professor"], ["secUcSituacao", "situacao"]].forEach(function (par) {
+          var sel = document.getElementById(par[0]);
+          if (sel) sel.addEventListener("change", function (ev) {
+            secUcFilter[par[1]] = ev.currentTarget.value; secPager.ucs.page = 1; rerender();
+          });
+        });
+        b = document.getElementById("secUcLimpar");
+        if (b) b.addEventListener("click", function () {
+          secUcShiftFilter = ""; secUcFilter = { tipo: "", ano: "", professor: "", situacao: "", turma: "" };
+          secPager.ucs.page = 1; rerender();
+        });
         (function () {
           var input = document.getElementById("secUcSearch");
           var box = document.getElementById("secUcResults");
@@ -5514,12 +5570,13 @@
             D.classes.forEach(function (c) {
               D.ucs.filter(function (u) { return u.class_id === c.id; }).forEach(function (u) {
                 if (norm(u.name).indexOf(q) > -1 || norm(c.name).indexOf(q) > -1 ||
+                    (c.evento && norm(c.evento).indexOf(q) > -1) ||
                     (u.teacher_id && norm(secTeacherName(u.teacher_id)).indexOf(q) > -1)) hits.push({ c: c, u: u });
               });
             });
             box.innerHTML = hits.length ? hits.slice(0, 8).map(function (hit) {
                 return '<button type="button" data-sec-uc-hit="' + hit.c.id + '|' + hit.u.id + '"><b>' + esc(hit.u.name) + '</b><span>' +
-                  esc(hit.c.name) + ' · ' + (hit.u.teacher_id ? esc(secTeacherName(hit.u.teacher_id)) : "sem professor") + '</span></button>';
+                  esc(hit.c.name) + (hit.c.evento ? ' · Evento ' + esc(hit.c.evento) : '') + ' · ' + (hit.u.teacher_id ? esc(secTeacherName(hit.u.teacher_id)) : "sem professor") + '</span></button>';
               }).join("")
               : '<div class="none">Nenhuma U.C. com esse nome. Confira a grafia ou abra a turma.</div>';
             box.hidden = false;
