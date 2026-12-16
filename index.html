@@ -2388,6 +2388,14 @@
           return true;
         });
       }
+      /* Página inicial conforme o modo de visão lembrado no aparelho:
+         I.O. abre no Mapa da Regência, Administrador em Contas e acesso,
+         Usuário na dashboard pessoal. currentViewMode/availableModes vivem
+         na camada de setores (declarações de função, içadas). */
+      function modeHomeView() {
+        var m = (typeof currentViewMode === "function") ? currentViewMode() : "usuario";
+        return m === "admin" ? "admin" : m === "io" ? "setor-mapa" : "dashboard";
+      }
       function cloudActivate(user, prof) {
         cloudProfile = { id: prof.id, name: prof.display_name || (user.user_metadata && user.user_metadata.name) || "", email: prof.email || user.email || "", role: prof.role || "user", status: prof.status || "active", createdAt: prof.created_at || null, lastLoginAt: prof.last_login_at || null, loginCount: null };
         cloudSessionEmail = normEmail(cloudProfile.email);
@@ -2410,7 +2418,19 @@
             if (cloudHas) { state = cloudData; saveState(); }
             else if (localHas && !cloudMigrated) { state = emptyState(); saveState(); offerCloudMigration(localSnap); }
             else { state = emptyState(); saveState(); }
-            ui.view = "dashboard"; render();
+            ui.view = modeHomeView(); render();
+            /* I.O. só por vínculo de setor (papel "user"): o modo só é
+               reconhecido depois de carregar os setores; se o aparelho
+               lembrava o modo I.O. e a pessoa ainda não navegou, leva
+               ao Mapa. Quem só tem um modo não é afetado. */
+            var savedMode = null;
+            try { savedMode = localStorage.getItem("ctpi-view-mode"); } catch (e) {}
+            if (savedMode === "io" && ui.view === "dashboard" && typeof sectorLoad === "function") {
+              sectorLoad().then(function () {
+                var home = modeHomeView();
+                if (home !== "dashboard" && ui.view === "dashboard") { ui.view = home; render(); }
+              }).catch(function () {});
+            }
             toast("Bem-vindo(a), " + ((cloudProfile.name || "").split(" ")[0] || cloudProfile.name || "de volta") + "!");
           });
         });
