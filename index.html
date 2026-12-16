@@ -2505,6 +2505,7 @@
       }
       function sectorLoad() {
         if (!supa || !cloudProfile) return Promise.resolve(null);
+        window.__sectorLoadedAt = Date.now();
         return supa.rpc("claim_sector_teacher").then(function () {
           return Promise.all([
             supa.from("institutions").select("*").order("name"),
@@ -6001,6 +6002,17 @@
         if (sectorData.error) {
           el.innerHTML = '<div class="page-head"><div><h1>' + titles[page] + '</h1></div></div><div class="card"><div class="empty"><b>Setor ainda não ativado</b>A estrutura do setor ainda não foi liberada no servidor. Avise o administrador geral.</div></div>';
           return;
+        }
+        /* Dados do setor vivem em memória: ao entrar numa página do I.O.
+           com dados velhos (>20s), recarrega em segundo plano e redesenha,
+           para mudanças feitas fora (outro aparelho, SQL) aparecerem sem
+           precisar do botão Atualizar. */
+        if (!window.__sectorRefreshing && Date.now() - (window.__sectorLoadedAt || 0) > 20000) {
+          window.__sectorRefreshing = true;
+          sectorLoad().then(function () {
+            window.__sectorRefreshing = false;
+            if (ui.view === "setor-" + page) renderSetor(page);
+          }).catch(function () { window.__sectorRefreshing = false; });
         }
         var cur = secCurrentSector();
         var html = '<div class="page-head"><div><h1>' + titles[page] + '</h1><div class="sub">' + subs[page] + '</div></div>' +
