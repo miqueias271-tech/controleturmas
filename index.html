@@ -4677,6 +4677,215 @@
           rows + "</tbody></table><p>Gerado pelo Controle de Turmas e Professores.</p></body></html>");
         w.document.close(); w.focus(); w.print();
       }
+      /* ---- Cronograma da turma em PDF (A4 paisagem) ----
+         Gerado sempre dos dados atuais da regência: troca/transferência
+         de professor ou remoção de aula (ausência) aparece na próxima
+         geração. Modelo de referência: previsão de aulas da EE75 —
+         grade mensal U.C. × dias + tabela resumo CHP/DP/CHR/DR. */
+      function sectorClassSchedulePrint(D, classId) {
+        var c = D.classes.filter(function (x) { return x.id === classId; })[0];
+        if (!c) { toast("Selecione uma turma para gerar o cronograma."); return; }
+        var ucs = D.ucs.filter(function (u) { return u.class_id === c.id; });
+        var ucIds = {}; ucs.forEach(function (u) { ucIds[u.id] = u; });
+        var lessons = D.lessons.filter(function (l) {
+          return ucIds[l.uc_id] && (!l.activity_type || l.activity_type === "aula");
+        }).slice().sort(function (a, b) {
+          return (a.lesson_date + a.start_time) < (b.lesson_date + b.start_time) ? -1 : 1;
+        });
+        var now = new Date();
+        var todayK = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+        var MESES_C = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+        var DOW = ["D", "S", "T", "Q", "Q", "S", "S"];
+        function fmtN(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+        function fmtH(n) { return fmtN(n) + "h"; }
+        function initials(name) {
+          return String(name || "?").split(" ").filter(Boolean).slice(0, 2)
+            .map(function (p) { return p[0]; }).join("").toUpperCase();
+        }
+        /* Professores envolvidos (das aulas e da delegação da U.C.),
+           numerados e coloridos para a grade e a legenda. */
+        var CORES = ["#0c4a42", "#b45309", "#1d4ed8", "#be185d", "#15803d", "#7c3aed", "#c2410c", "#0e7490", "#a16207", "#9d174d", "#166534", "#4338ca"];
+        var profs = [], profIdx = {};
+        function regProf(tid) {
+          if (!tid) return null;
+          if (profIdx[tid] == null) {
+            profIdx[tid] = profs.length;
+            profs.push({ id: tid, name: secTeacherName(tid), cor: CORES[profs.length % CORES.length] });
+          }
+          return profs[profIdx[tid]];
+        }
+        ucs.forEach(function (u) { regProf(u.teacher_id); });
+        lessons.forEach(function (l) { regProf(secLessonTeacherId(l)); });
+        /* Horas/dia mais comum (como no modelo) */
+        var durCount = {}, horasDia = 0, durBest = 0;
+        lessons.forEach(function (l) {
+          var d = Math.round(secHours(l) * 10) / 10;
+          durCount[d] = (durCount[d] || 0) + 1;
+          if (durCount[d] > durBest) { durBest = durCount[d]; horasDia = d; }
+        });
+        /* Meses exibidos: do primeiro ao último mês com aula (ou o
+           período cadastrado da turma, se ainda não houver aulas). */
+        var months = [];
+        if (lessons.length) {
+          var a = lessons[0].lesson_date, b = lessons[lessons.length - 1].lesson_date;
+          var y = Number(a.slice(0, 4)), m = Number(a.slice(5, 7));
+          var y2 = Number(b.slice(0, 4)), m2 = Number(b.slice(5, 7));
+          while (y < y2 || (y === y2 && m <= m2)) {
+            months.push({ y: y, m: m });
+            m++; if (m > 12) { m = 1; y++; }
+            if (months.length > 36) break;
+          }
+        } else if (c.start_year) {
+          months.push({ y: c.start_year, m: c.start_month || 1 });
+        } else {
+          months.push({ y: now.getFullYear(), m: now.getMonth() + 1 });
+        }
+        /* Aulas por U.C. e dia */
+        var byUcDay = {};
+        lessons.forEach(function (l) {
+          var k = l.uc_id + "|" + l.lesson_date;
+          if (!byUcDay[k]) byUcDay[k] = [];
+          byUcDay[k].push(l);
+        });
+        function monthGrid(mo) {
+          var nd = new Date(mo.y, mo.m, 0).getDate();
+          var head = "<tr><th class='uc'>Unidade Curricular</th>";
+          for (var d = 1; d <= nd; d++) {
+            var dow = new Date(mo.y, mo.m - 1, d).getDay();
+            var dk = mo.y + "-" + String(mo.m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+            head += "<th class='dia" + (dow === 0 || dow === 6 ? " fds" : "") + (dk === todayK ? " hoje" : "") + "'>" +
+              DOW[dow] + "<br>" + d + "</th>";
+          }
+          head += "<th class='tot'>Tot h</th><th class='tot'>Dias</th></tr>";
+          var rows = ucs.map(function (u, i) {
+            var totH = 0, totD = 0, cells = "";
+            for (var d = 1; d <= nd; d++) {
+              var dk = mo.y + "-" + String(mo.m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+              var dow = new Date(mo.y, mo.m - 1, d).getDay();
+              var ls = byUcDay[u.id + "|" + dk] || [];
+              if (!ls.length) { cells += "<td class='" + (dow === 0 || dow === 6 ? "fds" : "") + "'></td>"; continue; }
+              totD++;
+              var dayH = ls.reduce(function (s, l) { return s + secHours(l); }, 0);
+              totH += dayH;
+              var seen = {}, marks = "";
+              ls.forEach(function (l) {
+                var tid = secLessonTeacherId(l);
+                var key = tid || "sem";
+                if (seen[key]) return; seen[key] = 1;
+                var p = tid ? profs[profIdx[tid]] : null;
+                marks += p
+                  ? "<span class='mark' style='background:" + p.cor + "' title='" + esc(p.name) + "'>" + esc(initials(p.name)) + "</span>"
+                  : "<span class='mark sem' title='Sem professor'>?</span>";
+              });
+              cells += "<td class='aula" + (dk === todayK ? " hoje" : "") + "'>" + marks +
+                "<span class='dh'>" + fmtN(dayH) + "h</span></td>";
+            }
+            return "<tr><td class='uc'><b>" + (i + 1) + "</b> " + esc(u.name) + "</td>" + cells +
+              "<td class='tot'>" + fmtN(totH) + "</td><td class='tot'>" + totD + "</td></tr>";
+          }).join("");
+          if (!ucs.length) rows = "<tr><td class='uc'>Nenhuma U.C. cadastrada nesta turma.</td></tr>";
+          return "<section class='mes'><h2>" + MESES_C[mo.m - 1] + " de " + mo.y + "</h2>" +
+            "<table class='grade'><thead>" + head + "</thead><tbody>" + rows + "</tbody></table></section>";
+        }
+        /* Tabela resumo */
+        var totCHP = 0, totDP = 0, totAgH = 0, totCHR = 0, totDR = 0;
+        var resumo = ucs.map(function (u, i) {
+          var chp = Number(u.workload_hours || 0);
+          var ls = lessons.filter(function (l) { return l.uc_id === u.id; });
+          var agH = ls.reduce(function (s, l) { return s + secHours(l); }, 0);
+          var agDias = {}; ls.forEach(function (l) { agDias[l.lesson_date] = 1; });
+          var feitas = ls.filter(function (l) { return l.lesson_date < todayK; });
+          var chr = feitas.reduce(function (s, l) { return s + secHours(l); }, 0);
+          var drDias = {}; feitas.forEach(function (l) { drDias[l.lesson_date] = 1; });
+          var block = secUcBlockHours(u) || horasDia;
+          var dp = chp && block ? Math.ceil(chp / block - 1e-9) : Object.keys(agDias).length;
+          totCHP += chp; totDP += dp; totAgH += agH; totCHR += chr; totDR += Object.keys(drDias).length;
+          var tids = {}, instrutores = [];
+          if (u.teacher_id) tids[u.teacher_id] = 1;
+          ls.forEach(function (l) { var t = secLessonTeacherId(l); if (t) tids[t] = 1; });
+          Object.keys(tids).forEach(function (tid) {
+            var p = profs[profIdx[tid]];
+            instrutores.push("<span class='mark' style='background:" + p.cor + "'>" + esc(initials(p.name)) + "</span> " + esc(p.name));
+          });
+          var obs = [];
+          if (!Object.keys(tids).length) obs.push("sem professor");
+          if (chp && agH < chp) obs.push("faltam " + fmtH(chp - agH) + " agendar");
+          if (chp && agH >= chp) obs.push("carga completa agendada");
+          return "<tr><td class='c'>" + (i + 1) + "</td><td>" + esc(u.name) + "</td>" +
+            "<td class='c'>" + fmtN(chp) + "</td><td class='c'>" + dp + "</td>" +
+            "<td class='c'>" + fmtN(agH) + " (" + Object.keys(agDias).length + "d)</td>" +
+            "<td class='c'>" + fmtN(chr) + "</td><td class='c'>" + Object.keys(drDias).length + "</td>" +
+            "<td>" + (instrutores.join("<br>") || "—") + "</td>" +
+            "<td>" + esc(obs.join("; ")) + "</td></tr>";
+        }).join("");
+        var diasLetivos = {}, diasFeitos = {};
+        lessons.forEach(function (l) {
+          diasLetivos[l.lesson_date] = 1;
+          if (l.lesson_date < todayK) diasFeitos[l.lesson_date] = 1;
+        });
+        var nLetivos = Object.keys(diasLetivos).length;
+        var turno = { manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || "";
+        var periodo = lessons.length
+          ? secDate(lessons[0].lesson_date) + " a " + secDate(lessons[lessons.length - 1].lesson_date)
+          : (secClassPeriod(c) || "sem aulas agendadas");
+        var inst = secInstName(c.sector_id), setor = c.sector_id ? secSectorName(c.sector_id) : "";
+        var gerado = now.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }) +
+          ", às " + String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+        var legendaProfs = profs.map(function (p) {
+          return "<span class='leg'><span class='mark' style='background:" + p.cor + "'>" + esc(initials(p.name)) + "</span> " + esc(p.name) + "</span>";
+        }).join("");
+        var css = "@page{size:A4 landscape;margin:10mm}" +
+          "*{box-sizing:border-box}body{font-family:system-ui,'Segoe UI',sans-serif;color:#1d2b28;margin:0;font-size:11px}" +
+          "header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0c4a42;padding-bottom:6px;margin-bottom:8px}" +
+          "h1{font-size:17px;margin:0;color:#0c4a42}.inst{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}" +
+          ".meta{font-size:11px;color:#444;text-align:right}.meta b{color:#0c4a42}" +
+          "h2{font-size:13px;margin:10px 0 4px;color:#0c4a42}" +
+          "table{border-collapse:collapse;width:100%}th,td{border:1px solid #c9bfa3;padding:2px 3px}" +
+          ".grade{table-layout:fixed}.grade th{background:#f6f1e5;font-size:8px;text-align:center}" +
+          ".grade th.uc,.grade td.uc{width:150px;text-align:left;font-size:9px}" +
+          ".grade td{text-align:center;font-size:8px;height:22px;vertical-align:middle}" +
+          ".grade td.fds,.grade th.fds{background:#f1ede2;color:#999}" +
+          ".grade td.aula{background:#fdf6e0}.grade .hoje{outline:2px solid #b45309;outline-offset:-2px}" +
+          ".grade th.tot,.grade td.tot{width:34px;font-weight:700;background:#f6f1e5}" +
+          ".mark{display:inline-block;min-width:16px;padding:1px 2px;border-radius:4px;color:#fff;font-weight:800;font-size:8px;text-align:center}" +
+          ".mark.sem{background:#b91c1c}.dh{display:block;font-size:7px;color:#555}" +
+          ".resumo th{background:#0c4a42;color:#fff;font-size:9px;text-align:center;padding:4px}" +
+          ".resumo td{font-size:10px;padding:4px}.resumo td.c{text-align:center}" +
+          ".resumo tfoot td{font-weight:800;background:#f6f1e5}" +
+          ".leg{display:inline-block;margin:0 10px 4px 0}.rodape{margin-top:10px;font-size:9px;color:#444;border-top:1px solid #c9bfa3;padding-top:6px}" +
+          ".mes{page-break-inside:avoid}thead{display:table-header-group}" +
+          "@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}";
+        var html = "<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'>" +
+          "<title>Cronograma — " + esc(c.name) + (c.evento ? " — Evento " + esc(c.evento) : "") + "</title>" +
+          "<style>" + css + "</style></head><body>" +
+          "<header><div>" + (inst ? "<div class='inst'>" + esc(inst) + "</div>" : "") +
+          "<h1>Previsão de aulas — Cronograma da turma</h1>" +
+          "<div>" + (setor ? esc(setor) + " · " : "") + (secCourseType(c) ? esc(SEC_COURSE_TYPES[secCourseType(c)]) : "") + "</div></div>" +
+          "<div class='meta'><b>" + esc(c.name) + "</b>" + (c.evento ? " · Evento <b>" + esc(c.evento) + "</b>" : "") +
+          (turno ? " · " + turno : "") + "<br>Período: " + esc(periodo) +
+          (horasDia ? "<br>Horas/dia: <b>" + fmtN(horasDia) + "</b>" : "") +
+          "<br>Dias letivos agendados: <b>" + nLetivos + "</b> (" + Object.keys(diasFeitos).length + " já realizados)</div></header>" +
+          months.map(monthGrid).join("") +
+          "<h2>Resumo das unidades curriculares</h2>" +
+          "<table class='resumo'><thead><tr><th>Nº</th><th>Unidade Curricular</th><th>CHP</th><th>DP</th>" +
+          "<th>Agendado</th><th>CHR</th><th>DR</th><th>Instrutor</th><th>Observações</th></tr></thead>" +
+          "<tbody>" + (resumo || "<tr><td colspan='9'>Nenhuma U.C. cadastrada nesta turma.</td></tr>") + "</tbody>" +
+          "<tfoot><tr><td></td><td>TOTAL</td><td class='c'>" + fmtN(totCHP) + "</td><td class='c'>" + totDP + "</td>" +
+          "<td class='c'>" + fmtN(totAgH) + "</td><td class='c'>" + fmtN(totCHR) + "</td><td class='c'>" + totDR + "</td>" +
+          "<td colspan='2'>" + nLetivos + " dias letivos agendados</td></tr></tfoot></table>" +
+          "<div class='rodape'>" + (legendaProfs ? "<div><b>Professores:</b> " + legendaProfs + "</div>" : "") +
+          "<div><b>Legenda:</b> CHP = carga horária prevista · DP = dias previstos · Agendado = horas (dias) já delegadas · " +
+          "CHR = carga horária realizada (aulas anteriores a hoje) · DR = dias realizados · " +
+          "na grade, a marca colorida é o professor da aula naquele dia e o número abaixo são as horas do dia.</div>" +
+          "<div>Gerado em " + esc(gerado) + " pelo Controle de Turmas e Professores, a partir dos dados atuais da regência — " +
+          "troca ou transferência de professor e ausência (aula removida/remarcada) aparecem ao gerar o cronograma novamente.</div></div>" +
+          "</body></html>";
+        var w = window.open("", "_blank");
+        if (!w) { toast("O navegador bloqueou a janela de impressão. Libere pop-ups para gerar o cronograma."); return; }
+        w.document.write(html);
+        w.document.close(); w.focus();
+        setTimeout(function () { w.print(); }, 250);
+      }
       function sectorExportCsv(D) {
         var cyc = secCycle();
         var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
@@ -4828,7 +5037,8 @@
           (open.shift ? '<span class="ucs-shift ' + shiftCls(open.shift) + '">' + shiftLabel(open.shift) + '</span>' : '') + '</h2>' +
           '<div class="meta">' + (open.evento ? 'Evento ' + esc(open.evento) + ' · ' : '') + (room ? esc(room) + ' · ' : '') + ucs.length + ' U.C.s' +
           (x.noProf ? ' · <b style="color:#f3b8a8">' + x.noProf + ' sem professor</b>' : '') + '</div></div>' +
-          '<button type="button" class="ucs-btn-amber" data-sec-uc-new="' + open.id + '">+ Nova U.C. nesta turma</button></div>' +
+          '<span style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-sec-class-cronograma="' + open.id + '">Cronograma PDF</button>' +
+          '<button type="button" class="ucs-btn-amber" data-sec-uc-new="' + open.id + '">+ Nova U.C. nesta turma</button></span></div>' +
           '<div class="ucs-progress-row"><div class="ucs-bar"><i style="width:' + p + '%"></i></div>' +
           '<div class="nums"><b>' + secFmtH(x.d) + '</b> de ' + secFmtH(x.w) + ' delegadas · <b>' + p + '%</b></div></div></div>';
         if (!ucs.length) {
@@ -4966,6 +5176,7 @@
           '<button class="btn small" data-sec-class-ucs="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>' +
             (ucsAbertas ? "Ocultar U.C.s" : "Ver U.C.s") + '</button>' +
           '<button class="btn small" data-sec-goto-ucs="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Gerenciar U.C.s</button>' +
+          '<button class="btn small" data-sec-class-cronograma="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Cronograma PDF</button>' +
           '<button class="btn small" data-sec-class-edit="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Editar</button>' +
           '<button class="btn small danger-ghost" data-sec-del="sector_classes" data-id="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Excluir</button>' +
           '</div>';
@@ -5751,7 +5962,7 @@
                 nome.appendChild(ev);
               }
             }
-            ["data-sec-class-ucs", "data-sec-goto-ucs", "data-sec-class-edit"].forEach(function (attr) {
+            ["data-sec-class-ucs", "data-sec-goto-ucs", "data-sec-class-edit", "data-sec-class-cronograma"].forEach(function (attr) {
               var btn = bar.querySelector("[" + attr + "]");
               if (btn) { btn.setAttribute(attr, c ? c.id : ""); btn.disabled = !c; }
             });
@@ -5781,6 +5992,12 @@
             if (!id) return;
             secTurmaUcsOpen = secTurmaUcsOpen === id ? null : id;
             rerender();
+          });
+        });
+        el.querySelectorAll("[data-sec-class-cronograma]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-sec-class-cronograma");
+            if (id) sectorClassSchedulePrint(D, id);
           });
         });
         el.querySelectorAll("[data-sec-goto-ucs]").forEach(function (btn) {
