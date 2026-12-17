@@ -2387,7 +2387,7 @@
       }
       applyConfig();
       var ui = {
-        view: "dashboard",
+        view: /[?&]painel-tv=1(?:&|$)/.test(window.location.search || "") ? "setor-tv" : "dashboard",
         dashMonth: monthKey(new Date()),
         dashDay: null,
         dashTeacher: "", dashClass: "", dashShift: "", dashKind: "",
@@ -2651,6 +2651,10 @@
          Usuário na dashboard pessoal. currentViewMode/availableModes vivem
          na camada de setores (declarações de função, içadas). */
       function modeHomeView() {
+        if (/[?&]painel-tv=1(?:&|$)/.test(window.location.search || "")) {
+          try { localStorage.setItem("ctpi-view-mode", "io"); } catch (e) {}
+          return "setor-tv";
+        }
         var m = (typeof currentViewMode === "function") ? currentViewMode() : "usuario";
         return m === "admin" ? "admin" : m === "io" ? "setor-mapa" : "dashboard";
       }
@@ -5670,7 +5674,7 @@
           "<p>Regência de professores · <b>" + esc(sectorName || "Energia e Automação") + "</b></p></div>" +
           '<div class="tv-clockbox"><div class="tv-clock" id="tvClock">--:--</div>' +
           '<div class="tv-date" id="tvDateLine"></div></div>' +
-          '<button type="button" class="tv-backbtn" id="tvBack">‹ Voltar</button>' +
+          '<button type="button" class="tv-backbtn" id="tvBack">' + (painelTvNovaGuia() ? "✕ Fechar esta guia" : "‹ Voltar") + '</button>' +
           '<button type="button" class="tv-fsbtn" id="tvFs" aria-label="Alternar tela cheia">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Tela cheia</button>' +
           "</header>";
@@ -5778,7 +5782,7 @@
           if (fsEl && document.exitFullscreen) {
             try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
           }
-          ui.view = "setor-mapa"; render(); window.scrollTo(0, 0);
+          fecharPainelTv();
         });
         var sel = document.getElementById("tvSectorSel");
         if (sel) sel.addEventListener("change", function (ev) {
@@ -5816,9 +5820,12 @@
             "<b>" + (!cloudProfile ? "Entre com sua conta" : "Acesso restrito") + "</b><span>" +
             (!cloudProfile ? "O Painel TV aparece depois do login."
               : "Esta tela é do I.O. (Instrutor Orientador) do setor.") +
-            '</span><button type="button" class="tv-backbtn" id="tvBackGate">‹ Voltar</button></div></div>';
+            '</span><button type="button" class="tv-backbtn" id="tvBackGate">' + (painelTvNovaGuia() ? "✕ Fechar esta guia" : "‹ Voltar") + '</button></div></div>';
           var bg = document.getElementById("tvBackGate");
-          if (bg) bg.addEventListener("click", function () { ui.view = "dashboard"; render(); window.scrollTo(0, 0); });
+          if (bg) bg.addEventListener("click", function () {
+            if (painelTvNovaGuia()) { fecharPainelTv(); return; }
+            ui.view = "dashboard"; render(); window.scrollTo(0, 0);
+          });
           return;
         }
         if (!sectorData) {
@@ -7857,6 +7864,31 @@
       function renderSetorPlanos() { renderSetor("planos"); }
       /* Painel TV: na versão em nuvem esta função é substituída pela tela
          real (dados do setor, relógio, rotação). Aqui, só o aviso. */
+
+      /* Painel TV abre em NOVA guia/aba, como os relatórios: link
+         target=_blank para ?painel-tv=1, sem sair da página atual.
+         Na guia do painel, o botão fecha a guia; se o navegador não
+         deixar fechar, volta ao Mapa da Regência. */
+      function painelTvNovaGuia() { return /[?&]painel-tv=1(?:&|$)/.test(window.location.search || ""); }
+      function openPainelTvNovaGuia() {
+        var u = new URL(window.location.href);
+        u.searchParams.set("painel-tv", "1");
+        u.hash = "";
+        var a = document.createElement("a");
+        a.href = u.toString(); a.target = "_blank"; a.rel = "noopener";
+        document.body.appendChild(a); a.click(); a.remove();
+        toast("Painel TV aberto em nova guia. A página atual continua aqui.");
+      }
+      function fecharPainelTv() {
+        if (painelTvNovaGuia()) {
+          try { window.close(); } catch (e) {}
+          setTimeout(function () {
+            if (!window.closed) { ui.view = "setor-mapa"; render(); window.scrollTo(0, 0); }
+          }, 350);
+          return;
+        }
+        ui.view = "setor-mapa"; render(); window.scrollTo(0, 0);
+      }
       function renderSetorTv() { renderPainelTv(); }
       
       function renderInstituicoes() {
@@ -8005,7 +8037,11 @@
         m += '<button id="mobileMoreBtn" class="' + (["turmas", "professores", "ciclo", "dados", "config", "busca", "conflitos", "admin", "regencia", "instituicoes"].indexOf(ui.view) !== -1 ? "active" : "") + '">' + icon("gear", 22) + "<span>Mais</span>" + (mode === "usuario" && confN ? '<span class="badge">' + confN + "</span>" : "") + "</button>";
         document.getElementById("mobileNav").innerHTML = m;
         document.querySelectorAll("[data-nav]").forEach(function (b) {
-          b.addEventListener("click", function () { ui.view = b.getAttribute("data-nav"); render(); window.scrollTo(0, 0); });
+          b.addEventListener("click", function () {
+            var destino = b.getAttribute("data-nav");
+            if (destino === "setor-tv") { openPainelTvNovaGuia(); return; }
+            ui.view = destino; render(); window.scrollTo(0, 0);
+          });
         });
         var gs = document.getElementById("globalSearchInput");
         if (gs) {
@@ -10459,7 +10495,11 @@
         var mg = document.querySelector("[data-more-guide]"); if (mg) mg.addEventListener("click", function () { closeModal(); startTour(true); });
         var mi = document.querySelector("[data-more-install]"); if (mi) mi.addEventListener("click", function () { closeModal(); installApp(); });
         var ml = document.querySelector("[data-more-logout]"); if (ml) ml.addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
-        document.querySelectorAll("[data-more]").forEach(function (b) { b.addEventListener("click", function () { ui.view = b.getAttribute("data-more"); closeModal(); render(); window.scrollTo(0, 0); }); });
+        document.querySelectorAll("[data-more]").forEach(function (b) { b.addEventListener("click", function () {
+          var destino = b.getAttribute("data-more"); closeModal();
+          if (destino === "setor-tv") { openPainelTvNovaGuia(); return; }
+          ui.view = destino; render(); window.scrollTo(0, 0);
+        }); });
       }
 
       /* ================= Busca global única ================= */
