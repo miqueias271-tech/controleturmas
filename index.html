@@ -356,6 +356,32 @@
       .sec-pager-ctl label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
       .sec-pager-ctl select { min-height: 36px; }
       .sec-pager .btn[disabled] { opacity: .45; cursor: default; }
+
+      /* Professores do setor em tabela estilo Excel: linha selecionável,
+         barra de ações única fixa no topo da lista. A tabela rola dentro
+         do card no celular — a página nunca rola de lado. */
+      .prof-actions { position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; padding: 9px 12px; margin: 4px 0 10px;
+        box-shadow: 0 6px 18px rgba(29,42,38,.10); }
+      .prof-actions .sel-nome { font-weight: 700; font-size: 13.5px; margin-right: 2px; }
+      .prof-actions .sel-nome .card-sub { font-weight: 500; }
+      .prof-actions .btn { min-height: 40px; }
+      .prof-table-wrap { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+      .prof-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 980px; font-size: 13.5px; }
+      .prof-table th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); color: var(--ink-2);
+        font-family: "Archivo", sans-serif; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase;
+        text-align: left; padding: 10px 12px; border-bottom: 2px solid var(--line-strong); white-space: nowrap; }
+      .prof-table td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--ink); }
+      .prof-table tbody tr { cursor: pointer; }
+      .prof-table tbody tr:nth-child(even) { background: var(--bg-soft); }
+      .prof-table tbody tr:hover { background: var(--accent-soft); }
+      .prof-table tbody tr.selecionada { background: var(--accent-soft); box-shadow: inset 4px 0 0 var(--accent); }
+      .prof-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+      .prof-table .p-nome { font-weight: 700; white-space: nowrap; }
+      .prof-table .p-email { color: var(--muted); font-size: 12.5px; display: block; }
+      .prof-table .p-sub { color: var(--muted); font-size: 12.5px; display: block; }
+      .prof-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .prof-table .status-pill { white-space: nowrap; }
       .ucs-tcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; text-align: left; width: 100%; color: var(--ink); font-family: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
       .ucs-tcard:hover { border-color: var(--line-strong); box-shadow: 0 8px 22px rgba(29,42,38,.08); }
       .ucs-tcard-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -2463,6 +2489,7 @@
       var secUcFlash = null;       /* U.C. destacada ao abrir pela busca */
       var secVisao = { periodo: "mes", anchor: null, turno: "", professor: "", turma: "" }; /* dashboard da Visão geral */
       var secProfFilter = { vinculo: "", busca: "", turno: "", contrato: "" }; /* Professores: quadro/RPA */
+      var secProfSel = null; /* professor selecionado na tabela (ações da barra) */
       var secTurmaFilter = { situacao: "ativas", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas */
       /* Paginação das listas do setor: 12 por página (12/24/48), para
          centenas de turmas/professores não encherem a tela de uma vez.
@@ -4983,32 +5010,61 @@
             '<option value="com"' + (pf.contrato === "com" ? " selected" : "") + '>Com contrato configurado</option>' +
             '<option value="sem"' + (pf.contrato === "sem" ? " selected" : "") + '>Sem contrato configurado</option></select>' +
           '<button class="btn small" id="secRelRpa2">Relatório RPA (CSV)</button></div>' +
-          secPagerHtml("profs", profsPg, "professores filtrados") +
-          (profsFiltrados.length ? profsPg.items.map(function (t) {
-            var m = memberByTeacher[t.id];
-            var c = secContract(t);
-            var rpa = secRpaInfo(t);
-            var contractTxt = !sectorData.jornada ? '' :
-              ' · Contrato: ' + (c.hours == null ? 'não configurado' : secFmtH(c.hours) + (c.period === "monthly" ? "/mês" : "/semana")) +
-              ' · interjornada ' + secFmtH(c.inter) + ' · até ' + secFmtH(c.maxDay) + '/dia';
-            var rpaTxt = rpa ? ' · RPA: ' + (rpa.tipo ? esc(rpa.tipo) + ' · ' : '') +
-              (rpa.horas != null ? secFmtH(rpa.horas) + ' contratadas · ' : '') +
-              (rpa.valor != null ? secMoney(rpa.valor) + ' · ' : '') +
-              (rpa.ini || rpa.fim ? (rpa.ini ? secDate(rpa.ini) : "?") + ' → ' + (rpa.fim ? secDate(rpa.fim) : "?") : 'período não registrado') +
-              (rpa.meses != null ? ' (' + String(rpa.meses).replace(".", ",") + ' meses; carência estimada até ' + secDate(rpa.carenciaAte) + ')' : '') : '';
-            var mySectors = (sectorData.members || []).filter(function (mm) { return mm.teacher_id === t.id; })
-              .map(function (mm) { return (mm.member_role === "io" ? "I.O. de " : "") + secSectorName(mm.sector_id); });
-            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line)"><span><b>' + esc(t.name) + '</b> · ' + esc(t.email) +
-              ' <span class="status-pill ' + (secBond(t) === "rpa" ? "pending" : "active") + '">' + secBondLabel(t) + '</span>' +
-              (m && m.member_role === "io" ? ' <span class="status-pill admin">I.O. deste setor</span>' : '') +
-              (t.user_id ? ' <span class="status-pill active">conta vinculada</span>' : ' <span class="status-pill pending">aguardando conta</span>') +
-              '<span class="card-sub">' + esc(contractTxt) + esc(rpaTxt) + (mySectors.length ? ' · Atua em: ' + esc(mySectors.join("; ")) : '') + '</span></span><span>' +
-              (sectorData.cadastro ? '<button class="btn small" data-sec-bond="' + t.id + '">Vínculo / RPA</button> ' : '') +
-              (!sectorData.legacy ? '<button class="btn small" data-sec-teacher-sectors="' + t.id + '">Setor de atuação</button> ' : '') +
-              (sectorData.jornada ? '<button class="btn small" data-sec-contract="' + t.id + '">Contrato</button> ' : '') +
-              (!sectorData.legacy && m && m.member_role !== "io" ? '<button class="btn small danger-ghost" data-sec-unlink="' + m.id + '">Desvincular</button>'
-                : !sectorData.legacy && m ? '<span class="card-sub">I.O. definido pelo administrador</span>' : del("sector_teachers", t.id)) + '</span></div>';
-          }).join("") : '<div class="card-sub">Nenhum professor neste filtro. Ajuste o vínculo, a busca ou o turno.</div>');
+          secPagerHtml("profs", profsPg, "professores filtrados");
+        /* Tabela estilo Excel + barra de ações única: clique (ou Enter/
+           setas) seleciona a linha e os botões agem sobre o selecionado. */
+        var profSel = D.teachers.filter(function (t) { return t.id === secProfSel; })[0] || null;
+        if (!profSel) secProfSel = null;
+        var selMember = profSel ? memberByTeacher[profSel.id] : null;
+        var dis = profSel ? '' : ' disabled';
+        h += '<div class="prof-actions" role="toolbar" aria-label="Ações do professor selecionado">' +
+          '<span class="sel-nome">' + (profSel ? esc(profSel.name)
+            : '<span class="card-sub">Selecione um professor na tabela</span>') + '</span>' +
+          (sectorData.cadastro ? '<button class="btn small" data-sec-bond="' + (profSel ? profSel.id : '') + '"' + dis + '>Vínculo / RPA</button>' : '') +
+          (!sectorData.legacy ? '<button class="btn small" data-sec-teacher-sectors="' + (profSel ? profSel.id : '') + '"' + dis + '>Setor de atuação</button>' : '') +
+          (sectorData.jornada ? '<button class="btn small" data-sec-contract="' + (profSel ? profSel.id : '') + '"' + dis + '>Contrato</button>' : '') +
+          (!sectorData.legacy
+            ? (selMember && selMember.member_role === "io"
+                ? '<button class="btn small danger-ghost" disabled title="I.O. definido pelo administrador">Desvincular</button><span class="card-sub">I.O. definido pelo administrador</span>'
+                : '<button class="btn small danger-ghost" data-sec-unlink="' + (selMember ? selMember.id : '') + '"' + (selMember ? '' : ' disabled') + '>Desvincular</button>')
+            : '<button class="btn small danger-ghost" data-sec-del="sector_teachers" data-id="' + (profSel ? profSel.id : '') + '"' + dis + '>Excluir</button>') +
+          '</div>';
+        h += profsFiltrados.length
+          ? '<div class="prof-table-wrap"><table class="prof-table"><caption class="sr-only">Professores do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
+            '<th scope="col">Professor</th><th scope="col">Vínculo</th><th scope="col">Conta</th>' +
+            '<th scope="col">Contrato / carga</th><th scope="col">Jornada</th><th scope="col">RPA — período e carência</th>' +
+            '<th scope="col">Setor de atuação</th></tr></thead><tbody>' +
+            profsPg.items.map(function (t) {
+              var m = memberByTeacher[t.id];
+              var c = secContract(t);
+              var rpa = secRpaInfo(t);
+              var mySectors = (sectorData.members || []).filter(function (mm) { return mm.teacher_id === t.id; })
+                .map(function (mm) { return (mm.member_role === "io" ? "I.O. de " : "") + secSectorName(mm.sector_id); });
+              var sel = t.id === secProfSel;
+              return '<tr tabindex="0" data-sec-prof-row="' + t.id + '" aria-selected="' + sel + '"' +
+                (sel ? ' class="selecionada"' : '') + '>' +
+                '<td><span class="p-nome">' + esc(t.name) + '</span><span class="p-email">' + esc(t.email) + '</span></td>' +
+                '<td><span class="status-pill ' + (secBond(t) === "rpa" ? "pending" : "active") + '">' + secBondLabel(t) + '</span>' +
+                  (m && m.member_role === "io" ? '<span class="p-sub">I.O. deste setor</span>' : '') + '</td>' +
+                '<td>' + (t.user_id ? '<span class="status-pill active">conta vinculada</span>'
+                                     : '<span class="status-pill pending">aguardando conta</span>') + '</td>' +
+                '<td class="num">' + (!sectorData.jornada ? '—'
+                  : c.hours == null ? '<span class="p-sub">não configurado</span>'
+                  : '<b>' + secFmtH(c.hours) + '</b>' + (c.period === "monthly" ? "/mês" : "/semana")) + '</td>' +
+                '<td class="num">' + (!sectorData.jornada ? '—'
+                  : 'interjornada ' + secFmtH(c.inter) + '<span class="p-sub">até ' + secFmtH(c.maxDay) + '/dia</span>') + '</td>' +
+                '<td>' + (!rpa ? '<span class="p-sub">—</span>'
+                  : '<span class="num">' + (rpa.ini || rpa.fim
+                      ? (rpa.ini ? secDate(rpa.ini) : "?") + ' → ' + (rpa.fim ? secDate(rpa.fim) : "?")
+                      : 'período não registrado') + '</span>' +
+                    '<span class="p-sub">' + [rpa.tipo ? esc(rpa.tipo) : '',
+                      rpa.horas != null ? secFmtH(rpa.horas) + ' contratadas' : '',
+                      rpa.valor != null ? secMoney(rpa.valor) : '',
+                      rpa.meses != null ? String(rpa.meses).replace(".", ",") + ' meses · carência até ' + secDate(rpa.carenciaAte) : ''
+                    ].filter(Boolean).join(' · ') + '</span>') + '</td>' +
+                '<td>' + (mySectors.length ? esc(mySectors.join("; ")) : '<span class="p-sub">—</span>') + '</td></tr>';
+            }).join("") + '</tbody></table></div>'
+          : '<div class="card-sub">Nenhum professor neste filtro. Ajuste o vínculo, a busca ou o turno.</div>';
         h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
           (!sectorData.legacy ? '<button class="btn primary" id="secLinkNew">+ Vincular conta aprovada</button>' : '') +
           '<button class="btn" id="secTeacherNew">+ Novo professor</button></div>' +
@@ -5348,6 +5404,25 @@
           var pos = ev.currentTarget.selectionStart; rerender();
           var n = document.getElementById("secProfBusca");
           if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+        });
+        /* ---- Professores: seleção da linha da tabela ---- */
+        function profSelect(id, focusRow) {
+          secProfSel = id;
+          rerender();
+          if (focusRow) {
+            var row = el.querySelector('[data-sec-prof-row="' + id + '"]');
+            if (row) row.focus({ preventScroll: true });
+          }
+        }
+        el.querySelectorAll("[data-sec-prof-row]").forEach(function (row) {
+          row.addEventListener("click", function () { profSelect(row.getAttribute("data-sec-prof-row"), true); });
+          row.addEventListener("keydown", function (ev) {
+            var rows = Array.prototype.slice.call(el.querySelectorAll("[data-sec-prof-row]"));
+            var i = rows.indexOf(row);
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); profSelect(row.getAttribute("data-sec-prof-row"), true); }
+            else if (ev.key === "ArrowDown" && rows[i + 1]) { ev.preventDefault(); profSelect(rows[i + 1].getAttribute("data-sec-prof-row"), true); }
+            else if (ev.key === "ArrowUp" && rows[i - 1]) { ev.preventDefault(); profSelect(rows[i - 1].getAttribute("data-sec-prof-row"), true); }
+          });
         });
         /* ---- Vínculo / registro RPA ---- */
         el.querySelectorAll("[data-sec-bond]").forEach(function (btn) {
