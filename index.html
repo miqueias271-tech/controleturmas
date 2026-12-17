@@ -7659,6 +7659,35 @@
           function key(y, m, d) { return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
           function blockHours() { return secHours({ start_time: start, end_time: end }); }
           function existingOn(k) { return sectorData.lessons.some(function (l) { return l.uc_id === u.id && l.lesson_date === k; }); }
+          /* Professor ja ocupado: calculado dos dados carregados, antes do
+             clique. Sobreposicao com o bloco escolhido = nao pode; mesmo
+             turno sem sobreposicao = aviso visual, mas pode selecionar. */
+          function minutos(t) { var a = String(t || "").split(":"); return (+a[0] || 0) * 60 + (+a[1] || 0); }
+          function rotuloOcupacao(l) {
+            var lu = (sectorData.ucs || []).filter(function (x) { return x.id === l.uc_id; })[0];
+            var nome = secLessonType(l) === "planejamento" ? "Planejamento"
+              : secLessonType(l) === "outra" ? (l.activity_label || "Outra atividade")
+              : (lu ? secClassName(lu.class_id) + " · " + lu.name : "Aula");
+            return nome + " (" + secTime(l.start_time) + "–" + secTime(l.end_time) + (l.room ? ", sala " + l.room : "") + ")";
+          }
+          function ocupacoes(k) {
+            if (!teacherId) return { conflito: [], turno: [] };
+            var ini = minutos(start), fim = minutos(end), conflito = [], turno = [];
+            (sectorData.lessons || []).forEach(function (l) {
+              if (l.lesson_date !== k || secLessonTeacherId(l) !== teacherId) return;
+              var li = minutos(secTime(l.start_time)), lf = minutos(secTime(l.end_time));
+              if (li < fim && ini < lf) conflito.push(l);
+              else if (secShiftOfTime(l.start_time) === shift) turno.push(l);
+            });
+            var porHora = function (a, b) { return minutos(secTime(a.start_time)) - minutos(secTime(b.start_time)); };
+            return { conflito: conflito.sort(porHora), turno: turno.sort(porHora) };
+          }
+          function msgOcupado(k) {
+            var oc = ocupacoes(k);
+            return oc.conflito.length
+              ? "Professor já ocupado neste horário: " + oc.conflito.map(rotuloOcupacao).join("; ") + "."
+              : "";
+          }
           /* feriados nacionais (fixos e moveis pela Pascoa) + comemorativas */
           function pascoa(ano) {
             var a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4,
@@ -7762,25 +7791,47 @@
               var esp = especial(k);
               if (esp) especiaisMes.push({ k: k, d: d, esp: esp });
               var isSel = !!selected[k], st = status[k];
-              var bg = isSel ? (st && st.kind === "block" ? "var(--red,#c0392b)" : st && st.kind === "warn" ? "#b97a14" : "var(--accent,#0c7a5c)")
+              var oc = ocupacoes(k);
+              var ocupado = oc.conflito.length > 0, ocupadoTurno = !ocupado && oc.turno.length > 0;
+              var bg = isSel ? (st && st.kind === "block" || ocupado ? "var(--red,#c0392b)" : st && st.kind === "warn" ? "#b97a14" : "var(--accent,#0c7a5c)")
+                : ocupado ? "repeating-linear-gradient(45deg,rgba(192,57,43,.30) 0 6px,rgba(192,57,43,.10) 6px 12px)"
                 : esp && esp.tipo === "feriado" ? "rgba(232,163,61,.28)"
                 : dow === 0 ? "repeating-linear-gradient(45deg,rgba(0,0,0,.06) 0 6px,transparent 6px 12px)"
                 : dow === 6 ? "rgba(0,0,0,.06)" : "transparent";
-              var fg = isSel ? "#fff" : "inherit";
+              var fg = isSel ? "#fff" : ocupado ? "#8e2418" : "inherit";
+              /* Feriado/data especial: borda em relevo de cor fixa (ambar),
+                 solida = feriado nacional, tracejada = ponto facultativo,
+                 pontilhada = comemorativa. Hoje ganha contorno externo. */
+              var borda = ocupado && !isSel ? "2px solid var(--red,#c0392b)"
+                : esp ? "2px " + (esp.tipo === "feriado" ? "solid" : esp.tipo === "ponto" ? "dashed" : "dotted") + " #b97a14"
+                : "1px solid var(--line)";
+              var relevo = (esp ? "inset 0 0 0 2px rgba(232,163,61,.45),0 1px 3px rgba(0,0,0,.25)" : "none");
               var titulo = secDate(k) + (esp ? " — " + rotuloEsp(esp) + ": " + esp.nome : "") +
                 (dow === 6 ? " — sábado" : dow === 0 ? " — domingo" : "") +
+                (ocupado ? " — " + msgOcupado(k) + " Não dá para selecionar neste bloco."
+                  : ocupadoTurno ? " — Professor ocupado em outro horário deste turno: " + oc.turno.map(rotuloOcupacao).join("; ") + "."
+                  : "") +
                 (existingOn(k) ? " — já tem aula desta U.C." : "");
-              cells += '<button type="button" data-mark-day="' + k + '" title="' + esc(titulo) + '" aria-pressed="' + isSel + '" style="border:1px solid ' +
-                (k === todayK ? "#e8a33d;border-width:2px" : "var(--line)") + ';border-radius:8px;padding:5px 0 3px;background:' + bg + ';color:' + fg + ';cursor:pointer;font:inherit;line-height:1.15">' +
-                '<span style="display:block;font-weight:' + (esp || dow >= 6 || dow === 0 ? "700" : "400") + '">' + d + '</span>' +
-                '<span style="display:block;font-size:9px;height:10px">' + (esp ? (esp.tipo === "feriado" ? "★" : "●") : "") + (existingOn(k) ? " ●" : "") + '</span></button>';
+              cells += '<button type="button" data-mark-day="' + k + '" title="' + esc(titulo) + '" aria-pressed="' + isSel + '"' +
+                (ocupado && !isSel ? ' aria-disabled="true"' : "") + ' style="border:' + borda + ';border-radius:8px;padding:5px 0 3px;background:' + bg + ';color:' + fg +
+                ';box-shadow:' + relevo + (k === todayK ? ";outline:2px solid var(--accent,#0c7a5c);outline-offset:1px" : "") +
+                ';cursor:' + (ocupado && !isSel ? "not-allowed" : "pointer") + ';font:inherit;line-height:1.15">' +
+                '<span style="display:block;font-weight:' + (esp || ocupado || dow >= 6 || dow === 0 ? "700" : "400") + '">' + d + '</span>' +
+                '<span style="display:block;font-size:9px;height:10px">' +
+                (ocupado ? "✕" : ocupadoTurno ? "◐" : "") + (esp ? (esp.tipo === "feriado" ? "★" : "●") : "") +
+                (existingOn(k) ? " ●" : "") + '</span></button>';
             }
-            var legenda = '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px">' +
-              '<span>★ feriado nacional</span><span>● data comemorativa / ponto facultativo</span>' +
+            var amostra = function (estilo) { return '<i style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:4px;' + estilo + '"></i>'; };
+            var legenda = '<div style="display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px;text-align:center">' +
+              '<span>' + amostra("background:repeating-linear-gradient(45deg,rgba(192,57,43,.30) 0 4px,rgba(192,57,43,.10) 4px 8px);border:2px solid var(--red,#c0392b)") + '✕ professor já ocupado neste horário (não seleciona)</span>' +
+              '<span>◐ professor ocupado em outro horário do turno</span>' +
+              '<span>' + amostra("background:rgba(232,163,61,.28);border:2px solid #b97a14;box-shadow:inset 0 0 0 2px rgba(232,163,61,.45),0 1px 3px rgba(0,0,0,.25)") + '★ feriado nacional (borda âmbar)</span>' +
+              '<span>' + amostra("border:2px dashed #b97a14;box-shadow:inset 0 0 0 2px rgba(232,163,61,.45)") + 'ponto facultativo</span>' +
+              '<span>' + amostra("border:2px dotted #b97a14;box-shadow:inset 0 0 0 2px rgba(232,163,61,.45)") + '● data comemorativa</span>' +
               '<span>sábado sombreado</span><span>domingo listrado</span><span>● já tem aula desta U.C.</span></div>' +
               (especiaisMes.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px">' +
                 especiaisMes.map(function (e) {
-                  return '<span style="border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px">' +
+                  return '<span style="border:2px ' + (e.esp.tipo === "feriado" ? "solid" : e.esp.tipo === "ponto" ? "dashed" : "dotted") + ' #b97a14;box-shadow:inset 0 0 0 2px rgba(232,163,61,.35);border-radius:99px;padding:2px 10px;font-size:12px">' +
                     (e.esp.tipo === "feriado" ? "★ " : "● ") + '<b>' + String(e.d).padStart(2, "0") + "/" + String(viewM + 1).padStart(2, "0") + '</b> — ' + esc(e.esp.nome) +
                     ' <small>(' + rotuloEsp(e.esp).toLowerCase() + ')</small></span>';
                 }).join("") + '</div>' : '');
@@ -7791,7 +7842,7 @@
             }).join("");
             openModal("<h2>Agendar aulas — " + esc(u.name) + "</h2>" +
               "<div class='m-sub'>Turma " + esc(secClassName(u.class_id)) + (turma.evento ? " · Evento " + esc(turma.evento) : "") +
-              ". Escolha o professor e o turno, clique nos dias (clique de novo para desmarcar), navegue entre os meses e finalize de uma vez. Cada dia é conferido contra conflito e jornada; dia impedido fica apontado, sem perder a seleção.</div>" +
+              ". Escolha o professor e o turno, clique nos dias (clique de novo para desmarcar), navegue entre os meses e finalize de uma vez. Dia riscado de vermelho com ✕ é dia em que o professor já está ocupado naquele horário — passe o mouse para ver com o quê. Cada dia é conferido contra conflito e jornada; dia impedido fica apontado, sem perder a seleção.</div>" +
               '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><label class="card-sub">Professor</label>' +
               '<select id="mkTeacher" style="flex:1;min-width:200px">' + profOpts + '</select></div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px" role="group" aria-label="Turno">' +
@@ -7832,6 +7883,7 @@
                 readBlock(); confirmWarn = false; lastMsg = "";
                 var k = ev.currentTarget.getAttribute("data-mark-day");
                 if (selected[k]) { delete selected[k]; delete status[k]; render(); return; }
+                if (ocupacoes(k).conflito.length) { lastMsg = secDate(k) + " — " + msgOcupado(k); render(); return; }
                 selected[k] = true; checkDay(k).then(render); render();
               });
             });
@@ -7854,6 +7906,7 @@
           function checkDay(k) {
             if (end <= start) { status[k] = { kind: "block", msgs: ["Término precisa ser depois do início."] }; return Promise.resolve(); }
             var esp = especial(k);
+            if (ocupacoes(k).conflito.length) { status[k] = { kind: "block", msgs: [msgOcupado(k)] }; return Promise.resolve(); }
             if (!sectorData.jornada || !teacherId) {
               status[k] = esp && esp.tipo === "feriado" && markType === "aula"
                 ? { kind: "warn", msgs: ["Feriado nacional: " + esp.nome + "."] } : { kind: "ok", msgs: [] };
