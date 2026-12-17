@@ -2491,6 +2491,8 @@
       var secProfFilter = { vinculo: "", busca: "", turno: "", contrato: "" }; /* Professores: quadro/RPA */
       var secProfSel = null; /* professor selecionado na tabela (ações da barra) */
       var secTurmaFilter = { situacao: "ativas", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas */
+      var secTurmaSel = null; /* turma selecionada na tabela (ações da barra) */
+      var secTurmaUcsOpen = null; /* turma com U.C.s abertas sob a tabela */
       /* Paginação das listas do setor: 12 por página (12/24/48), para
          centenas de turmas/professores não encherem a tela de uma vez.
          KPIs e contadores seguem sobre o total filtrado. */
@@ -4929,29 +4931,63 @@
             }).join("") + '</select>' +
           '<input id="secTurmaBusca" type="search" placeholder="Buscar turma ou evento…" value="' + esc(tf.busca) + '" aria-label="Buscar turma ou evento">' +
           '<button class="btn small" id="secRelTurmas2">Relatório de turmas (CSV)</button></div>' +
-          secPagerHtml("turmas", turmasPg, "turmas filtradas") +
-          (turmasFiltradas.length ? turmasPg.items.map(function (c) {
-            var cUcs = D.ucs.filter(function (u) { return u.class_id === c.id; });
-            var st = secClassStatus(c);
-            var stLabel = st === "ativa" ? "Ativa" : st === "finalizada" ? "Finalizada" : "Futura";
-            return '<div style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>' + esc(c.name) + '</b>' +
-              (c.evento ? ' · Evento ' + esc(c.evento) : '') +
-              (secCourseType(c) ? ' · ' + esc(SEC_COURSE_TYPES[secCourseType(c)]) : '') +
-              (c.shift ? ' · ' + esc({ manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || c.shift) : '') +
-              (secClassPeriod(c) ? ' · ' + esc(secClassPeriod(c)) : '') +
-              ' <span class="status-pill ' + (st === "ativa" ? "active" : "pending") + '">' + stLabel + '</span>' +
-              ' <span class="card-sub">' + cUcs.length + (cUcs.length === 1 ? " U.C." : " U.C.s") + '</span></span><span>' +
-              '<button class="btn small" data-sec-class-ucs="' + c.id + '">Ver U.C.s</button> ' +
-              '<button class="btn small" data-sec-class-edit="' + c.id + '">Editar</button>' + del("sector_classes", c.id) + '</span></div>' +
-              '<div id="secClassUcs-' + c.id + '" hidden style="padding:6px 0 2px 16px">' +
-              (cUcs.length ? cUcs.map(function (u) {
-                var need = secUcDaysNeeded(u);
-                return '<div style="padding:3px 0"><b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + ' · agendadas ' + secFmtH(secUcScheduledHours(u.id)) + ' de ' + secFmtH(Number(u.workload_hours || 0)) +
-                  (need && need.days > 0 ? ' · faltam <b>' + need.days + (need.days === 1 ? " dia" : " dias") + '</b>' : '') + '</div>';
-              }).join("") : '<div class="card-sub">Nenhuma U.C. nesta turma ainda. Crie em Unidades Curriculares.</div>') +
-              '<div style="margin-top:6px"><button class="btn small" data-sec-goto-ucs="' + c.id + '">Gerenciar U.C.s desta turma</button></div></div></div>';
-          }).join("") : '<div class="card-sub">Nenhuma turma neste filtro. Ajuste a situação, o tipo ou o período — ou cadastre em Nova turma.</div>') +
+          secPagerHtml("turmas", turmasPg, "turmas filtradas");
+        /* Tabela estilo Excel + barra de ações única: clique (ou Enter/
+           setas) seleciona a linha e os botões agem sobre a selecionada. */
+        var turmaSel = D.classes.filter(function (c) { return c.id === secTurmaSel; })[0] || null;
+        if (!turmaSel) { secTurmaSel = null; secTurmaUcsOpen = null; }
+        var tDis = turmaSel ? '' : ' disabled';
+        var ucsAbertas = turmaSel && secTurmaUcsOpen === turmaSel.id;
+        h += '<div class="prof-actions" role="toolbar" aria-label="Ações da turma selecionada">' +
+          '<span class="sel-nome">' + (turmaSel ? esc(turmaSel.name) +
+              (turmaSel.evento ? ' <span class="card-sub">Evento ' + esc(turmaSel.evento) + '</span>' : '')
+            : '<span class="card-sub">Selecione uma turma na tabela</span>') + '</span>' +
+          '<button class="btn small" data-sec-class-ucs="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>' +
+            (ucsAbertas ? "Ocultar U.C.s" : "Ver U.C.s") + '</button>' +
+          '<button class="btn small" data-sec-goto-ucs="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Gerenciar U.C.s</button>' +
+          '<button class="btn small" data-sec-class-edit="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Editar</button>' +
+          '<button class="btn small danger-ghost" data-sec-del="sector_classes" data-id="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Excluir</button>' +
           '</div>';
+        h += turmasFiltradas.length
+          ? '<div class="prof-table-wrap"><table class="prof-table"><caption class="sr-only">Turmas do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
+            '<th scope="col">Turma</th><th scope="col">Evento</th><th scope="col">Turno</th>' +
+            '<th scope="col">Tipo de curso</th><th scope="col">Situação</th><th scope="col">Início → término</th>' +
+            '<th scope="col">U.C.s</th><th scope="col">Carga delegada / total</th></tr></thead><tbody>' +
+            turmasPg.items.map(function (c) {
+              var cUcs = D.ucs.filter(function (u) { return u.class_id === c.id; });
+              var st = secClassStatus(c);
+              var stLabel = st === "ativa" ? "Ativa" : st === "finalizada" ? "Finalizada" : "Futura";
+              var cargaTotal = cUcs.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
+              var cargaDeleg = cUcs.reduce(function (a, u) { return a + secUcScheduledHours(u.id); }, 0);
+              var semProf = cUcs.filter(function (u) { return !u.teacher_id; }).length;
+              var sel = c.id === secTurmaSel;
+              return '<tr tabindex="0" data-sec-turma-row="' + c.id + '" aria-selected="' + sel + '"' +
+                (sel ? ' class="selecionada"' : '') + '>' +
+                '<td><span class="p-nome">' + esc(c.name) + '</span></td>' +
+                '<td class="num">' + (c.evento ? esc(c.evento) : '<span class="p-sub">—</span>') + '</td>' +
+                '<td>' + (c.shift ? esc({ manha: "Matutino", tarde: "Vespertino", noite: "Noturno" }[c.shift] || c.shift)
+                                  : '<span class="p-sub">—</span>') + '</td>' +
+                '<td>' + (secCourseType(c) ? esc(SEC_COURSE_TYPES[secCourseType(c)]) : '<span class="p-sub">—</span>') + '</td>' +
+                '<td><span class="status-pill ' + (st === "ativa" ? "active" : "pending") + '">' + stLabel + '</span></td>' +
+                '<td class="num">' + (secClassPeriod(c) ? esc(secClassPeriod(c)) : '<span class="p-sub">—</span>') + '</td>' +
+                '<td class="num"><b>' + cUcs.length + '</b>' +
+                  (semProf ? '<span class="p-sub">' + semProf + ' sem professor</span>' : '') + '</td>' +
+                '<td class="num">' + (cargaTotal ? secFmtH(cargaDeleg) + ' de ' + secFmtH(cargaTotal) +
+                    '<span class="p-sub">' + Math.round(cargaDeleg / cargaTotal * 100) + '% delegado</span>'
+                  : '<span class="p-sub">—</span>') + '</td></tr>';
+            }).join("") + '</tbody></table></div>'
+          : '<div class="card-sub">Nenhuma turma neste filtro. Ajuste a situação, o tipo ou o período — ou cadastre em Nova turma.</div>';
+        if (ucsAbertas) {
+          var selUcs = D.ucs.filter(function (u) { return u.class_id === turmaSel.id; });
+          h += '<div style="padding:10px 4px 2px"><b>U.C.s de ' + esc(turmaSel.name) + '</b>' +
+            (selUcs.length ? selUcs.map(function (u) {
+              var need = secUcDaysNeeded(u);
+              return '<div style="padding:3px 0"><b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + ' · agendadas ' + secFmtH(secUcScheduledHours(u.id)) + ' de ' + secFmtH(Number(u.workload_hours || 0)) +
+                (need && need.days > 0 ? ' · faltam <b>' + need.days + (need.days === 1 ? " dia" : " dias") + '</b>' : '') + '</div>';
+            }).join("") : '<div class="card-sub">Nenhuma U.C. nesta turma ainda. Crie em Unidades Curriculares.</div>') +
+            '</div>';
+        }
+        h += '</div>';
         }
         if (page === "ucs") h += sectorUcsHtml(D, cur);
         if (page === "professores") {
@@ -5616,10 +5652,32 @@
             });
           });
         });
+        /* ---- Turmas: seleção da linha da tabela ---- */
+        function turmaSelect(id, focusRow) {
+          secTurmaSel = id;
+          if (secTurmaUcsOpen && secTurmaUcsOpen !== id) secTurmaUcsOpen = null;
+          rerender();
+          if (focusRow) {
+            var row = el.querySelector('[data-sec-turma-row="' + id + '"]');
+            if (row) row.focus({ preventScroll: true });
+          }
+        }
+        el.querySelectorAll("[data-sec-turma-row]").forEach(function (row) {
+          row.addEventListener("click", function () { turmaSelect(row.getAttribute("data-sec-turma-row"), true); });
+          row.addEventListener("keydown", function (ev) {
+            var rows = Array.prototype.slice.call(el.querySelectorAll("[data-sec-turma-row]"));
+            var i = rows.indexOf(row);
+            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); turmaSelect(row.getAttribute("data-sec-turma-row"), true); }
+            else if (ev.key === "ArrowDown" && rows[i + 1]) { ev.preventDefault(); turmaSelect(rows[i + 1].getAttribute("data-sec-turma-row"), true); }
+            else if (ev.key === "ArrowUp" && rows[i - 1]) { ev.preventDefault(); turmaSelect(rows[i - 1].getAttribute("data-sec-turma-row"), true); }
+          });
+        });
         el.querySelectorAll("[data-sec-class-ucs]").forEach(function (btn) {
           btn.addEventListener("click", function () {
-            var box = document.getElementById("secClassUcs-" + btn.getAttribute("data-sec-class-ucs"));
-            if (box) { box.hidden = !box.hidden; btn.textContent = box.hidden ? "Ver U.C.s" : "Ocultar U.C.s"; }
+            var id = btn.getAttribute("data-sec-class-ucs");
+            if (!id) return;
+            secTurmaUcsOpen = secTurmaUcsOpen === id ? null : id;
+            rerender();
           });
         });
         el.querySelectorAll("[data-sec-goto-ucs]").forEach(function (btn) {
