@@ -7638,35 +7638,108 @@
           });
         });
         function sectorMarkDays(u) {
+          /* Mini calendario de agendamento (desenho do Seik): navegar entre
+             meses, feriados nacionais e datas festivas em destaque com
+             legenda da data, sabado/domingo diferenciados, clicar/desclicar
+             dias, turno manha/tarde/noite, finalizar de uma vez descontando
+             as horas da U.C. do plano (completou / faltou / sobrou). */
           var now = new Date();
           var viewY = now.getFullYear(), viewM = now.getMonth();
-          var start = secTime(u.default_start) || "19:00";
-          var end = secTime(u.default_end) || "22:00";
+          var turma = D.classes.filter(function (c) { return c.id === u.class_id; })[0] || {};
+          var SHIFTS = { manha: ["07:30", "11:30", "Manhã"], tarde: ["13:30", "17:30", "Tarde"], noite: ["19:00", "22:00", "Noite"] };
+          var shift = turma.shift && SHIFTS[turma.shift] ? turma.shift
+            : (secTime(u.default_start) && secTime(u.default_start) < "12:00" ? "manha"
+            : secTime(u.default_start) && secTime(u.default_start) < "18:00" ? "tarde" : "noite");
+          var start = secTime(u.default_start) || SHIFTS[shift][0];
+          var end = secTime(u.default_end) || SHIFTS[shift][1];
           var room = u.default_room || "";
           var markType = "aula";
-          var selected = {};   /* dateK -> true */
-          var status = {};     /* dateK -> {kind:'ok'|'warn'|'block', msgs:[]} */
+          var teacherId = u.teacher_id || "";
+          var selected = {}, status = {}, lastMsg = "", confirmWarn = false;
           function key(y, m, d) { return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"); }
           function blockHours() { return secHours({ start_time: start, end_time: end }); }
-          function existingOn(dateK) {
-            return sectorData.lessons.some(function (l) { return l.uc_id === u.id && l.lesson_date === dateK; });
+          function existingOn(k) { return sectorData.lessons.some(function (l) { return l.uc_id === u.id && l.lesson_date === k; }); }
+          /* feriados nacionais (fixos e moveis pela Pascoa) + comemorativas */
+          function pascoa(ano) {
+            var a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4,
+              f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30,
+              i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+              mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+            return new Date(ano, mes - 1, dia);
+          }
+          function somaDias(dt, n) { var d = new Date(dt); d.setDate(d.getDate() + n); return key(d.getFullYear(), d.getMonth(), d.getDate()); }
+          function nthWeekday(ano, mes, dow, n) { var d = new Date(ano, mes, 1); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); d.setDate(d.getDate() + 7 * (n - 1)); return key(ano, mes, d.getDate()); }
+          var datasCache = {};
+          function datasDoAno(ano) {
+            if (datasCache[ano]) return datasCache[ano];
+            var m = {};
+            function add(data, nome, tipo) { if (!m[data] || tipo === "feriado") m[data] = { nome: nome, tipo: tipo }; }
+            [[1,1,"Confraternização Universal"],[4,21,"Tiradentes"],[5,1,"Dia do Trabalhador"],
+             [9,7,"Independência do Brasil"],[10,12,"Nossa Senhora Aparecida"],[11,2,"Finados"],
+             [11,15,"Proclamação da República"],[12,25,"Natal"]].forEach(function (f) {
+              add(key(ano, f[0] - 1, f[1]), f[2], "feriado"); });
+            if (ano >= 2024) add(key(ano, 10, 20), "Dia Nacional de Zumbi e da Consciência Negra", "feriado");
+            var pc = pascoa(ano);
+            add(somaDias(pc, -48), "Carnaval (segunda)", "ponto");
+            add(somaDias(pc, -47), "Carnaval (terça)", "ponto");
+            add(somaDias(pc, -46), "Quarta-feira de Cinzas", "ponto");
+            add(somaDias(pc, -2), "Sexta-feira Santa", "feriado");
+            add(somaDias(pc, 0), "Páscoa", "comemorativa");
+            add(somaDias(pc, 60), "Corpus Christi", "ponto");
+            [[3,8,"Dia Internacional da Mulher"],[4,19,"Dia dos Povos Indígenas"],[6,24,"São João"],
+             [8,11,"Dia do Estudante"],[9,21,"Dia da Árvore"],[10,15,"Dia do Professor"],
+             [10,28,"Dia do Servidor Público"],[11,19,"Dia da Bandeira"],
+             [12,24,"Véspera de Natal"],[12,31,"Véspera de Ano Novo"]].forEach(function (f) {
+              add(key(ano, f[0] - 1, f[1]), f[2], "comemorativa"); });
+            add(nthWeekday(ano, 4, 0, 2), "Dia das Mães", "comemorativa");
+            add(nthWeekday(ano, 7, 0, 2), "Dia dos Pais", "comemorativa");
+            datasCache[ano] = m; return m;
+          }
+          function especial(k) { return datasDoAno(+k.slice(0, 4))[k] || null; }
+          function rotuloEsp(e) { return e.tipo === "feriado" ? "Feriado nacional" : e.tipo === "ponto" ? "Ponto facultativo" : "Data comemorativa"; }
+          /* horas: carga adotada da U.C. (do plano, se houver) e parte do professor */
+          function metaProfessor() {
+            if (teacherId && teacherId === u.teacher_id && u.teacher_hours != null) return Number(u.teacher_hours);
+            if (teacherId && teacherId === u.teacher2_id && u.teacher2_hours != null) return Number(u.teacher2_hours);
+            return Number(u.workload_hours || 0);
+          }
+          function horasProfessor() {
+            return (sectorData.lessons || []).filter(function (l) {
+              return l.uc_id === u.id && (!l.activity_type || l.activity_type === "aula") &&
+                (teacherId ? secLessonTeacherId(l) === teacherId : true);
+            }).reduce(function (a, l) { return a + secHours(l); }, 0);
+          }
+          function contas() {
+            var adotada = Number(u.workload_hours || 0);
+            var jaTotal = secUcScheduledHours(u.id);
+            var meta = metaProfessor(), jaProf = horasProfessor();
+            var selOk = Object.keys(selected).filter(function (k) { return !(status[k] && status[k].kind === "block"); });
+            var selH = markType === "aula" ? selOk.length * blockHours() : 0;
+            var depoisProf = jaProf + selH, depoisTotal = jaTotal + selH;
+            return { adotada: adotada, jaTotal: jaTotal, meta: meta, jaProf: jaProf, selOk: selOk,
+              selH: selH, faltaProf: meta - depoisProf, faltaTotal: adotada - depoisTotal };
           }
           function summaryHtml() {
-            var need = secUcDaysNeeded(u);
+            var c = contas();
             var sel = Object.keys(selected).length;
-            var okCount = Object.keys(selected).filter(function (k) { return status[k] && status[k].kind !== "block"; }).length;
             var blockCount = Object.keys(selected).filter(function (k) { return status[k] && status[k].kind === "block"; }).length;
-            var h = '<div class="card-sub" style="margin:8px 0">Carga da U.C.: <b>' + secFmtH(Number(u.workload_hours || 0)) + '</b> · já agendadas <b>' + secFmtH(secUcScheduledHours(u.id)) + '</b>';
-            if (blockHours() > 0) {
-              var remaining = Math.max(0, Number(u.workload_hours || 0) - secUcScheduledHours(u.id));
-              h += ' · bloco de ' + secFmtH(blockHours()) + ' → faltam <b>' + Math.ceil(remaining / blockHours() - 1e-9) + ' dias</b> para fechar a carga';
+            var pct = c.meta > 0 ? Math.min(100, Math.round((c.jaProf + c.selH) / c.meta * 100)) : 0;
+            var h = '<div class="card-sub" style="margin:10px 0 4px;text-align:center">' +
+              (u.plan_workload_hours != null ? 'Carga do plano: <b>' + secFmtH(Number(u.plan_workload_hours)) + '</b> · adotada: <b>' + secFmtH(c.adotada) + '</b>' : 'Carga da U.C.: <b>' + secFmtH(c.adotada) + '</b>') +
+              ' · já agendadas na U.C.: <b>' + secFmtH(c.jaTotal) + '</b>' +
+              (teacherId ? '<br>Parte de <b>' + esc(secTeacherName(teacherId)) + '</b>: <b>' + secFmtH(c.jaProf) + '</b> de <b>' + secFmtH(c.meta) + '</b>' : '') +
+              '<br>Selecionados: <b>' + sel + (sel === 1 ? ' dia' : ' dias') + '</b>' +
+              (sel ? ' (' + c.selOk.length + ' válidos' + (blockCount ? ', ' + blockCount + ' com problema — ficam selecionados e são pulados' : '') + ') = <b>' + secFmtH(c.selOk.length * blockHours()) + '</b>' : '') + '</div>' +
+              '<div style="height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0"><i style="display:block;height:100%;width:' + pct + '%;background:var(--accent,#0c7a5c);transition:width .25s"></i></div>';
+            if (markType === "aula" && c.meta > 0) {
+              if (Math.abs(c.faltaProf) < 0.01) h += '<div style="text-align:center;font-weight:700;color:var(--accent,#0c7a5c)">✓ Completou a carga' + (teacherId ? ' deste professor' : ' da U.C.') + '.</div>';
+              else if (c.faltaProf > 0) h += '<div style="text-align:center">Ainda faltam <b>' + secFmtH(c.faltaProf) + '</b>' + (blockHours() > 0 ? ' — cerca de <b>' + Math.ceil(c.faltaProf / blockHours() - 1e-9) + ' dias</b> neste bloco' : '') + '.</div>';
+              else h += '<div style="text-align:center;font-weight:700;color:#b97a14">Sobrou ' + secFmtH(-c.faltaProf) + ' além da carga' + (teacherId ? ' deste professor' : ' da U.C.') + ' — desmarque dias ou ajuste o bloco.</div>';
             }
-            h += '.<br>Selecionados: <b>' + sel + '</b>';
-            if (sel) h += ' (' + okCount + ' válidos' + (blockCount ? ', ' + blockCount + ' com problema — serão pulados' : '') + ') = ' + secFmtH(sel * blockHours());
-            h += '</div>';
+            if (lastMsg) h += '<div style="text-align:center;margin-top:6px">' + esc(lastMsg) + '</div>';
             var problems = Object.keys(selected).filter(function (k) { return status[k] && status[k].msgs.length; }).sort();
             if (problems.length) {
-              h += '<div style="display:grid;gap:4px;margin-bottom:8px">' + problems.map(function (k) {
+              h += '<div style="display:grid;gap:4px;margin-top:8px">' + problems.map(function (k) {
                 return '<div style="font-size:13px">' + (status[k].kind === "block" ? "Impedido —" : "Atenção —") + ' <b>' + esc(secDate(k)) + '</b>: ' + status[k].msgs.map(esc).join(" ") + '</div>';
               }).join("") + '</div>';
             }
@@ -7677,110 +7750,160 @@
             var daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
             var lead = (first.getDay() + 6) % 7;
             var monthName = first.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-            var cells = "";
-            ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].forEach(function (d) {
-              cells += '<div style="text-align:center;font-size:11px;opacity:.65;padding:2px 0">' + d + '</div>';
+            var todayK = key(now.getFullYear(), now.getMonth(), now.getDate());
+            var cells = "", especiaisMes = [];
+            ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].forEach(function (d, i) {
+              cells += '<div style="text-align:center;font-size:11px;padding:2px 0;' + (i >= 5 ? 'font-weight:700;opacity:.85' : 'opacity:.65') + '">' + d + '</div>';
             });
             for (var i = 0; i < lead; i++) cells += '<div></div>';
             for (var d = 1; d <= daysInMonth; d++) {
               var k = key(viewY, viewM, d);
-              var isSel = !!selected[k];
-              var st = status[k];
-              var bg = isSel ? (st && st.kind === "block" ? "var(--red,#c0392b)" : "var(--accent,#0c7a5c)") : "transparent";
+              var dow = new Date(viewY, viewM, d).getDay();
+              var esp = especial(k);
+              if (esp) especiaisMes.push({ k: k, d: d, esp: esp });
+              var isSel = !!selected[k], st = status[k];
+              var bg = isSel ? (st && st.kind === "block" ? "var(--red,#c0392b)" : st && st.kind === "warn" ? "#b97a14" : "var(--accent,#0c7a5c)")
+                : esp && esp.tipo === "feriado" ? "rgba(232,163,61,.28)"
+                : dow === 0 ? "repeating-linear-gradient(45deg,rgba(0,0,0,.06) 0 6px,transparent 6px 12px)"
+                : dow === 6 ? "rgba(0,0,0,.06)" : "transparent";
               var fg = isSel ? "#fff" : "inherit";
-              var mark = existingOn(k) ? '<span style="display:block;font-size:9px;line-height:1">●</span>' : '';
-              cells += '<button type="button" data-mark-day="' + k + '" style="border:1px solid var(--line);border-radius:8px;padding:6px 0;background:' + bg + ';color:' + fg + ';cursor:pointer;font:inherit">' + d + mark + '</button>';
+              var titulo = secDate(k) + (esp ? " — " + rotuloEsp(esp) + ": " + esp.nome : "") +
+                (dow === 6 ? " — sábado" : dow === 0 ? " — domingo" : "") +
+                (existingOn(k) ? " — já tem aula desta U.C." : "");
+              cells += '<button type="button" data-mark-day="' + k + '" title="' + esc(titulo) + '" aria-pressed="' + isSel + '" style="border:1px solid ' +
+                (k === todayK ? "#e8a33d;border-width:2px" : "var(--line)") + ';border-radius:8px;padding:5px 0 3px;background:' + bg + ';color:' + fg + ';cursor:pointer;font:inherit;line-height:1.15">' +
+                '<span style="display:block;font-weight:' + (esp || dow >= 6 || dow === 0 ? "700" : "400") + '">' + d + '</span>' +
+                '<span style="display:block;font-size:9px;height:10px">' + (esp ? (esp.tipo === "feriado" ? "★" : "●") : "") + (existingOn(k) ? " ●" : "") + '</span></button>';
             }
-            openModal("<h2>Marcar dias — " + esc(u.name) + "</h2>" +
-              "<div class='m-sub'>Turma " + esc(secClassName(u.class_id)) + " · Professor " + esc(secTeacherName(u.teacher_id)) +
-              ". Toque nos dias de aula. Cada dia é conferido (conflito entre setores, interjornada, limite do dia e intrajornada); dias com impedimento são apontados e pulados ao aplicar. ● = já tem aula desta U.C.</div>" +
-              '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><span class="card-sub">Bloco:</span>' +
-              '<input id="mkStart" type="time" value="' + start + '"><span>até</span><input id="mkEnd" type="time" value="' + end + '">' +
-              '<input id="mkRoom" placeholder="Sala" value="' + esc(room) + '" style="width:120px">' +
+            var legenda = '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px;font-size:12px">' +
+              '<span>★ feriado nacional</span><span>● data comemorativa / ponto facultativo</span>' +
+              '<span>sábado sombreado</span><span>domingo listrado</span><span>● já tem aula desta U.C.</span></div>' +
+              (especiaisMes.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px">' +
+                especiaisMes.map(function (e) {
+                  return '<span style="border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:12px">' +
+                    (e.esp.tipo === "feriado" ? "★ " : "● ") + '<b>' + String(e.d).padStart(2, "0") + "/" + String(viewM + 1).padStart(2, "0") + '</b> — ' + esc(e.esp.nome) +
+                    ' <small>(' + rotuloEsp(e.esp).toLowerCase() + ')</small></span>';
+                }).join("") + '</div>' : '');
+            var profOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) {
+              var tag = t.id === u.teacher_id ? " (professor da U.C." + (u.teacher_hours != null ? ", " + secFmtH(Number(u.teacher_hours)) : "") + ")"
+                : t.id === u.teacher2_id ? " (divide a U.C." + (u.teacher2_hours != null ? ", " + secFmtH(Number(u.teacher2_hours)) : "") + ")" : "";
+              return '<option value="' + t.id + '"' + (t.id === teacherId ? " selected" : "") + '>' + esc(t.name) + esc(tag) + '</option>';
+            }).join("");
+            openModal("<h2>Agendar aulas — " + esc(u.name) + "</h2>" +
+              "<div class='m-sub'>Turma " + esc(secClassName(u.class_id)) + (turma.evento ? " · Evento " + esc(turma.evento) : "") +
+              ". Escolha o professor e o turno, clique nos dias (clique de novo para desmarcar), navegue entre os meses e finalize de uma vez. Cada dia é conferido contra conflito e jornada; dia impedido fica apontado, sem perder a seleção.</div>" +
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><label class="card-sub">Professor</label>' +
+              '<select id="mkTeacher" style="flex:1;min-width:200px">' + profOpts + '</select></div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px" role="group" aria-label="Turno">' +
+              Object.keys(SHIFTS).map(function (sh) {
+                return '<button type="button" class="btn small" data-mk-shift="' + sh + '" aria-pressed="' + (shift === sh) + '" style="' +
+                  (shift === sh ? "background:var(--accent,#0c7a5c);color:#fff;border-color:var(--accent,#0c7a5c)" : "") + '">' + SHIFTS[sh][2] + '</button>';
+              }).join("") +
+              '<input id="mkStart" type="time" value="' + start + '" aria-label="Início"><span>até</span><input id="mkEnd" type="time" value="' + end + '" aria-label="Término">' +
+              '<input id="mkRoom" placeholder="Sala" value="' + esc(room) + '" style="width:110px">' +
               (sectorData.mapa ? '<select id="mkType" aria-label="Tipo de atividade"><option value="aula"' + (markType === "aula" ? " selected" : "") + '>Aula em sala</option><option value="planejamento"' + (markType === "planejamento" ? " selected" : "") + '>Planejamento</option><option value="outra"' + (markType === "outra" ? " selected" : "") + '>Outra atividade</option></select>' : '') +
               '</div>' +
               '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">' +
               '<button class="btn small" id="mkPrev">‹ Mês anterior</button><b style="text-transform:capitalize">' + esc(monthName) + '</b>' +
               '<button class="btn small" id="mkNext">Próximo mês ›</button></div>' +
               '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px">' + cells + '</div>' +
-              summaryHtml() +
-              "<div class='foot'><button class='btn' data-close>Fechar</button><button class='btn primary' id='mkApply'>Aplicar dias válidos</button></div>");
+              legenda + summaryHtml() +
+              (confirmWarn ? "<div style='text-align:center;margin-top:8px'><b>Atenção de jornada</b> nos dias apontados acima. Finalizar mesmo assim nos dias válidos?</div>" : "") +
+              "<div class='foot'><button class='btn' data-close>Fechar</button>" +
+              (confirmWarn ? "<button class='btn' id='mkBack'>Voltar e ajustar</button><button class='btn primary' id='mkApply'>Finalizar mesmo assim</button>"
+                           : "<button class='btn primary' id='mkApply'>Finalizar agendamento</button>") + "</div>", true);
             function readBlock() {
               start = val("mkStart") || start; end = val("mkEnd") || end; room = val("mkRoom");
+              teacherId = val("mkTeacher");
               if (document.getElementById("mkType")) markType = val("mkType") || "aula";
             }
+            function recheck() { status = {}; return Promise.all(Object.keys(selected).map(checkDay)); }
             document.getElementById("mkPrev").addEventListener("click", function () { readBlock(); viewM--; if (viewM < 0) { viewM = 11; viewY--; } render(); });
             document.getElementById("mkNext").addEventListener("click", function () { readBlock(); viewM++; if (viewM > 11) { viewM = 0; viewY++; } render(); });
+            document.querySelectorAll("[data-mk-shift]").forEach(function (btn) {
+              btn.addEventListener("click", function (ev) {
+                readBlock(); shift = ev.currentTarget.getAttribute("data-mk-shift");
+                start = SHIFTS[shift][0]; end = SHIFTS[shift][1]; confirmWarn = false;
+                recheck().then(render); render();
+              });
+            });
             document.querySelectorAll("[data-mark-day]").forEach(function (cell) {
-              cell.addEventListener("click", function () {
-                readBlock();
-                var k = cell.getAttribute("data-mark-day");
+              cell.addEventListener("click", function (ev) {
+                readBlock(); confirmWarn = false; lastMsg = "";
+                var k = ev.currentTarget.getAttribute("data-mark-day");
                 if (selected[k]) { delete selected[k]; delete status[k]; render(); return; }
-                selected[k] = true;
-                checkDay(k).then(render);
-                render();
+                selected[k] = true; checkDay(k).then(render); render();
               });
             });
-            ["mkStart", "mkEnd"].forEach(function (id) {
-              document.getElementById(id).addEventListener("change", function () {
-                readBlock();
-                status = {};
-                Promise.all(Object.keys(selected).map(checkDay)).then(render);
-                render();
-              });
+            ["mkStart", "mkEnd", "mkTeacher", "mkType"].forEach(function (id) {
+              var node = document.getElementById(id);
+              if (node) node.addEventListener("change", function () { readBlock(); confirmWarn = false; recheck().then(render); render(); });
             });
+            var back = document.getElementById("mkBack");
+            if (back) back.addEventListener("click", function () { readBlock(); confirmWarn = false; render(); });
             document.getElementById("mkApply").addEventListener("click", function () {
               readBlock();
               if (end <= start) { toast("No bloco, o término precisa ser depois do início."); return; }
               var days = Object.keys(selected).sort();
               if (!days.length) { toast("Selecione pelo menos um dia no calendário."); return; }
+              var warnDays = days.filter(function (k) { return status[k] && status[k].kind === "warn"; });
+              if (warnDays.length && !confirmWarn) { confirmWarn = true; render(); return; }
               applyDays(days);
             });
           }
           function checkDay(k) {
             if (end <= start) { status[k] = { kind: "block", msgs: ["Término precisa ser depois do início."] }; return Promise.resolve(); }
-            if (!sectorData.jornada || !u.teacher_id) { status[k] = { kind: "ok", msgs: [] }; return Promise.resolve(); }
-            return supa.rpc("teacher_lesson_check", { p_teacher: u.teacher_id, p_date: k, p_start: start, p_end: end }).then(function (r) {
+            var esp = especial(k);
+            if (!sectorData.jornada || !teacherId) {
+              status[k] = esp && esp.tipo === "feriado" && markType === "aula"
+                ? { kind: "warn", msgs: ["Feriado nacional: " + esp.nome + "."] } : { kind: "ok", msgs: [] };
+              return Promise.resolve();
+            }
+            return supa.rpc("teacher_lesson_check", { p_teacher: teacherId, p_date: k, p_start: start, p_end: end }).then(function (r) {
               if (r.error || !r.data) { status[k] = { kind: "ok", msgs: [] }; return; }
-              var blockers = r.data.blockers || [], warnings = r.data.warnings || [];
+              var blockers = r.data.blockers || [], warnings = (r.data.warnings || []).slice();
+              if (esp && esp.tipo === "feriado" && markType === "aula") warnings.push("Feriado nacional: " + esp.nome + ".");
               status[k] = blockers.length ? { kind: "block", msgs: blockers }
                 : warnings.length ? { kind: "warn", msgs: warnings } : { kind: "ok", msgs: [] };
             }).catch(function () { status[k] = { kind: "ok", msgs: [] }; });
           }
           function applyDays(days) {
-            var warnDays = days.filter(function (k) { return status[k] && status[k].kind === "warn"; });
-            function go() {
-              var applied = 0, skipped = [];
-              var chain = Promise.resolve();
-              days.forEach(function (k) {
-                chain = chain.then(function () {
-                  if (status[k] && status[k].kind === "block") { skipped.push(secDate(k) + ": " + status[k].msgs.join(" ")); return; }
-                  var row = { uc_id: u.id, lesson_date: k, start_time: start, end_time: end, room: room || null };
-                  if (cur) row.sector_id = cur.id;
-                  if (sectorData.mapa) {
-                    row.activity_type = markType;
-                    row.teacher_id = u.teacher_id || null;
-                    row.activity_label = markType === "planejamento" ? "PLANEJAMENTO" : markType === "outra" ? "Outra atividade" : null;
+            var applied = 0, skipped = [];
+            var chain = Promise.resolve();
+            days.forEach(function (k) {
+              chain = chain.then(function () {
+                if (status[k] && status[k].kind === "block") { skipped.push(k); return; }
+                var row = { uc_id: u.id, lesson_date: k, start_time: start, end_time: end, room: room || null };
+                if (cur) row.sector_id = cur.id;
+                if (sectorData.mapa) {
+                  row.activity_type = markType;
+                  row.teacher_id = teacherId || null;
+                  row.activity_label = markType === "planejamento" ? "PLANEJAMENTO" : markType === "outra" ? "Outra atividade" : null;
+                }
+                return supa.from("sector_lessons").insert(row).then(function (r) {
+                  if (r.error) { skipped.push(k); status[k] = { kind: "block", msgs: [r.error.message || "não foi possível delegar"] }; }
+                  else {
+                    applied++;
+                    sectorData.lessons.push(Object.assign({ id: "tmp-" + k + "-" + applied }, row));
+                    delete selected[k]; delete status[k];
                   }
-                  return supa.from("sector_lessons").insert(row).then(function (r) {
-                    if (r.error) skipped.push(secDate(k) + ": " + (r.error.message || "não foi possível delegar"));
-                    else applied++;
-                  });
                 });
               });
-              chain.then(function () {
-                closeModal();
-                var msg = applied + (applied === 1 ? " aula delegada" : " aulas delegadas") + " em lote.";
-                if (skipped.length) msg += " Pulados " + skipped.length + ": " + skipped.join(" | ");
-                done(msg);
-              });
-            }
-            if (warnDays.length) {
-              openModal("<h2>Atenção de jornada</h2><div class='m-sub'>" +
-                warnDays.map(function (k) { return "<b>" + esc(secDate(k)) + "</b>: " + status[k].msgs.map(esc).join(" "); }).join("<br>") +
-                "<br><br>Aplicar mesmo assim nos dias válidos?</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='mkYes'>Aplicar mesmo assim</button></div>");
-              document.getElementById("mkYes").addEventListener("click", go);
-            } else go();
+            });
+            chain.then(function () {
+              confirmWarn = false;
+              var c = contas();
+              var fecho = markType !== "aula" ? "" : Math.abs(c.faltaProf) < 0.01 ? " Carga completada ✓."
+                : c.faltaProf > 0 ? " Ainda faltam " + secFmtH(c.faltaProf) + "." : " Sobrou " + secFmtH(-c.faltaProf) + " além da carga.";
+              if (skipped.length) {
+                lastMsg = applied + (applied === 1 ? " aula agendada" : " aulas agendadas") + "; " + skipped.length +
+                  (skipped.length === 1 ? " dia impedido ficou selecionado" : " dias impedidos ficaram selecionados") +
+                  " para ajustar (motivo abaixo)." + fecho;
+                render(); return;
+              }
+              closeModal();
+              done(applied + (applied === 1 ? " aula agendada" : " aulas agendadas") + " de uma vez." + fecho);
+            });
           }
           render();
         }
