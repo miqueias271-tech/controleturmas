@@ -340,8 +340,11 @@
       body.tv-mode .sidebar, body.tv-mode .mobile-nav { display: none !important; }
       body.tv-mode .app { display: block !important; }
       body.tv-mode .main { padding: 0 !important; max-width: none !important; margin: 0 !important; }
-      .tv-shell { --tv-bg:#07272b; --tv-bg2:#0a343a; --tv-panel:#0d3f46; --tv-cream:#f7f0dd;
-        --tv-dim:#cfc7ae; --tv-line:rgba(247,240,221,.16); --tv-amber:#f5a623;
+      /* Identidade SENAI (cores da logo, sem a logo): azul #0e4194,
+         laranja #e8490f, cinza #575656. Cores de tipo abaixo mantidas. */
+      .tv-shell { --tv-bg:#072a5e; --tv-bg2:#0e4194; --tv-panel:#123f7d; --tv-cream:#ffffff;
+        --tv-dim:#c9d4e6; --tv-line:rgba(255,255,255,.20); --tv-amber:#e8490f;
+        --tv-senai-blue:#0e4194; --tv-senai-orange:#e8490f; --tv-senai-grey:#575656;
         --tv-tecnica:#2ec4b6; --tv-seduc:#f5a623; --tv-sesi:#7bc950; --tv-fic:#f472b6;
         --tv-plan:#c4b5fd; --tv-livre:#e8e4d8;
         min-height: 100dvh; display: flex; flex-direction: column; box-sizing: border-box;
@@ -356,13 +359,40 @@
       .tv-brand { min-width: 0; }
       .tv-brand h1 { margin: 0; font-weight: 800; letter-spacing: .01em; line-height: 1.05; font-size: clamp(20px,2.1vw,40px); color: var(--tv-cream); }
       .tv-brand p { margin: 2px 0 0; color: var(--tv-dim); font-size: clamp(13px,1.15vw,21px); font-weight: 600; }
-      .tv-brand p b { color: var(--tv-amber); }
+      .tv-brand p b { color: #ffb59d; }
       .tv-clockbox { margin-left: auto; text-align: right; }
       .tv-clock { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; font-size: clamp(26px,2.9vw,56px); line-height: 1; color: var(--tv-cream); }
       .tv-date { color: var(--tv-dim); font-size: clamp(13px,1.15vw,21px); font-weight: 600; margin-top: 4px; text-transform: capitalize; }
-      .tv-fsbtn { background: var(--tv-amber); color: #231600; border: 0; border-radius: 12px; font-weight: 800;
+      .tv-fsbtn { background: var(--tv-senai-orange); color: #fff; border: 0; border-radius: 12px; font-weight: 800;
         padding: 10px 18px; font-size: clamp(14px,1.05vw,19px); display: inline-flex; align-items: center; gap: 8px; }
-      .tv-fsbtn:hover { background: #ffb63e; }
+      .tv-fsbtn:hover { background: #ff5a1f; }
+      .tv-clock .sec { font-size: .52em; color: var(--tv-dim); }
+      .tv-fsmsg { background: rgba(232,73,15,.18); border: 1px solid var(--tv-senai-orange); color: #fff;
+        border-radius: 12px; padding: 10px 16px; font-weight: 700; font-size: clamp(14px,1.05vw,19px); }
+      .tv-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+        border: 1px solid var(--tv-line); border-left: 8px solid var(--tv-senai-orange); border-radius: 14px;
+        background: rgba(0,0,0,.22); padding: clamp(10px,1.4vh,18px) clamp(14px,1.4vw,24px); }
+      .tv-banner .nm { font-size: clamp(20px,2vw,34px); font-weight: 800; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .tv-banner .sub { color: var(--tv-dim); font-weight: 600; font-size: clamp(14px,1.15vw,21px); margin-top: 3px; }
+      .tv-banner .sub b { color: #fff; }
+      .tv-nextbadge { background: #fff; color: var(--tv-senai-blue); font-size: .55em; font-weight: 800;
+        padding: 3px 10px; border-radius: 99px; letter-spacing: .06em; }
+      .tv-autonote { display: inline-flex; align-items: center; gap: 8px; color: var(--tv-dim);
+        font-weight: 700; font-size: clamp(13px,1vw,18px); white-space: nowrap; }
+      .tv-autonote .dot { width: 10px; height: 10px; border-radius: 50%; background: #7bc950; flex: none; }
+      .tv-pager { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: clamp(8px,1.2vh,14px) 2px 0; }
+      .tv-pager .plabel { font-weight: 800; font-size: clamp(15px,1.2vw,22px); }
+      .tv-pager .plabel span { color: var(--tv-dim); font-weight: 600; }
+      .tv-pager .dots { display: inline-flex; gap: 6px; }
+      .tv-pager .dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.30); display: block; }
+      .tv-pager .dots i.on { background: var(--tv-senai-orange); }
+      .tv-pager .track { flex: 1 1 120px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
+      .tv-pager .track i { display: block; height: 100%; width: 0%; background: var(--tv-senai-orange); }
+      .tv-pager button { background: rgba(0,0,0,.28); border: 1px solid var(--tv-line); color: #fff;
+        border-radius: 10px; font-weight: 700; padding: 8px 16px; font-size: clamp(14px,1vw,18px); }
+      .tv-pager button:hover { border-color: var(--tv-senai-orange); }
+      .tv-cards { transition: opacity .38s ease; }
+      .tv-cards.fading { opacity: 0; }
       .tv-backbtn { background: rgba(0,0,0,.28); border: 1px solid var(--tv-line); color: var(--tv-cream);
         border-radius: 12px; font-weight: 700; padding: 10px 16px; font-size: clamp(13px,1vw,17px); }
       .tv-backbtn:hover { border-color: var(--tv-amber); }
@@ -370,13 +400,13 @@
       .tv-tabs { display: flex; gap: 6px; background: rgba(0,0,0,.28); border: 1px solid var(--tv-line); border-radius: 14px; padding: 5px; }
       .tv-tabs button { border: 0; background: transparent; color: var(--tv-dim); font-weight: 700;
         padding: 8px 22px; border-radius: 10px; font-size: clamp(15px,1.2vw,22px); }
-      .tv-tabs button[aria-selected="true"] { background: var(--tv-cream); color: #0a343a; }
+      .tv-tabs button[aria-selected="true"] { background: var(--tv-cream); color: var(--tv-senai-blue); }
       .tv-daynav { display: flex; align-items: center; gap: 6px; margin-left: auto; }
       .tv-daynav button, .tv-rotbtn { background: rgba(0,0,0,.28); border: 1px solid var(--tv-line); color: var(--tv-cream);
         border-radius: 10px; font-weight: 700; padding: 8px 16px; font-size: clamp(14px,1vw,18px); }
       .tv-daynav button:hover, .tv-rotbtn:hover { border-color: var(--tv-amber); }
       .tv-daylabel { font-weight: 800; font-size: clamp(15px,1.25vw,23px); padding: 0 6px; text-transform: capitalize; white-space: nowrap; }
-      .tv-rotbtn[aria-pressed="true"] { background: var(--tv-amber); border-color: var(--tv-amber); color: #231600; }
+      .tv-rotbtn[aria-pressed="true"] { background: var(--tv-senai-orange); border-color: var(--tv-senai-orange); color: #fff; }
       .tv-sector-sel { background: rgba(0,0,0,.28); border: 1px solid var(--tv-line); color: var(--tv-cream);
         border-radius: 10px; font-weight: 700; padding: 8px 12px; font-size: clamp(13px,1vw,17px); font-family: inherit; max-width: 100%; }
       .tv-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
@@ -393,7 +423,7 @@
       .tv-shiftbtn .nm { font-size: clamp(18px,1.6vw,30px); font-weight: 800; display: flex; align-items: center; gap: 10px; }
       .tv-shiftbtn .hr { color: var(--tv-dim); font-weight: 600; font-size: clamp(13px,1vw,18px); font-family: "IBM Plex Mono", monospace; display: block; }
       .tv-shiftbtn[aria-selected="true"] { background: var(--tv-panel); border-color: var(--tv-amber); box-shadow: inset 0 0 0 1px var(--tv-amber); }
-      .tv-nowbadge { background: var(--tv-amber); color: #231600; font-size: .62em; font-weight: 800;
+      .tv-nowbadge { background: var(--tv-senai-orange); color: #fff; font-size: .62em; font-weight: 800;
         padding: 2px 9px; border-radius: 99px; letter-spacing: .06em; }
       .tv-shiftbtn .bar { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--tv-amber); width: 0%; }
       .tv-summary { margin: clamp(8px,1.2vh,16px) 2px; font-size: clamp(15px,1.2vw,22px); font-weight: 600; color: var(--tv-dim); }
@@ -5250,14 +5280,16 @@
         }
         return h;
       }
-/* ================= Painel TV da Regência (prévia aprovada) =================
-         Página do modo I.O. em tela cheia sem menu lateral: Dia com os três
-         turnos (atual com selo AGORA), Semana 5 dias × turnos, Mês com
-         contagem por tipo; rotação automática entre turnos com pausa;
-         legenda de cores sempre visível; relógio ao vivo; atualização a
-         cada 60s redesenhando só se os dados mudaram. Somente leitura,
-         sem link público — sessão e RLS existentes. Cores/categorias com
-         as mesmas regras do Mapa novo (catOf): técnica verde-petróleo,
+/* ================= Painel TV da Regência (final aprovado) =================
+         Página do modo I.O. em tela cheia sem menu lateral, SOMENTE Dia:
+         mostra automaticamente só o turno vigente pelo horário (fora de
+         turno, o próximo com aviso e contagem); muitos professores
+         paginam com rotação infinita suave e pausa; relógio com
+         segundos; identidade só com as cores SENAI (azul #0e4194,
+         laranja #e8490f, cinza), sem logo; legenda de cores sempre
+         visível; atualização a cada 60s redesenhando só se os dados
+         mudaram. Somente leitura, sem link público — sessão e RLS
+         existentes. Cores de tipo mantidas: técnica verde-petróleo,
          SEDUC âmbar, SESI verde, FIC/empresa rosa, planejamento lilás,
          livre branco tracejado, tecnólogo na cor técnica com etiqueta. */
       /*TV-PURE-START*/
@@ -5269,22 +5301,42 @@
         var u = (D.ucs || []).filter(function (x) { return x.id === l.uc_id; })[0];
         return u ? u.teacher_id : null;
       }
-      /* Turno atual pelo relógio: matutino 06:00–12:30, vespertino
-         12:30–18:30, noturno 18:30–23:00; fora disso, nenhum (madrugada
-         mostra o matutino como próximo, sem selo AGORA). */
-      function tvShiftNow(d) {
+      /* Turno vigente pelo relógio (limites da prévia final):
+         matutino 07:30–11:30, vespertino 13:30–17:30, noturno
+         19:00–22:00. Fora de turno, o próximo (com aviso); depois
+         das 22h, o matutino de amanhã (offset 1). */
+      var TV_BOUNDS = [[450, 690], [810, 1050], [1140, 1320]];
+      var TV_IDS = ["manha", "tarde", "noite"];
+      function tvVigenteInfo(d) {
         d = d || new Date();
-        var h = d.getHours() + d.getMinutes() / 60;
-        if (h >= 6 && h < 12.5) return "manha";
-        if (h >= 12.5 && h < 18.5) return "tarde";
-        if (h >= 18.5 && h < 23) return "noite";
-        return null;
+        var mins = d.getHours() * 60 + d.getMinutes();
+        for (var i = 0; i < 3; i++) {
+          if (mins >= TV_BOUNDS[i][0] && mins < TV_BOUNDS[i][1])
+            return { shift: TV_IDS[i], offset: 0, status: "agora" };
+        }
+        if (mins < TV_BOUNDS[0][0]) return { shift: "manha", offset: 0, status: "proximo" };
+        if (mins < TV_BOUNDS[1][0]) return { shift: "tarde", offset: 0, status: "proximo" };
+        if (mins < TV_BOUNDS[2][0]) return { shift: "noite", offset: 0, status: "proximo" };
+        return { shift: "manha", offset: 1, status: "proximo" };
       }
-      function tvCurrentShift(d) { return tvShiftNow(d) || "manha"; }
+      function tvShiftNow(d) {
+        var info = tvVigenteInfo(d);
+        return info.status === "agora" ? info.shift : null;
+      }
+      function tvCurrentShift(d) { return tvVigenteInfo(d).shift; }
+      function tvCountdownText(info, d) {
+        d = d || new Date();
+        var start = new Date(d.getFullYear(), d.getMonth(), d.getDate() + info.offset,
+          Math.floor(TV_BOUNDS[TV_IDS.indexOf(info.shift)][0] / 60),
+          TV_BOUNDS[TV_IDS.indexOf(info.shift)][0] % 60, 0, 0);
+        var diff = Math.max(0, Math.round((start - d) / 60000));
+        if (diff >= 60) return "começa em " + Math.floor(diff / 60) + "h" + String(diff % 60).padStart(2, "0");
+        return "começa em " + diff + " min";
+      }
       var TV_SHIFTS = [
-        { id: "manha", name: "Matutino", hours: "07h–12h" },
-        { id: "tarde", name: "Vespertino", hours: "13h–18h" },
-        { id: "noite", name: "Noturno", hours: "19h–22h" }
+        { id: "manha", name: "Matutino", hours: "07:30–11:30" },
+        { id: "tarde", name: "Vespertino", hours: "13:30–17:30" },
+        { id: "noite", name: "Noturno", hours: "19:00–22:00" }
       ];
       function tvShiftName(id) {
         for (var i = 0; i < TV_SHIFTS.length; i++) if (TV_SHIFTS[i].id === id) return TV_SHIFTS[i].name;
@@ -5396,15 +5448,27 @@
         d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
         return tvKeyOf(d);
       }
-      /* Rotação: avança o progresso; ao completar, troca de turno.
-         Pausada ou fora do Dia, não avança. Retorna true se trocou. */
+      /* Paginação: quantos cards por página conforme a tela (celular:
+         lista corrida). Páginas equilibradas; rotação infinita avança
+         a página e volta ao início. Pausada, não avança. */
+      function tvPerPage(w, h) {
+        if (w < 760) return Infinity;
+        if (w >= 1100) return h >= 980 ? 12 : 8;
+        return 6;
+      }
+      function tvPageCount(total, per) {
+        if (!total) return 1;
+        return per === Infinity ? 1 : Math.ceil(total / per);
+      }
+      function tvPageSize(total, pages) {
+        return pages > 0 ? Math.ceil(total / pages) : total;
+      }
       function tvRotTick(st, dt) {
-        if (!st.rotating || st.view !== "dia") return false;
+        if (!st.rotating || !(st.pages > 1)) return false;
         st.rotProgress += dt;
         if (st.rotProgress < st.rotMs) return false;
         st.rotProgress = 0;
-        var ids = ["manha", "tarde", "noite"];
-        st.shift = ids[(ids.indexOf(st.shift) + 1) % 3];
+        st.page = (st.page + 1) % st.pages;
         return true;
       }
       /* Assinatura dos dados exibidos: redesenha só se mudou. */
@@ -5415,9 +5479,10 @@
       }
       function tvShouldRedraw(oldSig, newSig) { return oldSig !== newSig; }
       /*TV-PURE-END*/
-      var secTv = { view: "dia", date: null, shift: "manha", rotating: true, rotMs: 12000,
-        rotProgress: 0, timer: null, refreshTimer: null, sig: "", updAt: null,
-        active: false, todayK: null, nowShift: null };
+      var secTv = { view: "dia", date: null, shift: "manha", rotating: true, rotMs: 10000,
+        rotProgress: 0, page: 0, pages: 1, pageSize: 0, fsMsg: "",
+        timer: null, refreshTimer: null, sig: "", updAt: null,
+        active: false, todayK: null, nowShift: null, vigKey: "" };
       function tvReducedMotion() {
         if (typeof appConfig !== "undefined" && appConfig && appConfig.reduceMotion) return true;
         return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -5441,55 +5506,70 @@
           '<span><i class="tv-sw livre"></i>Livre</span></div>';
       }
       function tvDayLabel() {
-        var todayK = tvKeyOf(new Date());
-        if (secTv.view === "dia") {
-          var d = new Date(secTv.date + "T12:00:00");
-          var short = d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
-          return secTv.date === todayK ? "Hoje · " + short : short;
-        }
-        if (secTv.view === "semana") {
-          var mon = tvMondayK(secTv.date), fri = tvAddDaysK(mon, 4);
-          return "Semana de " + new Date(mon + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" }) +
-            " a " + new Date(fri + "T12:00:00").toLocaleDateString("pt-BR", { day: "numeric", month: "short" });
-        }
-        return new Date(secTv.date + "T12:00:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+        var d = new Date(secTv.date + "T12:00:00");
+        var short = d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+        return secTv.date === tvKeyOf(new Date()) ? "Hoje · " + short : short;
+      }
+      function tvCardHtml(a) {
+        var l = a.lesson;
+        var turma = a.type === "outra" ? (l.activity_label || "Outra atividade")
+          : (a.cls ? a.cls.name : "Aula");
+        var ucLine = a.type === "outra" ? "Outra atividade" : (a.uc ? a.uc.name : "");
+        return '<article class="tv-card ' + a.style.cls + '">' +
+          '<div class="whoRow"><span class="who">' + esc(a.teacher.name) + "</span>" +
+          '<span class="tag tv-tag ' + a.style.cls + '">' + esc(a.type === "outra" ? "Outra atividade" : a.style.label) + "</span></div>" +
+          '<div class="turma">' + esc(turma) + "</div>" +
+          '<div class="uc"><span>' + esc(ucLine) + "</span>" +
+          (a.cls && a.cls.evento ? '<span class="evento">Ev. ' + esc(a.cls.evento) + "</span>" : "") + "</div>" +
+          '<div class="meta"><span class="sala">' + esc(l.room || "—") + "</span>" +
+          '<span class="hora">' + secTime(l.start_time) + "–" + secTime(l.end_time) + "</span></div></article>";
       }
       function tvDiaHtml(D, ix) {
-        var todayK = tvKeyOf(new Date()), nowShift = tvShiftNow();
+        var info = tvVigenteInfo();
+        secTv.shift = info.shift;
+        secTv.date = tvAddDaysK(tvKeyOf(new Date()), info.offset);
         var sum = tvShiftSummary(D, ix, secTv.date, secTv.shift);
-        var h = '<div class="tv-shifts" role="tablist" aria-label="Turno">';
-        TV_SHIFTS.forEach(function (s) {
-          var d = tvShiftSummary(D, ix, secTv.date, s.id);
-          h += '<button type="button" class="tv-shiftbtn" role="tab" data-tv-shift="' + s.id +
-            '" aria-selected="' + (s.id === secTv.shift) + '">' +
-            '<span class="nm">' + s.name +
-            (secTv.date === todayK && nowShift === s.id ? '<span class="tv-nowbadge">AGORA</span>' : "") + "</span>" +
-            '<span class="hr">' + s.hours + " · " + d.aulas + (d.aulas === 1 ? " aula" : " aulas") + "</span>" +
-            (s.id === secTv.shift && secTv.rotating ? '<span class="bar" id="tvRotBar"></span>' : "") +
-            "</button>";
-        });
-        h += "</div>";
+        var shift = TV_SHIFTS[TV_IDS.indexOf(secTv.shift)];
+        var badge = info.status === "agora"
+          ? '<span class="tv-nowbadge">AGORA</span>'
+          : '<span class="tv-nextbadge">PRÓXIMO TURNO</span>';
+        var h = '<div class="tv-banner"><div>' +
+          '<div class="nm">Turno ' + shift.name.toLowerCase() + badge + "</div>" +
+          '<div class="sub">' + shift.hours +
+          (info.status === "proximo"
+            ? ' · <b id="tvCountdown">' + tvCountdownText(info) +
+              (info.offset ? " (amanhã)" : "") + "</b>" : "") +
+          " · <b>" + sum.emSala + (sum.emSala === 1 ? " professor em aula" : " professores em aula") +
+          "</b> · " + sum.plan.length + " em planejamento · " + sum.livres.length + " livres</div></div>" +
+          '<div class="tv-autonote"><span class="dot"></span>Automático pelo horário</div></div>';
         if (!sum.cards.length) {
+          secTv.pages = 1; secTv.page = 0; secTv.pageSize = 0;
           h += '<p class="tv-summary">Sem aulas neste turno — <b>' + sum.livres.length + " livres</b>" +
             (sum.plan.length ? " · " + sum.plan.length + " em planejamento" : "") + ".</p>";
         } else {
-          h += '<p class="tv-summary"><b>' + sum.emSala + (sum.emSala === 1 ? " professor em aula" : " professores em aula") +
-            "</b> no " + tvShiftName(secTv.shift).toLowerCase() + " · " + sum.plan.length +
-            " em planejamento · " + sum.livres.length + " livres</p>";
-          h += '<div class="tv-cards">' + sum.cards.map(function (a) {
-            var l = a.lesson;
-            var turma = a.type === "outra" ? (l.activity_label || "Outra atividade")
-              : (a.cls ? a.cls.name : "Aula");
-            var ucLine = a.type === "outra" ? "Outra atividade" : (a.uc ? a.uc.name : "");
-            return '<article class="tv-card ' + a.style.cls + '">' +
-              '<div class="whoRow"><span class="who">' + esc(a.teacher.name) + "</span>" +
-              '<span class="tag tv-tag ' + a.style.cls + '">' + esc(a.type === "outra" ? "Outra atividade" : a.style.label) + "</span></div>" +
-              '<div class="turma">' + esc(turma) + "</div>" +
-              '<div class="uc"><span>' + esc(ucLine) + "</span>" +
-              (a.cls && a.cls.evento ? '<span class="evento">Ev. ' + esc(a.cls.evento) + "</span>" : "") + "</div>" +
-              '<div class="meta"><span class="sala">' + esc(l.room || "—") + "</span>" +
-              '<span class="hora">' + secTime(l.start_time) + "–" + secTime(l.end_time) + "</span></div></article>";
-          }).join("") + "</div>";
+          var per = tvPerPage(window.innerWidth || 1280, window.innerHeight || 800);
+          secTv.pages = tvPageCount(sum.cards.length, per);
+          secTv.pageSize = tvPageSize(sum.cards.length, secTv.pages);
+          if (secTv.page >= secTv.pages) secTv.page = 0;
+          var from = secTv.page * secTv.pageSize;
+          var pageCards = sum.cards.slice(from, from + secTv.pageSize);
+          if (secTv.pages > 1) {
+            h += '<div class="tv-pager">' +
+              '<span class="plabel">Página ' + (secTv.page + 1) + " de " + secTv.pages +
+              " <span>· professores " + (from + 1) + "–" + (from + pageCards.length) +
+              " de " + sum.cards.length + "</span></span>" +
+              '<span class="dots" aria-hidden="true">' +
+              Array.from({ length: secTv.pages }, function (_, i) {
+                return '<i class="' + (i === secTv.page ? "on" : "") + '"></i>';
+              }).join("") + "</span>" +
+              '<span class="track" aria-hidden="true"><i id="tvPageBar"></i></span>' +
+              '<button type="button" id="tvPagePrev" aria-label="Página anterior">‹</button>' +
+              '<button type="button" id="tvPagePause" aria-pressed="' + secTv.rotating + '">' +
+              (secTv.rotating ? "Pausar" : "Girar páginas") + "</button>" +
+              '<button type="button" id="tvPageNext" aria-label="Próxima página">›</button></div>';
+          }
+          h += '<div class="tv-cards" id="tvCardsGrid">' +
+            pageCards.map(tvCardHtml).join("") + "</div>";
         }
         h += '<div class="tv-strip">' +
           '<div class="box plan"><h3>Planejamento</h3><p>' +
@@ -5498,64 +5578,6 @@
           (sum.livres.length ? esc(sum.livres.map(function (t) { return tvShortName(t.name); }).join(" · ")) : "Ninguém livre neste turno.") +
           "</p></div></div>";
         return h;
-      }
-      function tvSemanaHtml(D, ix) {
-        var todayK = tvKeyOf(new Date()), mon = tvMondayK(secTv.date);
-        var h = '<div class="tv-week">';
-        for (var d = 0; d < 5; d++) {
-          var dk = tvAddDaysK(mon, d), date = new Date(dk + "T12:00:00");
-          h += '<div class="tv-wday' + (dk === todayK ? " today" : "") + '">' +
-            '<div class="tv-whead">' + date.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") +
-            "<small>" + date.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }) +
-            (dk === todayK ? " · hoje" : "") + "</small></div>";
-          TV_SHIFTS.forEach(function (s) {
-            var sum = tvShiftSummary(D, ix, dk, s.id);
-            h += '<button type="button" class="tv-wcell" data-tv-day="' + dk + '" data-tv-shift="' + s.id +
-              '" aria-label="Abrir ' + s.name + " de " + esc(secDate(dk)) + '">' +
-              '<span class="sh">' + s.name + "<em>" + sum.aulas + (sum.aulas === 1 ? " aula" : " aulas") + "</em></span>" +
-              '<span class="tv-chips">' +
-              sum.cards.map(function (a) {
-                var label = a.type === "outra" ? (a.lesson.activity_label || "Outra atividade")
-                  : (a.cls ? a.cls.name : "Aula");
-                return '<span class="tv-chip ' + a.style.cls + '" title="' + esc(a.teacher.name) + '">' + esc(label) + "</span>";
-              }).join("") +
-              '<span class="tv-chip plan">Plan. ' + sum.plan.length + "</span>" +
-              '<span class="tv-chip livre">Livres ' + sum.livres.length + "</span>" +
-              "</span></button>";
-          });
-          h += "</div>";
-        }
-        return h + "</div>";
-      }
-      function tvMesHtml(D, ix) {
-        var todayK = tvKeyOf(new Date());
-        var anchor = new Date(secTv.date + "T12:00:00");
-        var first = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-        var startK = tvMondayK(tvKeyOf(first));
-        var h = '<div class="tv-month">';
-        ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"].forEach(function (n) {
-          h += '<div class="tv-mhead">' + n + "</div>";
-        });
-        for (var i = 0; i < 42; i++) {
-          var dk = tvAddDaysK(startK, i), date = new Date(dk + "T12:00:00");
-          var inMonth = date.getMonth() === anchor.getMonth();
-          var dc = tvDayCounts(D, ix, dk);
-          h += '<button type="button" class="tv-mday' + (inMonth ? "" : " out") + (dk === todayK ? " today" : "") +
-            '" data-tv-day="' + dk + '" aria-label="Abrir ' + esc(secDate(dk)) + '">' +
-            '<span class="num">' + date.getDate() + "</span>";
-          if (dc.total > 0) {
-            h += '<span class="counts">' +
-              '<span class="tv-chip tecnica">' + dc.counts.tecnica + "</span>" +
-              '<span class="tv-chip seduc">' + dc.counts.seduc + "</span>" +
-              '<span class="tv-chip sesi">' + dc.counts.sesi + "</span>" +
-              '<span class="tv-chip fic">' + dc.counts.fic + "</span></span>" +
-              '<span class="tot">' + dc.total + (dc.total === 1 ? " aula no dia" : " aulas no dia") + "</span>";
-          } else {
-            h += '<span class="tot">Sem aulas</span>';
-          }
-          h += "</button>";
-        }
-        return h + "</div>";
       }
       function tvRender() {
         var el = document.getElementById("view-setor-tv");
@@ -5574,24 +5596,16 @@
           '<button type="button" class="tv-fsbtn" id="tvFs" aria-label="Alternar tela cheia">' +
           '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Tela cheia</button>' +
           "</header>";
-        h += '<div class="tv-controls"><div class="tv-tabs" role="tablist" aria-label="Visão do painel">' +
-          [["dia", "Dia"], ["semana", "Semana"], ["mes", "Mês"]].map(function (v) {
-            return '<button type="button" role="tab" data-tv-view="' + v[0] + '" aria-selected="' +
-              (secTv.view === v[0]) + '">' + v[1] + "</button>";
-          }).join("") + "</div>" +
-          '<button type="button" class="tv-rotbtn" id="tvRot" aria-pressed="' + secTv.rotating + '">' +
-          "Rotação: " + (secTv.rotating ? "ligada" : "pausada") + "</button>" +
+        h += '<div class="tv-controls">' +
+          '<span class="tv-daylabel">' + esc(tvDayLabel()) + "</span>" +
           (manageable.length > 1
             ? '<select class="tv-sector-sel" id="tvSectorSel" aria-label="Setor em exibição">' +
               manageable.map(function (s) {
                 return '<option value="' + s.id + '"' + (cur && s.id === cur.id ? " selected" : "") + ">" +
                   esc(secInstName(s.id) ? secInstName(s.id) + " · " : "") + esc(s.name) + "</option>";
               }).join("") + "</select>"
-            : "") +
-          '<div class="tv-daynav"><button type="button" id="tvPrev" aria-label="Anterior">‹</button>' +
-          '<span class="tv-daylabel">' + esc(tvDayLabel()) + "</span>" +
-          '<button type="button" id="tvNext" aria-label="Próximo">›</button>' +
-          '<button type="button" id="tvToday">Hoje</button></div></div>';
+            : "") + "</div>";
+        if (secTv.fsMsg) h += '<div class="tv-fsmsg" role="alert">' + esc(secTv.fsMsg) + "</div>";
         h += tvLegendHtml();
         h += '<main class="tv-main">';
         if (!D.teachers.length && !D.lessons.length) {
@@ -5599,13 +5613,12 @@
             "<span>Vincule professores e delegue aulas no Mapa da Regência para o painel ganhar vida.</span></div>";
         } else {
           var ix = tvIndex(D);
-          h += secTv.view === "dia" ? tvDiaHtml(D, ix)
-            : secTv.view === "semana" ? tvSemanaHtml(D, ix) : tvMesHtml(D, ix);
+          h += tvDiaHtml(D, ix);
         }
         h += "</main>";
         h += '<footer class="tv-foot"><span class="upd" id="tvUpd">' +
           (secTv.updAt ? "Atualizado às " + secTv.updAt : "") + "</span>" +
-          "<span>Toque em um dia da semana ou do mês para abrir o detalhe.</span>" +
+          "<span>Turno vigente automático pelo horário.</span>" +
           "<span>Somente leitura · dados do setor em tempo real</span></footer></div>";
         el.innerHTML = h;
         secTv.sig = tvSig(D);
@@ -5615,67 +5628,85 @@
       function tvClockTick() {
         var now = new Date();
         var c = document.getElementById("tvClock"), d = document.getElementById("tvDateLine");
-        if (c) c.textContent = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        if (c) c.innerHTML = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) +
+          '<span class="sec">:' + String(now.getSeconds()).padStart(2, "0") + "</span>";
+        var cd = document.getElementById("tvCountdown");
+        if (cd) {
+          var info = tvVigenteInfo(now);
+          if (info.status === "proximo")
+            cd.textContent = tvCountdownText(info, now) + (info.offset ? " (amanhã)" : "");
+        }
         if (d) d.textContent = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
       }
+      function tvGotoPage(n) {
+        if (!(secTv.pages > 1)) return;
+        secTv.page = ((n % secTv.pages) + secTv.pages) % secTv.pages;
+        secTv.rotProgress = 0;
+        var grid = document.getElementById("tvCardsGrid");
+        if (!grid || tvReducedMotion()) { tvRender(); return; }
+        grid.classList.add("fading");
+        setTimeout(function () { tvRender(); }, 390);
+      }
+      /* Tela cheia: tenta no elemento do painel e depois no documento,
+         com prefixos antigos; se o navegador bloquear/recusar, mostra
+         mensagem clara em vez de falhar em silêncio. */
+      function tvToggleFullscreen() {
+        var doc = document;
+        var fsEl = doc.fullscreenElement || doc.webkitFullscreenElement || doc.msFullscreenElement;
+        if (fsEl) {
+          var exit = doc.exitFullscreen || doc.webkitExitFullscreen || doc.msExitFullscreen;
+          if (exit) { try { var p = exit.call(doc); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+          secTv.fsMsg = "";
+          return;
+        }
+        var target = document.querySelector(".tv-shell") || doc.documentElement;
+        var req = target.requestFullscreen || target.webkitRequestFullscreen ||
+          target.msRequestFullscreen || doc.documentElement.requestFullscreen ||
+          doc.documentElement.webkitRequestFullscreen;
+        if (!req) {
+          secTv.fsMsg = "Este navegador não permite tela cheia por botão. Use F11 (computador) ou o menu do navegador.";
+          tvRender();
+          return;
+        }
+        try {
+          var r = req.call(target);
+          if (r && r.then) {
+            r.then(function () { if (secTv.fsMsg) { secTv.fsMsg = ""; tvRender(); } })
+             .catch(function () {
+               secTv.fsMsg = "O navegador bloqueou a tela cheia. Toque de novo no botão ou use F11 (computador).";
+               tvRender();
+             });
+          } else if (secTv.fsMsg) { secTv.fsMsg = ""; }
+        } catch (e) {
+          secTv.fsMsg = "O navegador bloqueou a tela cheia. Toque de novo no botão ou use F11 (computador).";
+          tvRender();
+        }
+      }
       function tvBind(el) {
-        el.querySelectorAll("[data-tv-view]").forEach(function (b) {
-          b.addEventListener("click", function () {
-            secTv.view = b.getAttribute("data-tv-view"); secTv.rotProgress = 0; tvRender();
-          });
-        });
-        el.querySelectorAll("[data-tv-shift]").forEach(function (b) {
-          b.addEventListener("click", function (ev) {
-            var dk = ev.currentTarget.getAttribute("data-tv-day");
-            if (dk) secTv.date = dk;
-            secTv.shift = ev.currentTarget.getAttribute("data-tv-shift");
-            secTv.view = "dia"; secTv.rotProgress = 0; tvRender();
-          });
-        });
-        el.querySelectorAll("[data-tv-day]").forEach(function (b) {
-          if (b.hasAttribute("data-tv-shift")) return;
-          b.addEventListener("click", function (ev) {
-            secTv.date = ev.currentTarget.getAttribute("data-tv-day");
-            secTv.view = "dia"; secTv.rotProgress = 0; tvRender();
-          });
-        });
-        var rot = document.getElementById("tvRot");
-        if (rot) rot.addEventListener("click", function () {
+        var prev = document.getElementById("tvPagePrev"),
+          next = document.getElementById("tvPageNext"),
+          pause = document.getElementById("tvPagePause");
+        if (prev) prev.addEventListener("click", function () { tvGotoPage(secTv.page - 1); });
+        if (next) next.addEventListener("click", function () { tvGotoPage(secTv.page + 1); });
+        if (pause) pause.addEventListener("click", function () {
           secTv.rotating = !secTv.rotating; secTv.rotProgress = 0; tvRender();
         });
-        function step(n) {
-          if (secTv.view === "dia") secTv.date = tvAddDaysK(secTv.date, n);
-          else if (secTv.view === "semana") secTv.date = tvAddDaysK(secTv.date, 7 * n);
-          else {
-            var d = new Date(secTv.date + "T12:00:00");
-            secTv.date = tvKeyOf(new Date(d.getFullYear(), d.getMonth() + n, 1));
-          }
-          secTv.rotProgress = 0; tvRender();
-        }
-        var prev = document.getElementById("tvPrev"), next = document.getElementById("tvNext"),
-          today = document.getElementById("tvToday");
-        if (prev) prev.addEventListener("click", function () { step(-1); });
-        if (next) next.addEventListener("click", function () { step(1); });
-        if (today) today.addEventListener("click", function () {
-          secTv.date = tvKeyOf(new Date()); secTv.shift = tvCurrentShift();
-          secTv.rotProgress = 0; tvRender();
-        });
         var fs = document.getElementById("tvFs");
-        if (fs) fs.addEventListener("click", function () {
-          if (document.fullscreenElement) document.exitFullscreen();
-          else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
-        });
+        if (fs) fs.addEventListener("click", tvToggleFullscreen);
         var back = document.getElementById("tvBack");
         if (back) back.addEventListener("click", function () {
           tvStopTimers();
-          if (document.fullscreenElement) document.exitFullscreen();
+          var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+          if (fsEl && document.exitFullscreen) {
+            try { var p = document.exitFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+          }
           ui.view = "setor-mapa"; render(); window.scrollTo(0, 0);
         });
         var sel = document.getElementById("tvSectorSel");
         if (sel) sel.addEventListener("change", function (ev) {
           secSelSector = ev.currentTarget.value;
           try { localStorage.setItem("ctpi-sector", secSelSector); } catch (e) {}
-          secTv.rotProgress = 0; tvRender();
+          secTv.page = 0; secTv.rotProgress = 0; tvRender();
         });
       }
       /* Atualização suave: recarrega o setor e só redesenha se mudou,
@@ -5724,15 +5755,19 @@
           return;
         }
         if (!secTv.active) {
-          /* Entrada no painel: hoje, turno atual, rotação conforme o
-             movimento reduzido (sistema ou configuração do app). */
+          /* Entrada no painel: Dia, turno vigente pelo horário,
+             paginação conforme o movimento reduzido. */
+          var info0 = tvVigenteInfo();
           secTv.view = "dia";
-          secTv.date = tvKeyOf(new Date());
-          secTv.shift = tvCurrentShift();
+          secTv.date = tvAddDaysK(tvKeyOf(new Date()), info0.offset);
+          secTv.shift = info0.shift;
           secTv.rotating = !tvReducedMotion();
           secTv.rotProgress = 0;
-          secTv.todayK = secTv.date;
+          secTv.page = 0;
+          secTv.fsMsg = "";
+          secTv.todayK = tvKeyOf(new Date());
           secTv.nowShift = tvShiftNow();
+          secTv.vigKey = info0.shift + "|" + info0.status + "|" + info0.offset + "|" + secTv.date;
           secTv.updAt = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
           secTv.active = true;
           var lastTick = Date.now();
@@ -5741,16 +5776,16 @@
             var now = Date.now(), dt = now - lastTick;
             lastTick = now;
             tvClockTick();
-            var todayK = tvKeyOf(new Date());
-            if (todayK !== secTv.todayK) {
-              if (secTv.date === secTv.todayK) secTv.date = todayK;
-              secTv.todayK = todayK;
+            var info = tvVigenteInfo();
+            var vigKey = info.shift + "|" + info.status + "|" + info.offset + "|" +
+              tvAddDaysK(tvKeyOf(new Date()), info.offset);
+            if (vigKey !== secTv.vigKey) {
+              secTv.vigKey = vigKey;
+              secTv.page = 0; secTv.rotProgress = 0;
               tvRender(); return;
             }
-            var ns = tvShiftNow();
-            if (ns !== secTv.nowShift) { secTv.nowShift = ns; tvRender(); return; }
-            if (!document.hidden && tvRotTick(secTv, dt)) { tvRender(); return; }
-            var bar = document.getElementById("tvRotBar");
+            if (!document.hidden && tvRotTick(secTv, dt)) { tvGotoPage(secTv.page); return; }
+            var bar = document.getElementById("tvPageBar");
             if (bar) bar.style.width = Math.min(100, secTv.rotProgress / secTv.rotMs * 100) + "%";
           }, 250);
           secTv.refreshTimer = setInterval(tvRefresh, 60000);
