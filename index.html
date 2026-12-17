@@ -1141,8 +1141,12 @@
       }
       :root[data-theme="carvao-limao"] .btn, :root[data-theme="verde-profundo"] .btn,
       :root[data-theme="carvao-limao"] .nav-btn, :root[data-theme="verde-profundo"] .nav-btn { border-radius: 999px; }
-      @keyframes cardInCT { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-      .card { animation: cardInCT .45s cubic-bezier(.2,.8,.25,1) both; }
+      /* Entrada suave so na TROCA de pagina (body.view-enter, posta pelo
+         render): re-render na mesma pagina (filtro, acao) nao reanima
+         nada — era essa animacao em todo redesenho que parecia
+         "carregamento" a cada clique. */
+      @keyframes cardInCT { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      body.view-enter .view.active .card { animation: cardInCT .26s cubic-bezier(.2,.8,.25,1) both; }
       /* Tema Vidro Azul (V3): o vidro azul-marinho luminoso das referências — cartões
          translúcidos com desfoque e brilho ciano sobre um fundo azul profundo com
          curvas de luz. Só aparência. */
@@ -1972,7 +1976,7 @@
         .cal-day { min-height: 54px; }
       }
       @media (prefers-reduced-motion: reduce) {
-        * { transition: none !important; }
+        * { transition: none !important; animation: none !important; }
       }
       /* ---------- Busca global, desfazer, recorrência, backup e impressão ---------- */
       .side-search { padding: 2px 2px 8px; }
@@ -3618,7 +3622,8 @@
         var el = document.getElementById("view-admin");
         var me = currentAuthUser();
         if (!isAdminUser(me)) { el.innerHTML = '<div class="card"><div class="empty"><b>Acesso restrito</b>Esta tela é só da conta administradora geral.</div></div>'; return; }
-        el.innerHTML = '<div class="card"><div class="empty"><b>Carregando contas…</b></div></div>';
+        var softSt = el.innerHTML ? softCapture() : null;
+        if (!el.innerHTML) el.innerHTML = '<div class="card"><div class="empty"><b>Carregando contas…</b></div></div>';
         Promise.all([cloudFetchSettings(), cloudFetchProfiles(), sectorData ? Promise.resolve(sectorData) : sectorLoad()]).then(function () {
           var users = authDB.users.slice().sort(function (a, b) { return a.createdAt < b.createdAt ? -1 : 1; });
           var nActive = users.filter(function (u) { return u.status === "active"; }).length;
@@ -3702,7 +3707,7 @@
                                   : supa.rpc("link_account_to_sector", { p_sector: sectorId, p_user: u.id });
                   call.then(function (r) {
                     if (r.error) { toast("Não foi possível: " + (r.error.message || "")); return; }
-                    closeModal(); sectorData = null; renderAdmin();
+                    closeModal(); sectorLoad().then(function () { softUpdate(renderAdmin); });
                     toast(asIo ? (u.name + " agora é I.O. de " + secSectorName(sectorId) + ". Ao entrar, ele alterna entre os modos I.O. e Usuário.")
                                : (u.name + " vinculado como professor em " + secSectorName(sectorId) + ". A regência dele aparece na conta dele."));
                   });
@@ -3728,7 +3733,7 @@
                     var sectorId = btn.getAttribute("data-adm-io-off");
                     supa.rpc("set_sector_io", { p_sector: sectorId, p_user: u.id, p_enable: false }).then(function (r) {
                       if (r.error) { toast("Não foi possível remover o I.O.: " + (r.error.message || "")); return; }
-                      closeModal(); sectorData = null; renderAdmin();
+                      closeModal(); sectorLoad().then(function () { softUpdate(renderAdmin); });
                       toast(u.name + " não é mais I.O. de " + secSectorName(sectorId) + " (continua professor vinculado).");
                     });
                   });
@@ -3748,6 +3753,7 @@
               });
             }
           }); });
+          softRestore(softSt);
         }).catch(function () { el.innerHTML = '<div class="card"><div class="empty"><b>Não foi possível carregar as contas</b>Verifique sua internet e abra a tela de novo.</div></div>'; });
       }
       /* ================= PWA: instalar o aplicativo ================= */
@@ -4318,7 +4324,7 @@
         }
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
-        if (rb) rb.addEventListener("click", function () { sectorData = null; rerender(); });
+        if (rb) rb.addEventListener("click", function () { sectorLoad().then(function () { softUpdate(renderRegencia); }); });
       }
 
       function secFmtH(h) { h = Math.round(h * 10) / 10; return String(h).replace(".", ",") + "h"; }
@@ -5145,12 +5151,20 @@
         var D = secFiltered(cur ? cur.id : null);
         function val(id) { var n = document.getElementById(id); return n ? String(n.value || "").trim() : ""; }
         function rerender() {
-          if (ui.view.indexOf("setor-") === 0) renderSetor(secPageOfView(ui.view));
-          else if (ui.view === "instituicoes") renderInstituicoes();
-          else if (ui.view === "admin") renderAdmin();
-          else renderRegencia();
+          /* Suave: filtro/acao na mesma pagina preserva rolagem e foco
+             (quem quer ir ao topo chama window.scrollTo depois). */
+          softUpdate(function () {
+            if (ui.view.indexOf("setor-") === 0) renderSetor(secPageOfView(ui.view));
+            else if (ui.view === "instituicoes") renderInstituicoes();
+            else if (ui.view === "admin") renderAdmin();
+            else renderRegencia();
+          });
         }
-        function done(msg) { sectorData = null; rerender(); toast(msg); }
+        function done(msg) {
+          /* Sem piscada: mantem a tela atual enquanto busca os dados
+             novos e so troca o conteudo quando eles chegam. */
+          sectorLoad().then(function () { rerender(); toast(msg); });
+        }
         function insert(table, row, okMsg) {
           supa.from(table).insert(row).then(function (r) {
             if (r.error) { toast("Não foi possível salvar: " + (r.error.message || "")); return; }
@@ -6308,9 +6322,15 @@
            precisar do botão Atualizar. */
         if (!window.__sectorRefreshing && Date.now() - (window.__sectorLoadedAt || 0) > 20000) {
           window.__sectorRefreshing = true;
+          var antes = "";
+          try { antes = JSON.stringify(sectorData); } catch (e) {}
           sectorLoad().then(function () {
             window.__sectorRefreshing = false;
-            if (ui.view === "setor-" + page) renderSetor(page);
+            var depois = "";
+            try { depois = JSON.stringify(sectorData); } catch (e) {}
+            /* Nada mudou: nenhum redesenho visivel. Mudou: troca suave,
+               mantendo rolagem e foco onde estavam. */
+            if (depois !== antes && ui.view === "setor-" + page) softUpdate(function () { renderSetor(page); });
           }).catch(function () { window.__sectorRefreshing = false; });
         }
         var cur = secCurrentSector();
@@ -6321,7 +6341,7 @@
         html += sectorAdminHtml(page);
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
-        if (rb) rb.addEventListener("click", function () { sectorData = null; renderSetor(page); });
+        if (rb) rb.addEventListener("click", function () { sectorLoad().then(function () { if (ui.view === "setor-" + page) softUpdate(function () { renderSetor(page); }); }); });
         sectorBindAdmin(el);
       }
 
@@ -6359,7 +6379,7 @@
         html += sectorInstitutionsHtml();
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
-        if (rb) rb.addEventListener("click", function () { sectorData = null; renderInstituicoes(); });
+        if (rb) rb.addEventListener("click", function () { sectorLoad().then(function () { if (ui.view === "instituicoes") softUpdate(renderInstituicoes); }); });
         sectorBindAdmin(el);
       }
 
@@ -9215,7 +9235,71 @@
       }, true);
 
       /* ================= Render geral ================= */
+      /* Atualizacao suave: redesenha sem piscada — preserva a rolagem da
+         janela e das areas internas (grade do Mapa, tabelas, menu), o
+         foco (pelo id ou pelos data-* do controle) e a selecao de texto
+         em campos. A troca de conteudo acontece num passo so (innerHTML
+         direto, sem limpar a tela antes). */
+      var SOFT_SCrollers = ".mapa-wrap, .prof-table-wrap, .side-nav, .sidebar, .dash-side, .cfg-tabs, .sched-list";
+      function softFocusKey(el) {
+        if (!el || el === document.body) return null;
+        if (el.id) return "#" + el.id;
+        var parts = [];
+        for (var i = 0; i < el.attributes.length; i++) {
+          var a = el.attributes[i];
+          if (a.name.indexOf("data-") === 0) parts.push("[" + a.name + '="' + String(a.value).replace(/"/g, "") + '"]');
+        }
+        return parts.length ? el.tagName.toLowerCase() + parts.join("") : null;
+      }
+      function softCapture() {
+        var st = { sx: window.scrollX || 0, sy: window.scrollY || 0, inners: [], key: null, nth: 0, selS: null, selE: null };
+        document.querySelectorAll(SOFT_SCrollers).forEach(function (n, i) {
+          if (n.scrollTop || n.scrollLeft) st.inners.push({ i: i, t: n.scrollTop, l: n.scrollLeft });
+        });
+        var ae = document.activeElement;
+        st.key = softFocusKey(ae);
+        if (st.key && !ae.id) {
+          var all = document.querySelectorAll(st.key);
+          for (var j = 0; j < all.length; j++) if (all[j] === ae) { st.nth = j; break; }
+        }
+        if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) {
+          try { st.selS = ae.selectionStart; st.selE = ae.selectionEnd; } catch (e) {}
+        }
+        return st;
+      }
+      function softRestore(st) {
+        if (!st) return;
+        if (st.inners.length) {
+          var now = document.querySelectorAll(SOFT_SCrollers);
+          st.inners.forEach(function (r) { var n = now[r.i]; if (n) { n.scrollTop = r.t; n.scrollLeft = r.l; } });
+        }
+        if (Math.abs((window.scrollY || 0) - st.sy) > 1 || Math.abs((window.scrollX || 0) - st.sx) > 1) window.scrollTo(st.sx, st.sy);
+        if (st.key) {
+          var cand = document.querySelectorAll(st.key);
+          var t = cand[Math.min(st.nth, cand.length - 1)];
+          if (t && document.activeElement !== t) {
+            try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); }
+            if (st.selS !== null && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) {
+              try { t.setSelectionRange(st.selS, st.selE); } catch (e) {}
+            }
+          }
+        }
+      }
+      function softUpdate(fn) { var st = softCapture(); fn(); softRestore(st); }
+      var lastRenderedView = null, viewEnterTimer = null;
       function render() {
+        var trocouPagina = ui.view !== lastRenderedView;
+        lastRenderedView = ui.view;
+        if (trocouPagina) {
+          document.body.classList.add("view-enter");
+          if (viewEnterTimer) clearTimeout(viewEnterTimer);
+          viewEnterTimer = setTimeout(function () { document.body.classList.remove("view-enter"); }, 320);
+          renderBody();
+        } else {
+          softUpdate(renderBody);
+        }
+      }
+      function renderBody() {
         var auNow = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
         if (auNow) { auNow.lastSeenAt = new Date().toISOString(); saveAuthDB(); if (ui.view === "admin" && auNow.role !== "admin") ui.view = "dashboard"; }
         renderNav();
