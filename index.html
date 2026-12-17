@@ -4953,7 +4953,7 @@
         if (!turmaSel) { secTurmaSel = null; secTurmaUcsOpen = null; }
         var tDis = turmaSel ? '' : ' disabled';
         var ucsAbertas = turmaSel && secTurmaUcsOpen === turmaSel.id;
-        h += '<div class="prof-actions" role="toolbar" aria-label="Ações da turma selecionada">' +
+        h += '<div class="prof-actions" id="secTurmaActions" role="toolbar" aria-label="Ações da turma selecionada">' +
           '<span class="sel-nome">' + (turmaSel ? esc(turmaSel.name) +
               (turmaSel.evento ? ' <span class="card-sub">Evento ' + esc(turmaSel.evento) + '</span>' : '')
             : '<span class="card-sub">Selecione uma turma na tabela</span>') + '</span>' +
@@ -4994,7 +4994,7 @@
           : '<div class="card-sub">Nenhuma turma neste filtro. Ajuste a situação, o tipo ou o período — ou cadastre em Nova turma.</div>';
         if (ucsAbertas) {
           var selUcs = D.ucs.filter(function (u) { return u.class_id === turmaSel.id; });
-          h += '<div style="padding:10px 4px 2px"><b>U.C.s de ' + esc(turmaSel.name) + '</b>' +
+          h += '<div id="secTurmaUcsPanel" style="padding:10px 4px 2px"><b>U.C.s de ' + esc(turmaSel.name) + '</b>' +
             (selUcs.length ? selUcs.map(function (u) {
               var need = secUcDaysNeeded(u);
               return '<div style="padding:3px 0"><b>' + esc(u.name) + '</b> · ' + esc(secTeacherName(u.teacher_id)) + ' · agendadas ' + secFmtH(secUcScheduledHours(u.id)) + ' de ' + secFmtH(Number(u.workload_hours || 0)) +
@@ -5068,16 +5068,21 @@
         if (!profSel) secProfSel = null;
         var selMember = profSel ? memberByTeacher[profSel.id] : null;
         var dis = profSel ? '' : ' disabled';
-        h += '<div class="prof-actions" role="toolbar" aria-label="Ações do professor selecionado">' +
+        h += '<div class="prof-actions" id="secProfActions" role="toolbar" aria-label="Ações do professor selecionado">' +
           '<span class="sel-nome">' + (profSel ? esc(profSel.name)
             : '<span class="card-sub">Selecione um professor na tabela</span>') + '</span>' +
           (sectorData.cadastro ? '<button class="btn small" data-sec-bond="' + (profSel ? profSel.id : '') + '"' + dis + '>Vínculo / RPA</button>' : '') +
           (!sectorData.legacy ? '<button class="btn small" data-sec-teacher-sectors="' + (profSel ? profSel.id : '') + '"' + dis + '>Setor de atuação</button>' : '') +
           (sectorData.jornada ? '<button class="btn small" data-sec-contract="' + (profSel ? profSel.id : '') + '"' + dis + '>Contrato</button>' : '') +
           (!sectorData.legacy
-            ? (selMember && selMember.member_role === "io"
-                ? '<button class="btn small danger-ghost" disabled title="I.O. definido pelo administrador">Desvincular</button><span class="card-sub">I.O. definido pelo administrador</span>'
-                : '<button class="btn small danger-ghost" data-sec-unlink="' + (selMember ? selMember.id : '') + '"' + (selMember ? '' : ' disabled') + '>Desvincular</button>')
+            ? '<button class="btn small danger-ghost" id="secProfUnlink" data-sec-unlink="' +
+                (selMember && selMember.member_role !== "io" ? selMember.id : '') + '"' +
+                (selMember && selMember.member_role !== "io" ? '' : ' disabled') +
+                (selMember && selMember.member_role === "io" ? ' title="I.O. definido pelo administrador"' : '') +
+                '>Desvincular</button>' +
+              '<span class="card-sub" id="secProfIoNote"' +
+                (selMember && selMember.member_role === "io" ? '' : ' style="display:none"') +
+                '>I.O. definido pelo administrador</span>'
             : '<button class="btn small danger-ghost" data-sec-del="sector_teachers" data-id="' + (profSel ? profSel.id : '') + '"' + dis + '>Excluir</button>') +
           '</div>';
         h += profsFiltrados.length
@@ -5458,10 +5463,44 @@
           var n = document.getElementById("secProfBusca");
           if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
         });
-        /* ---- Professores: seleção da linha da tabela ---- */
+        /* ---- Professores: seleção da linha da tabela ----
+           Atualiza só o destaque das linhas e a barra de ações, sem
+           re-renderizar a página (rolagem e foco ficam onde estão e
+           nenhum recarregamento de dados é disparado). Os botões da
+           barra leem o atributo no clique, então basta trocar os
+           atributos/disabled deles. */
         function profSelect(id, focusRow) {
           secProfSel = id;
-          rerender();
+          var t = D.teachers.filter(function (x) { return x.id === id; })[0] || null;
+          el.querySelectorAll("[data-sec-prof-row]").forEach(function (row) {
+            var on = row.getAttribute("data-sec-prof-row") === id;
+            row.classList.toggle("selecionada", on);
+            row.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          var bar = document.getElementById("secProfActions");
+          if (bar) {
+            var nome = bar.querySelector(".sel-nome");
+            if (nome) nome.textContent = t ? t.name : "";
+            ["data-sec-bond", "data-sec-teacher-sectors", "data-sec-contract"].forEach(function (attr) {
+              var btn = bar.querySelector("[" + attr + "]");
+              if (btn) { btn.setAttribute(attr, t ? t.id : ""); btn.disabled = !t; }
+            });
+            var del = bar.querySelector('[data-sec-del="sector_teachers"]');
+            if (del) { del.setAttribute("data-id", t ? t.id : ""); del.disabled = !t; }
+            var member = t ? (sectorData.members || []).filter(function (mm) {
+              return mm.teacher_id === t.id && (!cur || mm.sector_id === cur.id);
+            })[0] : null;
+            var unlink = document.getElementById("secProfUnlink");
+            if (unlink) {
+              var ehIo = !!(member && member.member_role === "io");
+              unlink.setAttribute("data-sec-unlink", member && !ehIo ? member.id : "");
+              unlink.disabled = !member || ehIo;
+              if (ehIo) unlink.setAttribute("title", "I.O. definido pelo administrador");
+              else unlink.removeAttribute("title");
+              var note = document.getElementById("secProfIoNote");
+              if (note) note.style.display = ehIo ? "" : "none";
+            }
+          }
           if (focusRow) {
             var row = el.querySelector('[data-sec-prof-row="' + id + '"]');
             if (row) row.focus({ preventScroll: true });
@@ -5669,11 +5708,44 @@
             });
           });
         });
-        /* ---- Turmas: seleção da linha da tabela ---- */
+        /* ---- Turmas: seleção da linha da tabela ----
+           Mesmo cuidado de Professores: só destaque + barra de ações,
+           sem re-renderizar a página nem recarregar dados. Trocar de
+           turma fecha o painel de U.C.s aberto (removido no lugar). */
         function turmaSelect(id, focusRow) {
           secTurmaSel = id;
-          if (secTurmaUcsOpen && secTurmaUcsOpen !== id) secTurmaUcsOpen = null;
-          rerender();
+          if (secTurmaUcsOpen && secTurmaUcsOpen !== id) {
+            secTurmaUcsOpen = null;
+            var panel = document.getElementById("secTurmaUcsPanel");
+            if (panel) panel.remove();
+          }
+          var c = D.classes.filter(function (x) { return x.id === id; })[0] || null;
+          el.querySelectorAll("[data-sec-turma-row]").forEach(function (row) {
+            var on = row.getAttribute("data-sec-turma-row") === id;
+            row.classList.toggle("selecionada", on);
+            row.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          var bar = document.getElementById("secTurmaActions");
+          if (bar) {
+            var nome = bar.querySelector(".sel-nome");
+            if (nome) {
+              nome.textContent = c ? c.name : "";
+              if (c && c.evento) {
+                var ev = document.createElement("span");
+                ev.className = "card-sub";
+                ev.textContent = " Evento " + c.evento;
+                nome.appendChild(ev);
+              }
+            }
+            ["data-sec-class-ucs", "data-sec-goto-ucs", "data-sec-class-edit"].forEach(function (attr) {
+              var btn = bar.querySelector("[" + attr + "]");
+              if (btn) { btn.setAttribute(attr, c ? c.id : ""); btn.disabled = !c; }
+            });
+            var ucsBtn = bar.querySelector("[data-sec-class-ucs]");
+            if (ucsBtn) ucsBtn.textContent = secTurmaUcsOpen === id ? "Ocultar U.C.s" : "Ver U.C.s";
+            var del = bar.querySelector('[data-sec-del="sector_classes"]');
+            if (del) { del.setAttribute("data-id", c ? c.id : ""); del.disabled = !c; }
+          }
           if (focusRow) {
             var row = el.querySelector('[data-sec-turma-row="' + id + '"]');
             if (row) row.focus({ preventScroll: true });
