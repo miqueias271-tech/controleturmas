@@ -4555,8 +4555,23 @@
           }).join("") : '<p class="visao-vazio">Nenhum professor neste filtro. Vincule professores na página Professores.</p>') +
           '<div class="visao-legenda"><span><i style="background:#2e7d6b"></i>Em sala</span><span><i style="background:#8f8cc9"></i>Planejamento</span><span><i style="background:#d98a94"></i>Outras atividades</span><span><i style="background:#efe7d3"></i>Não delegado</span></div></section>' +
           '<section class="visao-painel"><h2>Atenções</h2>' +
-          '<p class="sub">O que pede uma decisão sua neste período, com o conserto em cada item.</p>' +
-          (atencoes.length ? atencoes.map(secAttentionItemHtml).join("")
+          '<p class="sub">O que pede uma decisão sua neste período. A lista completa, com o conserto em cada item, abre no card Atenções.</p>' +
+          (atencoes.length
+            ? '<p class="visao-vazio" style="margin:0 0 10px"><b>' + atencoes.length + (atencoes.length === 1 ? ' atenção' : ' atenções') + '</b>' +
+              (function () {
+                var verm = atencoes.filter(function (a) { return a.nivel === "vermelho"; }).length;
+                var amb = atencoes.length - verm;
+                var partes = [];
+                if (verm) partes.push(verm + (verm === 1 ? ' urgente' : ' urgentes'));
+                if (amb) partes.push(amb + (amb === 1 ? ' para acompanhar' : ' para acompanhar'));
+                return partes.length ? ' — ' + partes.join(' · ') : '';
+              })() + '</p>' +
+              atencoes.slice(0, 3).map(function (a) {
+                return '<div class="sec-att-item"><span class="visao-at-icone visao-at-' + a.nivel + '">' + a.icone + '</span>' +
+                  '<span class="sec-att-body"><b>' + esc(a.titulo) + '</b></span></div>';
+              }).join("") +
+              (atencoes.length > 3 ? '<p class="visao-vazio" style="margin:8px 0 0">e mais ' + (atencoes.length - 3) + (atencoes.length - 3 === 1 ? ' item' : ' itens') + ' na janela.</p>' : '') +
+              '<div style="margin-top:12px"><button type="button" class="btn primary" id="visaoAttentions2">Ver todas e corrigir</button></div>'
             : '<p class="visao-vazio">Nenhuma atenção neste período e filtro. O setor está redondo.</p>') +
           '</section></div>';
 
@@ -5381,6 +5396,8 @@
         b = document.getElementById("mapAttentions");
         if (b) b.addEventListener("click", function () { openAttentionsModal(secAttCache.mapa); });
         b = document.getElementById("visaoAttentions");
+        if (b) b.addEventListener("click", function () { openAttentionsModal(secAttCache.visao); });
+        b = document.getElementById("visaoAttentions2");
         if (b) b.addEventListener("click", function () { openAttentionsModal(secAttCache.visao); });
         bindAttActions(el);
         b = document.getElementById("secSectorSel");
