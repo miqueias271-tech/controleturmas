@@ -545,6 +545,47 @@
       /* Professores do setor em tabela estilo Excel: linha selecionável,
          barra de ações única fixa no topo da lista. A tabela rola dentro
          do card no celular — a página nunca rola de lado. */
+
+      /* Planos de Curso (prévia aprovada 17/12) */
+      .plan-sheet { overflow-x: auto; }
+      .plan-table { width: 100%; border-collapse: collapse; min-width: 760px; }
+      .plan-table th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 10px 12px; border-bottom: 1px solid var(--line); }
+      .plan-table td { padding: 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      .plan-table tbody tr { cursor: pointer; }
+      .plan-table tbody tr:hover { background: rgba(14,116,100,.05); }
+      .plan-table tbody tr.sel { background: rgba(14,116,100,.10); box-shadow: inset 3px 0 0 var(--accent, #0e7464); }
+      .plan-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .plan-name { font-weight: 800; }
+      .plan-sub { color: var(--muted); font-size: 12.5px; }
+      .plan-tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #a5dbc6; color: #0a3d36; }
+      .plan-tag.draft { background: #f2cf8b; color: #7a4d08; }
+      .plan-mod { margin-bottom: 12px; }
+      .plan-mod-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .plan-mod-head h3 { margin: 0; }
+      .plan-bar { flex: 1; min-width: 90px; height: 8px; border-radius: 99px; background: rgba(14,116,100,.14); overflow: hidden; }
+      .plan-bar i { display: block; height: 100%; background: #2e8b74; border-radius: 99px; }
+      .plan-uc { display: flex; justify-content: space-between; gap: 14px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+      .plan-uc:last-child { border-bottom: 0; }
+      .plan-uc-h { font-weight: 800; text-align: right; white-space: nowrap; }
+      .plan-uc-h small { display: block; font-weight: 500; color: var(--muted); font-size: 11.5px; }
+      .plan-obj summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+      .plan-obj div { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 720px; }
+      .plan-steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; }
+      .plan-steps span { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 12.5px; font-weight: 700; color: var(--muted); }
+      .plan-steps span.on { background: #0a3d36; color: #fff; border-color: #0a3d36; }
+      .plan-steps span.done { background: #a5dbc6; color: #0a3d36; border-color: #a5dbc6; }
+      .plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+      .plan-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; }
+      .plan-ad { width: 96px; text-align: right; }
+      .plan-prow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+      .plan-prow select { flex: 1; min-width: 200px; }
+      .plan-prow input { width: 88px; text-align: right; }
+      .plan-status { font-size: 12.5px; font-weight: 700; }
+      .plan-status.ok { color: #2e8b74; }
+      .plan-status.warn { color: #b97a14; }
+      .plan-status.err { color: var(--red, #c0392b); }
+      .plan-load { display: flex; gap: 8px; flex-wrap: wrap; }
+      .plan-load span { background: rgba(14,116,100,.10); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 700; }
       .prof-actions { position: sticky; top: 8px; z-index: 6; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
         background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; padding: 9px 12px; margin: 4px 0 10px;
         box-shadow: 0 6px 18px rgba(29,42,38,.10); }
@@ -2263,6 +2304,7 @@
         <section class="view" id="view-setor-turmas"></section>
         <section class="view" id="view-setor-ucs"></section>
         <section class="view" id="view-setor-professores"></section>
+        <section class="view" id="view-setor-planos"></section>
         <section class="view" id="view-setor-tv"></section>
         <section class="view" id="view-instituicoes"></section>
         <section class="view" id="view-agenda"></section>
@@ -2683,6 +2725,9 @@
       var secTurmaFilter = { situacao: "ativas", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas */
       var secTurmaSel = null; /* turma selecionada na tabela (ações da barra) */
       var secTurmaUcsOpen = null; /* turma com U.C.s abertas sob a tabela */
+      /* Planos de Curso: tela interna (lista/plano/nova turma/professores/
+         criada/avulsa) e rascunho da turma que nasce do plano. */
+      var secPlan = { view: "lista", sel: null, busca: "", draft: null, created: null };
       /* Paginação das listas do setor: 12 por página (12/24/48), para
          centenas de turmas/professores não encherem a tela de uma vez.
          KPIs e contadores seguem sobre o total filtrado. */
@@ -2709,7 +2754,7 @@
       }
       function secPageOfView(v) {
         return v === "setor-turmas" ? "turmas" : v === "setor-ucs" ? "ucs" :
-               v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : v === "setor-tv" ? "tv" : "mapa";
+               v === "setor-professores" ? "professores" : v === "setor-visao" ? "visao" : v === "setor-planos" ? "planos" : v === "setor-tv" ? "tv" : "mapa";
       }
       function secIsAdmin() { return !!(cloudProfile && cloudProfile.role === "admin"); }
       function isIOorAdmin() {
@@ -2772,8 +2817,25 @@
                    antes dele, o campo aparece desativado com aviso. */
                 return supa.from("sector_classes").select("id,evento").limit(1).then(function (pr4) {
                   sectorData.evento = !(pr4 && pr4.error);
-                  return sectorData;
-                }).catch(function () { sectorData.evento = false; return sectorData; });
+                  /* Plano de Curso: tabelas do SQL supabase-plano-de-curso.sql;
+                     antes dele, a página avisa e o resto segue igual. */
+                  return Promise.all([
+                    supa.from("course_plans").select("*").order("name"),
+                    supa.from("plan_modules").select("*").order("sort_order"),
+                    supa.from("plan_ucs").select("*").order("sort_order")
+                  ]).then(function (prs) {
+                    if (prs.some(function (r) { return r.error; })) throw prs[0].error;
+                    sectorData.planoCurso = true;
+                    sectorData.coursePlans = prs[0].data || [];
+                    sectorData.planModules = prs[1].data || [];
+                    sectorData.planUcs = prs[2].data || [];
+                    return sectorData;
+                  }).catch(function () {
+                    sectorData.planoCurso = false;
+                    sectorData.coursePlans = []; sectorData.planModules = []; sectorData.planUcs = [];
+                    return sectorData;
+                  });
+                }).catch(function () { sectorData.evento = false; sectorData.planoCurso = false; return sectorData; });
               }).catch(function () { sectorData.cadastro = false; sectorData.evento = false; return sectorData; });
             }).catch(function () { sectorData.mapa = false; sectorData.cadastro = false; sectorData.evento = false; return sectorData; }).then(function () {
             if (!isIOorAdmin()) return sectorData;
@@ -2792,7 +2854,7 @@
             supa.from("sector_lessons").select("*").order("lesson_date").order("start_time")
           ]).then(function (rs) {
             for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
-            sectorData = { legacy: true, jornada: false, evento: false, institutions: [], sectors: [], members: [], accounts: [],
+            sectorData = { legacy: true, jornada: false, evento: false, planoCurso: false, coursePlans: [], planModules: [], planUcs: [], institutions: [], sectors: [], members: [], accounts: [],
               classes: rs[0].data || [], teachers: rs[1].data || [], ucs: rs[2].data || [], lessons: rs[3].data || [] };
             return sectorData;
           }).catch(function (e) { sectorData = { error: (e && e.message) || "erro" }; return sectorData; });
@@ -2825,6 +2887,9 @@
         var tids = {}; members.forEach(function (m) { if (m.teacher_id) tids[m.teacher_id] = 1; });
         return { legacy: false, institutions: sectorData.institutions, sectors: sectorData.sectors,
           members: members, accounts: sectorData.accounts,
+          planoCurso: sectorData.planoCurso,
+          coursePlans: (sectorData.coursePlans || []).filter(function (p) { return p.sector_id === sectorId; }),
+          planModules: sectorData.planModules || [], planUcs: sectorData.planUcs || [],
           classes: sectorData.classes.filter(function (c) { return c.sector_id === sectorId; }),
           teachers: sectorData.teachers.filter(function (t) { return tids[t.id]; }),
           ucs: sectorData.ucs.filter(function (u) { return u.sector_id === sectorId; }),
@@ -5793,6 +5858,512 @@
         }
         tvRender();
       }
+      /* ================= Planos de Curso (prévia aprovada 17/12) =================
+         Plano cadastrado uma vez (módulos, U.C.s, cargas do documento);
+         a turma nasce dele com as U.C.s prontas e a decisão é só quem
+         ministra, inclusive dividindo uma U.C. entre dois professores.
+         U.C. avulsa sem plano continua pelo cadastro em Unidades
+         Curriculares. Antes do SQL supabase-plano-de-curso.sql, a página
+         avisa e nada mais muda. */
+      function secPlanById(id) { return (sectorData.coursePlans || []).filter(function (p) { return p.id === id; })[0] || null; }
+      function secPlanModules(planId) {
+        return (sectorData.planModules || []).filter(function (m) { return m.plan_id === planId; })
+          .sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+      }
+      function secPlanUcs(planId) {
+        return (sectorData.planUcs || []).filter(function (u) { return u.plan_id === planId; })
+          .sort(function (a, b) { return (a.sort_order || 0) - (b.sort_order || 0); });
+      }
+      function secPlanTotal(p) {
+        var t = secPlanUcs(p.id).reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
+        return t || Number(p.total_hours || 0);
+      }
+      function secPlanSteps(atual) {
+        var nomes = ["Dados da turma e cargas", "Professores de cada U.C.", "Turma criada"];
+        return '<div class="plan-steps">' + nomes.map(function (n, i) {
+          return '<span class="' + (i + 1 === atual ? "on" : i + 1 < atual ? "done" : "") + '">' + (i + 1) + ". " + n + "</span>";
+        }).join("") + "</div>";
+      }
+      function sectorPlansHtml(D) {
+        if (!sectorData.planoCurso) {
+          return '<div class="card"><div class="empty"><b>Planos de Curso ainda não ativados</b>' +
+            "A estrutura de planos ainda não foi liberada no servidor. O administrador precisa rodar o arquivo " +
+            "<b>supabase-plano-de-curso.sql</b> no Supabase — ele cria as tabelas e já cadastra Eletrotécnica e Eletromecânica. " +
+            "Enquanto isso, turmas e U.C.s avulsas seguem funcionando como hoje.</div></div>";
+        }
+        var plans = D.coursePlans || [];
+        if (secPlan.view === "plano" && secPlanById(secPlan.sel)) return secPlanDetailHtml(D);
+        if (secPlan.view === "nova" && secPlan.draft) return secPlanNewClassHtml(D);
+        if (secPlan.view === "professores" && secPlan.draft) return secPlanTeachersHtml(D);
+        if (secPlan.view === "criada" && secPlan.created) return secPlanCreatedHtml(D);
+        if (secPlan.view === "avulsa") return secPlanAvulsaHtml(D);
+        secPlan.view = "lista";
+        var busca = secNormTxt(secPlan.busca);
+        var lista = plans.filter(function (p) {
+          return !busca || secNormTxt(p.name + " " + p.course_type + " " + (p.cbo || "") + " " + (p.area || "")).indexOf(busca) >= 0;
+        });
+        var sel = plans.filter(function (p) { return p.id === secPlan.sel; })[0] || null;
+        if (!sel) secPlan.sel = null;
+        var totUcs = plans.reduce(function (a, p) { return a + secPlanUcs(p.id).length; }, 0);
+        var turmasDePlano = D.classes.filter(function (c) { return c.plan_id; }).length;
+        var h = '<div class="kpis">' +
+          '<div class="card kpi"><span class="k-label">Planos cadastrados</span><span class="k-value">' + plans.length + '</span><span class="k-hint">' + esc(secCurrentSector() ? secCurrentSector().name : "setor") + "</span></div>" +
+          '<div class="card kpi"><span class="k-label">U.C.s nos planos</span><span class="k-value">' + totUcs + '</span><span class="k-hint">prontas para delegar</span></div>' +
+          '<div class="card kpi"><span class="k-label">Turmas criadas de planos</span><span class="k-value">' + turmasDePlano + '</span><span class="k-hint">neste setor</span></div></div>';
+        h += '<div class="card card-pad" style="margin-bottom:12px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Planos do setor</h3>' +
+          '<button class="btn primary" id="secPlanNew">+ Novo plano</button></div>' +
+          '<div class="visao-filtros" style="margin:10px 0"><input id="secPlanBusca" type="search" placeholder="Buscar plano, tipo, CBO ou área…" value="' + esc(secPlan.busca) + '" aria-label="Buscar planos" style="flex:1;min-width:220px"></div>';
+        var dis = sel ? "" : " disabled";
+        h += '<div class="prof-actions" role="toolbar" aria-label="Ações do plano selecionado">' +
+          '<span class="sel-nome">' + (sel ? esc(sel.name) + ' <span class="card-sub">Versão ' + esc(sel.version_label || "—") + " · " + secFmtH(secPlanTotal(sel)) + " · " + secPlanUcs(sel.id).length + " U.C.s</span>" : "Selecione um plano na tabela") + "</span>" +
+          '<button class="btn primary" id="secPlanView"' + dis + ">Ver plano</button>" +
+          '<button class="btn" id="secPlanNewClass"' + dis + ">Nova turma deste plano</button>" +
+          '<button class="btn" id="secPlanEdit"' + dis + ">Editar</button>" +
+          '<button class="btn" id="secPlanNewVersion"' + dis + ">Nova versão</button></div>";
+        h += '<div class="plan-sheet"><table class="plan-table"><thead><tr><th>Plano de Curso</th><th>Tipo</th><th class="num">Versão</th><th class="num">CBO</th><th class="num">Módulos</th><th class="num">U.C.s</th><th class="num">Carga total</th><th>Situação</th></tr></thead><tbody>' +
+          (lista.length ? lista.map(function (p) {
+            return '<tr data-sec-plan-sel="' + p.id + '" tabindex="0" aria-selected="' + (p.id === secPlan.sel) + '" class="' + (p.id === secPlan.sel ? "sel" : "") + '">' +
+              '<td><span class="plan-name">' + esc(p.name) + '</span><div class="plan-sub">' + esc(p.area || "") + (p.exit_label ? " · " + esc(p.exit_label) : "") + "</div></td>" +
+              '<td><span class="plan-tag">' + esc(p.course_type) + "</span></td>" +
+              '<td class="num">' + esc(p.version_label || "—") + (p.doc_year ? " (" + p.doc_year + ")" : "") + "</td>" +
+              '<td class="num">' + esc(p.cbo || "—") + "</td>" +
+              '<td class="num">' + secPlanModules(p.id).length + "</td>" +
+              '<td class="num">' + secPlanUcs(p.id).length + "</td>" +
+              '<td class="num"><b>' + secFmtH(secPlanTotal(p)) + "</b></td>" +
+              '<td><span class="plan-tag' + (p.status === "vigente" ? "" : " draft") + '">' + (p.status === "vigente" ? "Vigente" : "Rascunho") + "</span></td></tr>";
+          }).join("") : '<tr><td colspan="8"><div class="empty"><b>Nenhum plano encontrado</b>Confira a busca ou cadastre um novo plano.</div></td></tr>') +
+          "</tbody></table></div>";
+        h += '<p class="card-sub" style="margin-top:10px">Selecione uma linha e use a barra de ações — igual às listas de Professores e Turmas. Curso específico sem plano continua pelo cadastro de ' +
+          '<button class="btn small" id="secPlanAvulsa">U.C. avulsa</button></p></div>';
+        return h;
+      }
+      function secPlanDetailHtml(D) {
+        var p = secPlanById(secPlan.sel);
+        var mods = secPlanModules(p.id), ucs = secPlanUcs(p.id);
+        var maxMod = Math.max.apply(null, mods.map(function (m) { return Number(m.workload_hours || 0); }).concat([1]));
+        var h = '<div class="card card-pad" style="margin-bottom:12px">' +
+          '<button class="btn small" id="secPlanBack">← Planos de Curso</button>' +
+          '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-top:10px">' +
+          "<div><h3 style=\"margin:0;font-size:20px\">" + esc(p.name) + '</h3><div class="card-sub" style="max-width:760px">' + esc(p.general_competence || "") + "</div></div>" +
+          '<button class="btn primary" id="secPlanNewClass2">Nova turma deste plano</button></div>' +
+          '<div class="kpis" style="margin-top:12px">' +
+          '<div class="card kpi"><span class="k-label">Tipo</span><span class="k-value" style="font-size:19px">' + esc(p.course_type) + '</span><span class="k-hint">Educação Profissional Técnica de Nível Médio</span></div>' +
+          '<div class="card kpi"><span class="k-label">Versão do documento</span><span class="k-value" style="font-size:19px">' + esc(p.version_label || "—") + (p.doc_year ? " · " + p.doc_year : "") + '</span><span class="k-hint">Itinerário Nacional SENAI</span></div>' +
+          '<div class="card kpi"><span class="k-label">CBO</span><span class="k-value" style="font-size:19px">' + esc(p.cbo || "—") + '</span><span class="k-hint">nível de qualificação 3</span></div>' +
+          '<div class="card kpi"><span class="k-label">Área / eixo</span><span class="k-value" style="font-size:19px">' + esc(p.area || "—") + '</span><span class="k-hint">' + esc(p.axis || "") + "</span></div>" +
+          '<div class="card kpi"><span class="k-label">Requisito de acesso</span><span class="k-value" style="font-size:16px">' + esc(p.requirement || "—") + '</span><span class="k-hint">' + esc(p.exit_label || "") + "</span></div>" +
+          '<div class="card kpi"><span class="k-label">Carga total</span><span class="k-value" style="font-size:19px">' + secFmtH(secPlanTotal(p)) + '</span><span class="k-hint">' + ucs.length + " U.C.s em " + mods.length + " módulos</span></div></div></div>";
+        mods.forEach(function (m) {
+          var mu = ucs.filter(function (u) { return u.module_id === m.id; });
+          var mt = mu.reduce(function (a, u) { return a + Number(u.workload_hours || 0); }, 0);
+          h += '<div class="card card-pad plan-mod"><div class="plan-mod-head"><h3>' + esc(m.name) + '</h3>' +
+            '<div class="plan-bar"><i style="width:' + Math.round(mt / maxMod * 100) + '%"></i></div>' +
+            '<span class="plan-sub">' + mu.length + ' U.C.s</span><b>' + secFmtH(mt) + "</b></div>" +
+            (mu.length ? mu.map(function (u) {
+              return '<div class="plan-uc"><div><b>' + esc(u.name) + "</b>" +
+                (u.objective ? '<details class="plan-obj"><summary>Objetivo da U.C.</summary><div>' + esc(u.objective) + "</div></details>" : "") +
+                '</div><div class="plan-uc-h">' + secFmtH(Number(u.workload_hours || 0)) + "<small>carga do plano</small></div></div>";
+            }).join("") : '<div class="empty">Módulo sem U.C.s cadastradas ainda.</div>') + "</div>";
+        });
+        h += '<div class="card card-pad"><div style="display:flex;justify-content:space-between"><span>Total do curso</span><b>' + secFmtH(secPlanTotal(p)) + "</b></div>" +
+          '<p class="card-sub" style="margin-top:8px">A ordem é a sequência dos módulos (Básico → Introdutório → Específicos). Ao criar a turma, o regional pode acrescentar até 20% à carga de cada U.C. — o plano não é reescrito.</p></div>';
+        return h;
+      }
+      function secPlanStartDraft(planId) {
+        var p = secPlanById(planId);
+        var adotadas = {}, atrib = {};
+        secPlanUcs(planId).forEach(function (u) {
+          adotadas[u.id] = Number(u.workload_hours || 0);
+          atrib[u.id] = { p1: "", h1: Number(u.workload_hours || 0), split: false, p2: "", h2: 0 };
+        });
+        secPlan.draft = { planId: planId, nome: "", evento: "", turno: "noite", inicio: "", adotadas: adotadas, atrib: atrib, erro: "" };
+        secPlan.sel = planId;
+        secPlan.view = "nova";
+      }
+      function secPlanNewClassHtml(D) {
+        var d = secPlan.draft, p = secPlanById(d.planId);
+        var mods = secPlanModules(p.id), ucs = secPlanUcs(p.id);
+        var totalPlano = secPlanTotal(p);
+        var totalAdotada = ucs.reduce(function (a, u) { return a + Number(d.adotadas[u.id] || 0); }, 0);
+        var h = '<div class="card card-pad" style="margin-bottom:12px">' +
+          '<button class="btn small" id="secPlanBack">← Planos de Curso</button>' +
+          "<h3 style=\"margin:10px 0 2px;font-size:20px\">Nova turma — " + esc(p.name) + "</h3>" +
+          '<div class="card-sub">Versão ' + esc(p.version_label || "—") + " · " + ucs.length + " U.C.s nascem prontas, agrupadas por módulo. Ajuste só os dados da turma e, se o regional usar, a carga adotada (até +20% sobre o plano).</div>" +
+          secPlanSteps(1) +
+          '<div class="plan-form">' +
+          '<div><label for="secPlanNome">Nome / sigla da turma *</label><input id="secPlanNome" placeholder="Ex.: EE-86" value="' + esc(d.nome) + '"></div>' +
+          '<div><label for="secPlanEvento">Evento *</label><input id="secPlanEvento" inputmode="numeric" placeholder="Ex.: 10482" value="' + esc(d.evento) + '"></div>' +
+          '<div><label for="secPlanTurno">Turno</label><select id="secPlanTurno">' +
+          [["manha", "Matutino"], ["tarde", "Vespertino"], ["noite", "Noturno"]].map(function (o) {
+            return '<option value="' + o[0] + '"' + (d.turno === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+          }).join("") + "</select></div>" +
+          '<div><label for="secPlanInicio">Início</label><input id="secPlanInicio" type="date" value="' + esc(d.inicio) + '"></div></div>' +
+          (d.erro ? '<p class="plan-status err" style="margin-top:10px">' + esc(d.erro) + "</p>" : "") +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="secPlanCancel">Cancelar</button>' +
+          '<button class="btn primary" id="secPlanContinue">Continuar: professores →</button></div></div>';
+        mods.forEach(function (m) {
+          var mu = ucs.filter(function (u) { return u.module_id === m.id; });
+          if (!mu.length) return;
+          h += '<div class="card card-pad plan-mod"><div class="plan-mod-head"><h3>' + esc(m.name) + '</h3><span class="plan-sub">' + mu.length + " U.C.s</span></div>" +
+            mu.map(function (u) {
+              var carga = Number(u.workload_hours || 0), max = Math.floor(carga * 1.2);
+              return '<div class="plan-uc"><div><b>' + esc(u.name) + '</b><div class="plan-sub">carga do plano ' + secFmtH(carga) + " · adotada até " + secFmtH(max) + "</div></div>" +
+                '<label class="plan-sub">Adotada (h)<br><input class="plan-ad" data-sec-plan-ad="' + u.id + '" type="number" min="' + carga + '" max="' + max + '" step="2" value="' + Number(d.adotadas[u.id] || carga) + '"></label></div>';
+            }).join("") + "</div>";
+        });
+        h += '<div class="card card-pad"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>Carga do plano <b>' + secFmtH(totalPlano) + '</b></span><span>Carga adotada da turma <b>' + secFmtH(totalAdotada) + "</b></span></div></div>";
+        return h;
+      }
+      function secPlanAttribStatus(u, adotada, a) {
+        if (!a.p1 && !a.p2) return { kind: "warn", txt: "sem professor — definir depois" };
+        var soma = (a.p1 ? Number(a.h1 || 0) : 0) + (a.split && a.p2 ? Number(a.h2 || 0) : 0);
+        if (a.split && a.p1 && a.p1 === a.p2) return { kind: "err", txt: "mesmo professor nos dois lados" };
+        if (soma > adotada) return { kind: "err", txt: "passou " + secFmtH(soma - adotada) + " da carga adotada" };
+        if (soma < adotada) return { kind: "warn", txt: "faltam " + secFmtH(adotada - soma) + " para fechar" };
+        return { kind: "ok", txt: a.split ? "dividida e fechada ✓" : "fechada ✓" };
+      }
+      function secPlanTeachersHtml(D) {
+        var d = secPlan.draft, p = secPlanById(d.planId);
+        var mods = secPlanModules(p.id), ucs = secPlanUcs(p.id);
+        var loads = {};
+        ucs.forEach(function (u) {
+          var a = d.atrib[u.id];
+          if (a.p1) loads[a.p1] = (loads[a.p1] || 0) + Number(a.h1 || 0);
+          if (a.split && a.p2) loads[a.p2] = (loads[a.p2] || 0) + Number(a.h2 || 0);
+        });
+        function profOpts(sel) {
+          return '<option value="">— sem professor —</option>' + D.teachers.map(function (t) {
+            return '<option value="' + t.id + '"' + (t.id === sel ? " selected" : "") + ">" + esc(t.name) + "</option>";
+          }).join("");
+        }
+        var fechadas = ucs.filter(function (u) { return secPlanAttribStatus(u, Number(d.adotadas[u.id] || 0), d.atrib[u.id]).kind === "ok"; }).length;
+        var h = '<div class="card card-pad" style="margin-bottom:12px">' +
+          '<button class="btn small" id="secPlanBackStep">← Voltar aos dados e cargas</button>' +
+          "<h3 style=\"margin:10px 0 2px;font-size:20px\">Quem ministra cada U.C.?</h3>" +
+          '<div class="card-sub">Turma <b>' + esc(d.nome) + "</b> · Evento " + esc(d.evento) + " · " + esc(p.name) + " versão " + esc(p.version_label || "—") +
+          ". Um professor por U.C., ou divida entre dois — a soma das horas precisa fechar a carga adotada. U.C. sem professor pode ficar para depois.</div>" +
+          secPlanSteps(2) +
+          '<h4 style="margin:6px 0">Carga por professor nesta turma</h4><div class="plan-load">' +
+          (Object.keys(loads).length ? Object.keys(loads).sort(function (a, b) { return loads[b] - loads[a]; }).map(function (id) {
+            return "<span>" + esc(secTeacherName(id)) + " · " + secFmtH(loads[id]) + "</span>";
+          }).join("") : '<span class="card-sub">Nenhum professor atribuído ainda.</span>') + "</div>" +
+          '<p class="card-sub" style="margin-top:10px">' + fechadas + " de " + ucs.length + " U.C.s fechadas.</p>" +
+          (d.erro ? '<p class="plan-status err">' + esc(d.erro) + "</p>" : "") +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="secPlanBackStep2">Voltar</button>' +
+          '<button class="btn primary" id="secPlanSave">Salvar turma</button></div></div>';
+        mods.forEach(function (m) {
+          var mu = ucs.filter(function (u) { return u.module_id === m.id; });
+          if (!mu.length) return;
+          h += '<div class="card card-pad plan-mod"><div class="plan-mod-head"><h3>' + esc(m.name) + "</h3></div>" +
+            mu.map(function (u) {
+              var a = d.atrib[u.id], adotada = Number(d.adotadas[u.id] || 0);
+              var st = secPlanAttribStatus(u, adotada, a);
+              var row = '<div class="plan-uc" style="display:block"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>' + esc(u.name) + '</b>' +
+                '<span class="plan-sub">adotada ' + secFmtH(adotada) + ' · <span class="plan-status ' + st.kind + '">' + st.txt + "</span></span></div>" +
+                '<div class="plan-prow"><select data-sec-plan-p1="' + u.id + '" aria-label="Professor de ' + esc(u.name) + '">' + profOpts(a.p1) + "</select>" +
+                '<input data-sec-plan-h1="' + u.id + '" type="number" min="0" step="2" value="' + Number(a.h1 || 0) + '" aria-label="Horas do professor"><span class="plan-sub">h</span>' +
+                '<button class="btn small" data-sec-plan-split="' + u.id + '">' + (a.split ? "Juntar em um só" : "Dividir entre dois") + "</button></div>";
+              if (a.split) {
+                row += '<div class="plan-prow"><select data-sec-plan-p2="' + u.id + '" aria-label="Segundo professor de ' + esc(u.name) + '">' + profOpts(a.p2) + "</select>" +
+                  '<input data-sec-plan-h2="' + u.id + '" type="number" min="0" step="2" value="' + Number(a.h2 || 0) + '" aria-label="Horas do segundo professor"><span class="plan-sub">h</span></div>';
+              }
+              return row + "</div>";
+            }).join("") + "</div>";
+        });
+        return h;
+      }
+      function secPlanCreatedHtml(D) {
+        var c = secPlan.created;
+        var ucs = D.ucs.filter(function (u) { return u.class_id === c.id; });
+        var h = '<div class="card card-pad" style="margin-bottom:12px">' + secPlanSteps(3) +
+          "<h3 style=\"margin:6px 0;font-size:20px\">✓ Turma " + esc(c.name) + " criada</h3>" +
+          '<div class="card-sub">Evento ' + esc(c.evento || "—") + " · nasceu do plano " + esc(c.planName) + " versão " + esc(c.planVersion || "—") +
+          " com " + ucs.length + " U.C.s prontas. Agora é delegar os dias no Mapa ou em Unidades Curriculares.</div>" +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+          '<button class="btn primary" id="secPlanGoTurmas">Ver turmas</button>' +
+          '<button class="btn" id="secPlanGoUcs">Ver U.C.s da turma</button>' +
+          '<button class="btn" id="secPlanAnother">Nova turma de um plano</button>' +
+          '<button class="btn" id="secPlanAvulsa2">Adicionar U.C. avulsa a esta turma</button></div></div>';
+        h += '<div class="card card-pad"><h3 style="margin-top:0">U.C.s da turma</h3>' +
+          ucs.map(function (u) {
+            var profs = [];
+            if (u.teacher_id) profs.push(esc(secTeacherName(u.teacher_id)) + (u.teacher_hours != null ? " " + secFmtH(Number(u.teacher_hours)) : ""));
+            if (u.teacher2_id) profs.push(esc(secTeacherName(u.teacher2_id)) + (u.teacher2_hours != null ? " " + secFmtH(Number(u.teacher2_hours)) : ""));
+            return '<div class="plan-uc"><div><b>' + esc(u.name) + '</b><div class="plan-sub">' + esc(u.module_name || "U.C. avulsa") + " · " +
+              (profs.length ? profs.join(" + ") : "sem professor") + '</div></div><div class="plan-uc-h">' + secFmtH(Number(u.workload_hours || 0)) +
+              (u.plan_workload_hours != null && Number(u.plan_workload_hours) !== Number(u.workload_hours) ? "<small>plano " + secFmtH(Number(u.plan_workload_hours)) + "</small>" : "") + "</div></div>";
+          }).join("") + "</div>";
+        return h;
+      }
+      function secPlanAvulsaHtml(D) {
+        var destino = secPlan.created ? secPlan.created.id : "";
+        return '<div class="card card-pad"><button class="btn small" id="secPlanBack">← Planos de Curso</button>' +
+          "<h3 style=\"margin:10px 0 2px;font-size:20px\">U.C. avulsa, sem plano</h3>" +
+          '<div class="card-sub">Para curso específico criado fora de um Plano de Curso. A U.C. entra numa turma do setor, marcada como avulsa.</div>' +
+          '<div class="plan-form" style="margin-top:14px">' +
+          '<div style="grid-column:span 2"><label for="secAvNome">Nome da U.C. *</label><input id="secAvNome" placeholder="Ex.: NR-10 — Segurança em Instalações Elétricas"></div>' +
+          '<div><label for="secAvCarga">Carga horária (h) *</label><input id="secAvCarga" type="number" min="2" step="2" placeholder="Ex.: 40"></div>' +
+          '<div><label for="secAvTurma">Turma de destino *</label><select id="secAvTurma"><option value="">— escolha a turma —</option>' +
+          D.classes.map(function (c) { return '<option value="' + c.id + '"' + (c.id === destino ? " selected" : "") + ">" + esc(c.name) + (c.evento ? " · Evento " + esc(c.evento) : "") + "</option>"; }).join("") + "</select></div>" +
+          '<div><label for="secAvProf">Professor</label><select id="secAvProf"><option value="">— sem professor —</option>' +
+          D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + "</option>"; }).join("") + "</select></div></div>" +
+          '<p class="plan-status err" id="secAvErro" hidden></p>' +
+          '<div style="margin-top:14px"><button class="btn primary" id="secAvSave">Salvar U.C. avulsa</button></div></div>';
+      }
+      function sectorBindPlans(el, D, cur, rerender, done) {
+        if (ui.view !== "setor-planos" || !sectorData.planoCurso) return;
+        function val(id) { var n = document.getElementById(id); return n ? String(n.value || "").trim() : ""; }
+        function on(id, ev, fn) { var n = document.getElementById(id); if (n) n.addEventListener(ev, fn); }
+        function go(view) { secPlan.view = view; rerender(); window.scrollTo(0, 0); }
+        el.querySelectorAll("[data-sec-plan-sel]").forEach(function (tr) {
+          function pick() { secPlan.sel = tr.getAttribute("data-sec-plan-sel"); rerender(); }
+          tr.addEventListener("click", pick);
+          tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+        });
+        var busca = document.getElementById("secPlanBusca");
+        if (busca) busca.addEventListener("input", function (ev) { secPlan.busca = ev.currentTarget.value; rerender(); });
+        on("secPlanBack", "click", function () { go("lista"); });
+        on("secPlanView", "click", function () { go("plano"); });
+        on("secPlanNewClass", "click", function () { secPlanStartDraft(secPlan.sel); go("nova"); });
+        on("secPlanNewClass2", "click", function () { secPlanStartDraft(secPlan.sel); go("nova"); });
+        on("secPlanAvulsa", "click", function () { go("avulsa"); });
+        on("secPlanAvulsa2", "click", function () { go("avulsa"); });
+        on("secPlanAnother", "click", function () { secPlan.created = null; go("lista"); });
+        on("secPlanGoTurmas", "click", function () { ui.view = "setor-turmas"; render(); window.scrollTo(0, 0); });
+        on("secPlanGoUcs", "click", function () {
+          if (secPlan.created) secUcClassFilter = secPlan.created.id;
+          ui.view = "setor-ucs"; render(); window.scrollTo(0, 0);
+        });
+        /* Novo plano / Editar / Nova versão (modais da prévia) */
+        function planFormModal(title, sub, p, saveLabel, onSave) {
+          p = p || {};
+          openModal("<h2>" + title + "</h2><div class='m-sub'>" + sub + "</div>" +
+            '<div class="plan-form">' +
+            '<div style="grid-column:1/-1"><label for="secPlanFormNome">Nome do curso *</label><input id="secPlanFormNome" placeholder="Ex.: Técnico em Mecânica" value="' + esc(p.name || "") + '"></div>' +
+            '<div><label for="secPlanFormTipo">Tipo</label><select id="secPlanFormTipo">' +
+            ["Técnico", "Qualificação", "Tecnólogo", "Especialização", "Aperfeiçoamento / FIC"].map(function (t) {
+              return '<option' + (p.course_type === t ? " selected" : "") + ">" + t + "</option>";
+            }).join("") + "</select></div>" +
+            '<div><label for="secPlanFormVersao">Versão / ano</label><input id="secPlanFormVersao" placeholder="Ex.: 2026.0" value="' + esc(p.version_label || "") + '"></div>' +
+            '<div><label for="secPlanFormCbo">CBO</label><input id="secPlanFormCbo" placeholder="Ex.: 3141-10" value="' + esc(p.cbo || "") + '"></div>' +
+            '<div><label for="secPlanFormArea">Área</label><input id="secPlanFormArea" placeholder="Ex.: Metalmecânica" value="' + esc(p.area || "") + '"></div>' +
+            '<div><label for="secPlanFormStatus">Situação</label><select id="secPlanFormStatus">' +
+            '<option value="vigente"' + (p.status === "vigente" ? " selected" : "") + '>Vigente</option>' +
+            '<option value="rascunho"' + (p.status !== "vigente" ? " selected" : "") + ">Rascunho</option></select></div></div>" +
+            '<p class="plan-status err" id="secPlanFormErro" hidden></p>' +
+            "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secPlanFormSave'>" + saveLabel + "</button></div>");
+          document.getElementById("secPlanFormSave").addEventListener("click", function () {
+            if (!val("secPlanFormNome")) {
+              var e = document.getElementById("secPlanFormErro");
+              e.hidden = false; e.textContent = "Informe o nome do curso."; return;
+            }
+            onSave({
+              name: val("secPlanFormNome"), course_type: val("secPlanFormTipo"),
+              version_label: val("secPlanFormVersao") || "2026.0",
+              doc_year: parseInt(val("secPlanFormVersao"), 10) || null,
+              cbo: val("secPlanFormCbo") || null, area: val("secPlanFormArea") || null,
+              status: val("secPlanFormStatus")
+            });
+          });
+        }
+        on("secPlanNew", "click", function () {
+          planFormModal("Novo Plano de Curso",
+            "Cadastre a ocupação do documento — depois entram os módulos e as U.C.s com as cargas do resumo da organização curricular.",
+            null, "Criar plano (rascunho)", function (row) {
+              row.sector_id = cur ? cur.id : null;
+              row.status = "rascunho";
+              row.general_competence = "Plano em cadastro: adicione os módulos e as U.C.s do documento.";
+              supa.from("course_plans").insert(row).select("id").single().then(function (r) {
+                if (r.error) { toast("Não foi possível criar o plano: " + (r.error.message || "")); return; }
+                secPlan.sel = r.data.id;
+                supa.from("plan_modules").insert({ plan_id: r.data.id, name: "Módulo Básico", sort_order: 0 }).then(function () {
+                  closeModal(); done("Plano “" + row.name + "” criado como rascunho.");
+                });
+              });
+            });
+        });
+        on("secPlanEdit", "click", function () {
+          var p = secPlanById(secPlan.sel); if (!p) return;
+          planFormModal("Editar plano",
+            esc(p.name) + " — ajustes de identificação. Módulos, U.C.s e cargas são os do documento.",
+            p, "Salvar alterações", function (row) {
+              row.updated_at = new Date().toISOString();
+              supa.from("course_plans").update(row).eq("id", p.id).then(function (r) {
+                if (r.error) { toast("Não foi possível salvar: " + (r.error.message || "")); return; }
+                closeModal(); done("Plano atualizado.");
+              });
+            });
+        });
+        on("secPlanNewVersion", "click", function () {
+          var p = secPlanById(secPlan.sel); if (!p) return;
+          openModal("<h2>Nova versão do plano</h2><div class='m-sub'>Copia módulos, U.C.s e cargas da versão " + esc(p.version_label || "—") +
+            " para uma versão nova em rascunho. Turmas já criadas continuam na versão antiga — só turmas novas nascem da nova.</div>" +
+            '<div class="plan-form"><div><label for="secPlanNvVersao">Nova versão / ano</label><input id="secPlanNvVersao" value="2026.0"></div></div>' +
+            "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='secPlanNvSave'>Criar nova versão</button></div>");
+          document.getElementById("secPlanNvSave").addEventListener("click", function () {
+            var versao = val("secPlanNvVersao") || "2026.0";
+            var copia = {
+              sector_id: p.sector_id, name: p.name, course_type: p.course_type,
+              version_label: versao, doc_year: parseInt(versao, 10) || null,
+              cbo: p.cbo, area: p.area, axis: p.axis, total_hours: p.total_hours,
+              requirement: p.requirement, general_competence: p.general_competence,
+              exit_label: p.exit_label, status: "rascunho"
+            };
+            supa.from("course_plans").insert(copia).select("id").single().then(function (r) {
+              if (r.error) { toast("Não foi possível criar a versão: " + (r.error.message || "")); return; }
+              var novoId = r.data.id, mapaMod = {};
+              var chain = Promise.resolve();
+              secPlanModules(p.id).forEach(function (m) {
+                chain = chain.then(function () {
+                  return supa.from("plan_modules").insert({ plan_id: novoId, name: m.name, workload_hours: m.workload_hours, sort_order: m.sort_order })
+                    .select("id").single().then(function (rm) { if (!rm.error) mapaMod[m.id] = rm.data.id; });
+                });
+              });
+              chain.then(function () {
+                var rows = secPlanUcs(p.id).map(function (u) {
+                  return { plan_id: novoId, module_id: mapaMod[u.module_id] || null, name: u.name,
+                    workload_hours: u.workload_hours, objective: u.objective, sort_order: u.sort_order };
+                });
+                var fim = function () { secPlan.sel = novoId; closeModal(); done("Versão " + versao + " criada como rascunho, copiada da " + (p.version_label || "anterior") + "."); };
+                if (!rows.length) { fim(); return; }
+                supa.from("plan_ucs").insert(rows).then(function (ru) {
+                  if (ru.error) { toast("Versão criada, mas as U.C.s não copiaram: " + (ru.error.message || "")); }
+                  fim();
+                });
+              });
+            });
+          });
+        });
+        /* Passo 1: dados da turma e cargas adotadas */
+        el.querySelectorAll("[data-sec-plan-ad]").forEach(function (inp) {
+          inp.addEventListener("change", function (ev) {
+            var id = ev.currentTarget.getAttribute("data-sec-plan-ad");
+            var u = secPlanUcs(secPlan.draft.planId).filter(function (x) { return x.id === id; })[0];
+            var carga = Number(u.workload_hours || 0), max = Math.floor(carga * 1.2);
+            var v = Math.max(carga, Math.min(max, Number(ev.currentTarget.value || carga)));
+            secPlan.draft.adotadas[id] = v;
+            var a = secPlan.draft.atrib[id];
+            if (!a.split) a.h1 = v;
+            rerender();
+          });
+        });
+        function lerPasso1() {
+          var d = secPlan.draft;
+          d.nome = val("secPlanNome"); d.evento = val("secPlanEvento");
+          d.turno = val("secPlanTurno") || "noite"; d.inicio = val("secPlanInicio");
+        }
+        on("secPlanCancel", "click", function () { secPlan.draft = null; go("lista"); });
+        on("secPlanContinue", "click", function () {
+          lerPasso1();
+          var d = secPlan.draft;
+          if (!d.nome || !d.evento) { d.erro = "Informe o nome/sigla da turma e o Evento para continuar."; rerender(); return; }
+          if (D.classes.some(function (c) { return String(c.evento || "") === d.evento; })) {
+            d.erro = "Já existe uma turma com o Evento " + d.evento + " neste setor. Confira o número."; rerender(); return;
+          }
+          d.erro = ""; go("professores");
+        });
+        /* Passo 2: professores */
+        function bindAtrib(attr, fn) {
+          el.querySelectorAll("[" + attr + "]").forEach(function (n) {
+            n.addEventListener("change", function (ev) { fn(ev.currentTarget); rerender(); });
+          });
+        }
+        bindAtrib("data-sec-plan-p1", function (n) { secPlan.draft.atrib[n.getAttribute("data-sec-plan-p1")].p1 = n.value; });
+        bindAtrib("data-sec-plan-p2", function (n) { secPlan.draft.atrib[n.getAttribute("data-sec-plan-p2")].p2 = n.value; });
+        bindAtrib("data-sec-plan-h1", function (n) { secPlan.draft.atrib[n.getAttribute("data-sec-plan-h1")].h1 = Math.max(0, Number(n.value || 0)); });
+        bindAtrib("data-sec-plan-h2", function (n) { secPlan.draft.atrib[n.getAttribute("data-sec-plan-h2")].h2 = Math.max(0, Number(n.value || 0)); });
+        el.querySelectorAll("[data-sec-plan-split]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-sec-plan-split");
+            var a = secPlan.draft.atrib[id], adotada = Number(secPlan.draft.adotadas[id] || 0);
+            if (a.split) { a.split = false; a.p2 = ""; a.h2 = 0; a.h1 = adotada; }
+            else { a.split = true; a.h1 = Math.ceil(adotada / 2); a.h2 = adotada - a.h1; }
+            rerender();
+          });
+        });
+        on("secPlanBackStep", "click", function () { go("nova"); });
+        on("secPlanBackStep2", "click", function () { go("nova"); });
+        on("secPlanSave", "click", function () {
+          var d = secPlan.draft, p = secPlanById(d.planId);
+          var ucs = secPlanUcs(p.id);
+          var erro = ucs.map(function (u) {
+            var st = secPlanAttribStatus(u, Number(d.adotadas[u.id] || 0), d.atrib[u.id]);
+            return st.kind === "err" ? u.name + ": " + st.txt : null;
+          }).filter(Boolean)[0];
+          if (erro) { d.erro = "Corrija antes de salvar — " + erro + "."; rerender(); return; }
+          d.erro = "";
+          var ini = d.inicio ? new Date(d.inicio + "T12:00:00") : null;
+          var classRow = {
+            name: d.nome, shift: d.turno, evento: d.evento,
+            course_type: "tecnico",
+            start_year: ini ? ini.getFullYear() : null,
+            start_month: ini ? ini.getMonth() + 1 : null,
+            plan_id: p.id, plan_version_label: p.version_label || null
+          };
+          if (cur) classRow.sector_id = cur.id;
+          if (!sectorData.evento) delete classRow.evento;
+          supa.from("sector_classes").insert(classRow).select("id").single().then(function (r) {
+            if (r.error) { d.erro = "Não foi possível criar a turma: " + (r.error.message || ""); rerender(); return; }
+            var classId = r.data.id;
+            var modNome = {};
+            secPlanModules(p.id).forEach(function (m) { modNome[m.id] = m.name; });
+            var defStart = d.turno === "manha" ? "07:30" : d.turno === "tarde" ? "13:30" : "19:00";
+            var defEnd = d.turno === "manha" ? "11:30" : d.turno === "tarde" ? "17:30" : "22:30";
+            var rows = ucs.map(function (u) {
+              var a = d.atrib[u.id];
+              var row = {
+                class_id: classId, name: u.name,
+                workload_hours: Number(d.adotadas[u.id] || u.workload_hours || 0),
+                teacher_id: a.p1 || null,
+                plan_uc_id: u.id, module_name: modNome[u.module_id] || null,
+                plan_workload_hours: Number(u.workload_hours || 0),
+                objective: u.objective || null,
+                teacher_hours: a.p1 ? Number(a.h1 || 0) : null,
+                teacher2_id: a.split && a.p2 ? a.p2 : null,
+                teacher2_hours: a.split && a.p2 ? Number(a.h2 || 0) : null
+              };
+              if (cur) row.sector_id = cur.id;
+              if (sectorData.jornada) { row.default_start = defStart; row.default_end = defEnd; }
+              return row;
+            });
+            supa.from("sector_ucs").insert(rows).then(function (ru) {
+              if (ru.error) {
+                d.erro = "A turma foi criada, mas as U.C.s não entraram: " + (ru.error.message || "") +
+                  " Confira se o SQL do Plano de Curso foi rodado e crie as U.C.s em Unidades Curriculares.";
+                rerender(); return;
+              }
+              secPlan.created = { id: classId, name: d.nome, evento: d.evento, planName: p.name, planVersion: p.version_label };
+              secPlan.draft = null;
+              secPlan.view = "criada";
+              sectorLoad().then(function () { rerender(); window.scrollTo(0, 0); toast("Turma " + d.nome + " criada do plano " + p.name + "."); });
+            });
+          });
+        });
+        /* U.C. avulsa */
+        on("secAvSave", "click", function () {
+          var nome = val("secAvNome"), carga = Number(val("secAvCarga") || 0), turmaId = val("secAvTurma");
+          var e = document.getElementById("secAvErro");
+          function falha(msg) { if (e) { e.hidden = false; e.textContent = msg; } }
+          if (!nome || !carga || !turmaId) { falha("Informe nome, carga horária e a turma de destino."); return; }
+          var turma = D.classes.filter(function (c) { return c.id === turmaId; })[0];
+          var row = { class_id: turmaId, name: nome, workload_hours: carga, teacher_id: val("secAvProf") || null };
+          if (cur) row.sector_id = cur.id;
+          if (sectorData.jornada && turma) {
+            row.default_start = turma.shift === "manha" ? "07:30" : turma.shift === "tarde" ? "13:30" : "19:00";
+            row.default_end = turma.shift === "manha" ? "11:30" : turma.shift === "tarde" ? "17:30" : "22:30";
+          }
+          supa.from("sector_ucs").insert(row).then(function (r) {
+            if (r.error) { falha("Não foi possível salvar: " + (r.error.message || "")); return; }
+            secUcClassFilter = turmaId;
+            sectorLoad().then(function () {
+              ui.view = "setor-ucs"; render(); window.scrollTo(0, 0);
+              toast("U.C. avulsa “" + nome + "” criada em " + (turma ? turma.name : "turma") + ".");
+            });
+          });
+        });
+      }
+
       function sectorAdminHtml(page) {
         page = page || "visao";
         var cur = secCurrentSector();
@@ -5806,6 +6377,7 @@
         }
         if (page === "mapa") h += sectorMapHtml(D);
         if (page === "visao") h += sectorDashboardHtml(D);
+        if (page === "planos") h += sectorPlansHtml(D);
         var classOpts = D.classes.map(function (c) { return '<option value="' + c.id + '">' + esc(c.name) + '</option>'; }).join("");
         var teacherOpts = '<option value="">— sem professor —</option>' + D.teachers.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + ' (' + esc(t.email) + ')</option>'; }).join("");
         var ucOpts = D.ucs.map(function (u) { return '<option value="' + u.id + '">' + esc(secClassName(u.class_id)) + ' · ' + esc(u.name) + '</option>'; }).join("");
@@ -6083,6 +6655,7 @@
           });
         }
         var b;
+        sectorBindPlans(el, D, cur, rerender, done);
         /* ---- Mapa da Regência: filtros e clique na célula ---- */
         function mapRerender() { rerender(); }
         function mapAnchorShift(dir) {
@@ -7212,13 +7785,14 @@
       
       function renderSetor(page) {
         page = page || secPageOfView(ui.view);
-        var titles = { mapa: "Mapa da Regência", visao: "Visão geral do setor", turmas: "Turmas", ucs: "Unidades Curriculares", professores: "Professores" };
+        var titles = { mapa: "Mapa da Regência", visao: "Visão geral do setor", turmas: "Turmas", ucs: "Unidades Curriculares", professores: "Professores", planos: "Planos de Curso" };
         var subs = {
           mapa: "O setor inteiro num olhar: cada linha é um dia, cada coluna é um professor no seu turno. Clique numa célula para delegar ou editar aquele dia.",
           visao: "Como o setor está no período: ocupação dos turnos, quanto do contrato de cada professor está em sala, em planejamento e em outras atividades — e o que precisa da sua atenção.",
           turmas: "Crie as turmas do setor e abra uma turma para ver as unidades curriculares dela.",
           ucs: "Cada U.C. pertence a uma turma. Escolha a turma para ver as U.C.s dela — nada de lista única com tudo misturado.",
-          professores: "Defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador."
+          professores: "Defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador.",
+          planos: "Cada plano é cadastrado uma vez, do jeito que vem no documento: módulos, U.C.s e cargas. A turma nasce dele com tudo pronto — sem digitar U.C. por U.C."
         };
         var el = document.getElementById("view-setor-" + page);
         if (!el) return;
@@ -7267,6 +7841,7 @@
       function renderSetorTurmas() { renderSetor("turmas"); }
       function renderSetorUcs() { renderSetor("ucs"); }
       function renderSetorProfessores() { renderSetor("professores"); }
+      function renderSetorPlanos() { renderSetor("planos"); }
       /* Painel TV: na versão em nuvem esta função é substituída pela tela
          real (dados do setor, relógio, rotação). Aqui, só o aviso. */
       function renderSetorTv() { renderPainelTv(); }
@@ -7325,6 +7900,7 @@
         { id: "setor-turmas", label: "Turmas", short: "Turmas", icon: "users", modes: ["io"] },
         { id: "setor-ucs", label: "Unidades Curriculares", short: "U.C.s", icon: "book", modes: ["io"] },
         { id: "setor-professores", label: "Professores", short: "Professores", icon: "user", modes: ["io"] },
+        { id: "setor-planos", label: "Planos de Curso", short: "Planos", icon: "book", modes: ["io"], novo: true },
         { id: "setor-tv", label: "Painel TV", short: "Painel TV", icon: "tv", modes: ["io"], novo: true },
         { id: "dashboard", label: "Dashboard", short: "Início", icon: "dash", modes: ["usuario"] },
         { id: "regencia", label: "Minha regência", short: "Regência", icon: "clip", modes: ["usuario"] },
@@ -9847,6 +10423,7 @@
           { id: "setor-turmas", label: "Turmas", icon: "users" },
           { id: "setor-ucs", label: "Unidades Curriculares", icon: "book" },
           { id: "setor-professores", label: "Professores", icon: "user" },
+          { id: "setor-planos", label: "Planos de Curso", icon: "book" },
           { id: "setor-tv", label: "Painel TV", icon: "tv" },
           { id: "dados", label: "Conta e backup", icon: "cloud" },
           { id: "config", label: "Configurações", icon: "gear" }
@@ -10226,7 +10803,7 @@
         if (auNow) { auNow.lastSeenAt = new Date().toISOString(); saveAuthDB(); if (ui.view === "admin" && auNow.role !== "admin") ui.view = "dashboard"; }
         document.body.classList.toggle("tv-mode", ui.view === "setor-tv");
         renderNav();
-        ["dashboard", "regencia", "setor-mapa", "setor-visao", "setor-turmas", "setor-ucs", "setor-professores", "setor-tv", "instituicoes", "agenda", "conflitos", "planejamento", "unidades", "turmas", "professores", "ciclo", "dados", "admin", "config", "busca", "relatorio"].forEach(function (v) {
+        ["dashboard", "regencia", "setor-mapa", "setor-visao", "setor-turmas", "setor-ucs", "setor-professores", "setor-planos", "setor-tv", "instituicoes", "agenda", "conflitos", "planejamento", "unidades", "turmas", "professores", "ciclo", "dados", "admin", "config", "busca", "relatorio"].forEach(function (v) {
           document.getElementById("view-" + v).classList.toggle("active", ui.view === v);
         });
         if (ui.view === "dashboard") renderDashboard();
@@ -10236,6 +10813,7 @@
         else if (ui.view === "setor-turmas") renderSetorTurmas();
         else if (ui.view === "setor-ucs") renderSetorUcs();
         else if (ui.view === "setor-professores") renderSetorProfessores();
+        else if (ui.view === "setor-planos") renderSetorPlanos();
         else if (ui.view === "setor-tv") renderSetorTv();
         else if (ui.view === "instituicoes") renderInstituicoes();
         else if (ui.view === "agenda") renderAgenda();
