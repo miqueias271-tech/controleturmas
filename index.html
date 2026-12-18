@@ -21,7 +21,7 @@
     <title>Controle de Turmas e Professores — controleturmas.com.br</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
       /* Aplica tema/config salvos antes da pintura, para não piscar */
       try {
@@ -2370,6 +2370,95 @@
       .tour-skip:hover { opacity: 1; text-decoration: underline; }
       @media (max-width: 560px) { .tour-card { padding: 17px; } .tour-card h3 { font-size: 17.5px; } }
       @media print { .tour-block, .tour-spot, .tour-dim, .tour-card { display: none !important; } }
+      /* ===== Estilo dashboard aprovado (prévia 2026-12-18) ===== */
+      :root[data-theme="regencia"]{--bg:#f3f1ea;--surface:#fffefb;--surface-2:#faf7ef;--ink:#17211d;--muted:#68736c;--line:#e2ddd0;--line-strong:#d4cdbb;--accent:#0c4a42;--accent-dark:#08332d;--accent-soft:#e2efeb;--shadow:0 1px 2px rgba(23,33,29,.05),0 8px 24px -18px rgba(23,33,29,.35)}
+      :root[data-theme="regencia"][data-mode="dark"]{--bg:#101613;--surface:#18201c;--surface-2:#1d2721;--ink:#e9edea;--muted:#9aa69e;--line:#2a352f;--line-strong:#38463e;--accent:#2fae97;--accent-dark:#0a2e29;--accent-soft:#17352f;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -18px rgba(0,0,0,.8)}
+      body{font-family:Manrope,system-ui,sans-serif;font-size:15px}
+      h1{font-size:clamp(22px,3vw,28px);font-weight:800;letter-spacing:-.02em}
+      .page-head{align-items:flex-end;margin-bottom:20px}
+      .page-head .sub{color:var(--muted);max-width:72ch}
+      .card,.visao-painel,.visao-kpi,.mapa-wrap,.mapa-ind{border-radius:14px;box-shadow:var(--shadow)}
+      .btn{border-radius:11px;font-weight:700}
+      .btn.primary{background:var(--accent);border-color:var(--accent)}
+      :root[data-mode="dark"] .btn.primary{color:#06231e}
+      input,select,textarea{border-radius:11px}
+      .kpis{gap:16px}
+      .card.kpi,.visao-kpi{padding:18px 20px}
+      .kpi .k-value,.visao-kpi .valor{font-size:32px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+      .kpi .k-label,.visao-kpi .rotulo{font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--muted)}
+      .prof-table th,.plan-table th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:12px 16px}
+      .prof-table td,.plan-table td{padding:12px 16px}
+      .prof-table tbody tr:hover,.plan-table tbody tr:hover{background:var(--surface-2)}
+      .prof-table tbody tr.selecionada,.plan-table tbody tr.sel{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+      .mapa-legenda{justify-content:center;gap:8px 18px;padding:12px 16px;font-size:13px;font-weight:600}
+      .mapa-legenda .quad{width:13px;height:13px}
+      .mapa-legenda .dica{margin-left:0}
+      .mapa-controles select,.mapa-controles input[type="search"],.mapa-segmentos,.mapa-mes-nav{border-radius:11px}
+      .mapa-segmentos button.ativo{background:var(--accent)}
+      :root[data-mode="dark"] .mapa-segmentos button.ativo{color:#06231e}
+      /* sidebar agrupada */
+      :root[data-theme="regencia"] .sidebar{background:linear-gradient(180deg,#0b3d36,#072b26);width:248px}
+      :root[data-mode="dark"] .sidebar{background:linear-gradient(180deg,#07231f,#051a17)}
+      .side-head{align-items:center;gap:10px;padding:18px 18px 6px}
+      .brand-mark{flex:none;width:36px;height:36px;border-radius:10px;background:#c97a0a;color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+      :root[data-theme="regencia"] .side-label{font-family:Manrope,sans-serif;font-size:15px;line-height:1.15}
+      :root[data-theme="regencia"] .side-label small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8fb3a8}
+      .nav-group{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#8fb3a8;margin:18px 8px 6px;font-weight:800;white-space:nowrap}
+      :root[data-sidebar="recolhida"] .nav-group{display:none}
+      :root[data-theme="regencia"] .nav-btn{padding:9px 10px;border-radius:9px;font-size:14px;min-height:40px;position:relative}
+      :root[data-theme="regencia"] .nav-btn.active{background:rgba(255,255,255,.13);box-shadow:inset 3px 0 0 #c97a0a}
+      .nav-btn .badge{background:#c97a0a;color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px;margin-left:auto}
+      /* topbar */
+      .dash-topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:12px 26px;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+      body.auth-locked .dash-topbar,body.tv-mode .dash-topbar{display:none}
+      .dash-search{position:relative;flex:0 1 380px}
+      .dash-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+      .dash-search input{width:100%;padding:9px 64px 9px 38px;border:1px solid var(--line);border-radius:11px;background:var(--surface);font-size:14px;color:var(--ink)}
+      .dash-search kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-family:inherit;font-size:11px;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;background:var(--surface-2)}
+      .dash-top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+      .dash-sector{text-align:right;line-height:1.2}.dash-sector b{font-size:14px}.dash-sector span{display:block;font-size:12px;color:var(--muted)}
+      .dash-icon{width:40px;height:40px;min-height:40px;border-radius:11px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted);position:relative;padding:0;cursor:pointer}
+      .dash-icon .dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:50%;background:#c97a0a;border:2px solid var(--surface)}
+      .dash-avatar{width:36px;height:36px;border-radius:50%;background:#f5efe0;color:#08332d;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+      /* mapa calendario */
+      .mapa-vista{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+      .mapa-vista button{border:0;background:transparent;border-radius:8px;padding:7px 14px;font-weight:700;font-size:13.5px;color:var(--muted);min-height:36px;cursor:pointer;font-family:inherit}
+      .mapa-vista button.ativo{background:var(--accent);color:#fff}
+      :root[data-mode="dark"] .mapa-vista button.ativo{color:#06231e}
+      .mapa-cal{display:grid;grid-template-columns:repeat(7,1fr);background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+      .mapa-cal .dow{padding:9px 6px;text-align:center;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--line)}
+      .mapa-cal .dia-cal{min-height:104px;padding:7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:0;cursor:pointer;background:transparent;text-align:left;font-family:inherit;color:var(--ink)}
+      .mapa-cal .dia-cal:hover{background:var(--surface-2)}
+      .mapa-cal .dia-cal.fora{opacity:.42}.mapa-cal .dia-cal.fds{background:color-mix(in srgb,var(--surface-2) 65%,transparent)}
+      .mapa-cal .n{align-self:center;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted);flex:none}
+      .mapa-cal .hoje .n{background:var(--accent);color:#fff}
+      .mapa-cal .sel{box-shadow:inset 0 0 0 2px var(--accent)}
+      .mapa-cal .feriado{box-shadow:inset 0 0 0 2px #c97a0a,inset 0 3px 0 #c97a0a}
+      .mapa-cal .feriado.sel{box-shadow:inset 0 0 0 2px var(--accent),inset 0 3px 0 #c97a0a}
+      .mapa-cal .ev{border-radius:6px;padding:2px 7px;font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+      .mapa-cal .ev-tecnica{background:rgba(14,122,104,.16);color:#0e7a68;border-color:rgba(14,122,104,.35)}
+      .mapa-cal .ev-seduc{background:rgba(201,138,18,.18);color:#9a6208;border-color:rgba(201,138,18,.4)}
+      .mapa-cal .ev-sesi{background:rgba(61,139,71,.16);color:#3d8b47;border-color:rgba(61,139,71,.35)}
+      .mapa-cal .ev-curta{background:rgba(192,74,109,.14);color:#c04a6d;border-color:rgba(192,74,109,.35)}
+      .mapa-cal .ev-planejamento{background:rgba(106,90,205,.15);color:#6a5acd;border-color:rgba(106,90,205,.35)}
+      .mapa-cal .ev-outra{background:rgba(192,74,109,.14);color:#c04a6d;border-color:rgba(192,74,109,.35)}
+      .mapa-cal .ev-feriado{background:#f8ead2;color:#9a6208;border-color:#c97a0a}
+      .mapa-cal .mais{font-size:11.5px;color:var(--muted);font-weight:700;padding-left:7px}
+      .mapa-dia-detalhe{margin-top:16px}
+      .mapa-dia-detalhe .cols{display:grid;grid-template-columns:repeat(3,1fr)}
+      .mapa-dia-detalhe .col{padding:6px 20px 16px;border-left:1px solid var(--line)}
+      .mapa-dia-detalhe .col:first-child{border-left:0}
+      .mapa-dia-detalhe h3{font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin:12px 0 8px}
+      .mapa-dia-detalhe ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+      .mapa-dia-detalhe li{display:flex;align-items:center;gap:9px;font-size:13.5px;flex-wrap:wrap}
+      .mapa-dia-detalhe li span{color:var(--muted);font-size:12.5px}
+      tr.feriado-row .mapa-day{box-shadow:inset 3px 0 0 #c97a0a;color:#9a6208}
+      @media(max-width:1180px){.kpis{grid-template-columns:repeat(2,1fr)}}
+      @media(max-width:900px){.dash-topbar{padding:10px 14px;gap:10px}.dash-search{flex:1}.dash-search kbd{display:none}.dash-sector{display:none}.dash-primary span{display:none}.mapa-dia-detalhe .cols{grid-template-columns:1fr}.mapa-dia-detalhe .col{border-left:0;border-top:1px solid var(--line)}.mapa-cal .dia-cal{min-height:64px;padding:5px 4px}.mapa-cal .ev{font-size:0;height:7px;padding:0;border-radius:99px}}
+      @media(max-width:640px){.dash-avatar{display:none}.dash-icon{width:38px;height:38px}}
+      @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.card.kpi,.visao-kpi{padding:14px}.kpi .k-value,.visao-kpi .valor{font-size:25px}}
+      @media print{.dash-topbar{display:none!important}}
+
 </style>
   </head>
   <body>
@@ -2379,6 +2468,16 @@
       <aside class="sidebar" id="sidebar"></aside>
       <button type="button" class="side-tab" id="btnSidebarToggle" aria-controls="sidebar" aria-expanded="true" title="Recolher menu lateral (só ícones)" aria-label="Recolher menu lateral"></button>
       <main class="main">
+        <header class="dash-topbar" id="dashTopbar">
+          <div class="dash-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="dashSearch" type="search" placeholder="Buscar professor, turma, evento…" aria-label="Buscar professor, turma ou evento"><kbd>Ctrl K</kbd></div>
+          <div class="dash-top-actions">
+            <div class="dash-sector" id="dashSector"></div>
+            <button class="btn primary dash-primary" id="dashPrimary" type="button">+ <span id="dashPrimaryLabel">Nova delegação</span></button>
+            <button class="dash-icon" id="dashTheme" type="button" aria-label="Alternar tema claro e escuro" title="Tema"></button>
+            <button class="dash-icon" id="dashBell" type="button" aria-label="Atenções de jornada" title="Atenções de jornada"></button>
+            <div class="dash-avatar" id="dashAvatar" aria-hidden="true">CT</div>
+          </div>
+        </header>
         <section class="view" id="view-dashboard"></section>
         <section class="view" id="view-regencia"></section>
         <section class="view" id="view-setor-mapa"></section>
@@ -3307,7 +3406,7 @@
          clicar delega/edita com as conferências de jornada existentes.
          Indicadores por professor conforme o contrato: % em sala,
          % em planejamento, % em outras atividades. */
-      var secMap = { period: "mes", anchor: null, shift: "", teacher: "", classId: "", search: "" };
+      var secMap = { period: "mes", anchor: null, shift: "", teacher: "", classId: "", search: "", view: "calendario", selDay: null };
       function secLessonType(l) { return l.activity_type === "planejamento" || l.activity_type === "outra" ? l.activity_type : "aula"; }
       function secLessonTeacherId(l) {
         if (l.teacher_id) return l.teacher_id;
@@ -3338,6 +3437,26 @@
         return { startK: secKey(a), endK: secKey(b), days: days, label: label, todayK: secKey(now) };
       }
       function secMapShiftLabel(s) { return s === "manha" ? "Matutino" : s === "tarde" ? "Vespertino" : "Noturno"; }
+
+      function secFeriado(dateK) {
+        var y = parseInt(dateK.slice(0, 4), 10);
+        var fixos = { "01-01": "Confraternização Universal", "04-21": "Tiradentes", "05-01": "Dia do Trabalho", "09-07": "Independência", "10-12": "Nossa Senhora Aparecida", "11-02": "Finados", "11-15": "Proclamação da República", "12-25": "Natal" };
+        if (y >= 2024) fixos["11-20"] = "Dia Nacional de Zumbi e da Consciência Negra";
+        var md = dateK.slice(5);
+        if (fixos[md]) return fixos[md];
+        /* móveis pela Páscoa (Computus) */
+        var a = y % 19, bb = Math.floor(y / 100), c = y % 100, d = Math.floor(bb / 4), e = bb % 4,
+            f = Math.floor((bb + 8) / 25), g = Math.floor((bb - f + 1) / 3),
+            hh = (19 * a + bb - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+            l = (32 + 2 * e + 2 * i - hh - k) % 7, m = Math.floor((a + 11 * hh + 22 * l) / 451),
+            mes = Math.floor((hh + l - 7 * m + 114) / 31), dia = ((hh + l - 7 * m + 114) % 31) + 1;
+        var pascoa = new Date(y, mes - 1, dia);
+        function keyOff(off) { var x = new Date(pascoa); x.setDate(x.getDate() + off); return secKey(x); }
+        if (dateK === keyOff(-47)) return "Carnaval";
+        if (dateK === keyOff(-2)) return "Sexta-feira Santa";
+        if (dateK === keyOff(60)) return "Corpus Christi";
+        return null;
+      }
       function sectorMapHtml(D) {
         var r = secMapRange();
         var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
@@ -3486,6 +3605,9 @@
         /* Controles da prévia: navegação do período, segmentos de turno,
            professor, turma e busca (período/Hoje são recursos reais). */
         h += '<div class="mapa-controles">' +
+          '<div class="mapa-vista" role="group" aria-label="Vista do mapa">' +
+            '<button type="button" data-map-view="calendario" class="' + (secMap.view !== "grade" ? "ativo" : "") + '" aria-pressed="' + (secMap.view !== "grade") + '">Calendário</button>' +
+            '<button type="button" data-map-view="grade" class="' + (secMap.view === "grade" ? "ativo" : "") + '" aria-pressed="' + (secMap.view === "grade") + '">Grade</button></div>' +
           '<div class="mapa-mes-nav"><button type="button" id="mapPrev" aria-label="Período anterior">‹</button>' +
           '<span class="mes">' + esc(r.label) + '</span>' +
           '<button type="button" id="mapNext" aria-label="Próximo período">›</button></div>' +
@@ -3515,6 +3637,55 @@
           '<span class="item"><span class="quad" style="background:#e0def2"></span>Planejamento</span>' +
           '<span class="item"><span class="quad" style="background:#fff"></span>Livre</span>' +
           '<span class="dica">Clique numa célula para delegar ou editar aquele dia</span></div>';
+        if (secMap.view !== "grade") {
+          /* Calendário (prévia aprovada): mês do período, chips por tipo,
+             feriado com borda âmbar ★, detalhe do dia em M/V/N. */
+          var anchorD = secMap.anchor ? new Date(secMap.anchor + "T12:00:00") : new Date();
+          var y0 = anchorD.getFullYear(), m0 = anchorD.getMonth();
+          var first = new Date(y0, m0, 1), startCal = new Date(y0, m0, 1 - first.getDay());
+          var selDay = secMap.selDay || r.todayK;
+          h += '<div class="mapa-cal" role="grid" aria-label="Calendário do Mapa da Regência">';
+          ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].forEach(function (d) { h += '<div class="dow">' + d + '</div>'; });
+          for (var ci = 0; ci < 42; ci++) {
+            var cd = new Date(startCal); cd.setDate(startCal.getDate() + ci);
+            var ck = secKey(cd), fora = cd.getMonth() !== m0, fer = secFeriado(ck);
+            var doDia = filteredLessons.filter(function (l) { return l.lesson_date === ck; })
+              .sort(function (x, y) { return x.start_time < y.start_time ? -1 : 1; });
+            var clsCal = "dia-cal" + (fora ? " fora" : "") + ((cd.getDay() === 0 || cd.getDay() === 6) ? " fds" : "") +
+              (ck === r.todayK ? " hoje" : "") + (ck === selDay ? " sel" : "") + (fer ? " feriado" : "");
+            h += '<button type="button" class="' + clsCal + '" data-map-day="' + ck + '" aria-label="' + esc(secDate(ck)) + (fer ? " — feriado: " + esc(fer) : "") + '"><span class="n">' + cd.getDate() + '</span>';
+            if (fer) h += '<span class="ev ev-feriado">★ ' + esc(fer) + '</span>';
+            var maxEv = fer ? 2 : 3;
+            doDia.slice(0, maxEv).forEach(function (l) {
+              h += '<span class="ev ev-' + lessonTipo(l) + '">' + esc(lessonCodigo(l)) + '</span>';
+            });
+            if (doDia.length > maxEv) h += '<span class="mais">+' + (doDia.length - maxEv) + ' mais</span>';
+            h += '</button>';
+          }
+          h += '</div>';
+          var ferSel = secFeriado(selDay);
+          var aulasSel = filteredLessons.filter(function (l) { return l.lesson_date === selDay; })
+            .sort(function (x, y) { return x.start_time < y.start_time ? -1 : 1; });
+          h += '<div class="card mapa-dia-detalhe"><div class="card-head" style="padding:18px 20px 0"><div><h2>' + esc(secDate(selDay)) + '</h2>' +
+            (ferSel ? '<p class="small" style="margin:2px 0 0;color:#9a6208;font-weight:700">★ ' + esc(ferSel) + ' — feriado</p>' : '') +
+            '</div><button class="btn primary small" type="button" id="mapDelegateDay" style="margin-left:auto">+ Delegar neste dia</button></div><div class="cols">';
+          [["manha", "Matutino"], ["tarde", "Vespertino"], ["noite", "Noturno"]].forEach(function (sh) {
+            var lista = aulasSel.filter(function (l) { return secShiftOfTime(l.start_time) === sh[0]; });
+            h += '<div class="col"><h3>' + sh[1] + '</h3>';
+            if (!lista.length) h += '<p class="small">Sem delegações neste turno.</p>';
+            else h += '<ul>' + lista.map(function (l) {
+              var tid = secLessonTeacherId(l);
+              var t = D.teachers.filter(function (x) { return x.id === tid; })[0];
+              var u = ucById[l.uc_id];
+              return '<li><b>' + secTime(l.start_time) + '–' + secTime(l.end_time) + '</b> ' + esc(t ? t.name : "") +
+                '<span>' + esc(lessonCodigo(l)) + (u && secLessonType(l) === "aula" ? " · " + esc(u.name) : "") + (l.room ? " · " + esc(l.room) : "") + '</span></li>';
+            }).join("") + '</ul>';
+            h += '</div>';
+          });
+          h += '</div></div>';
+          h += sectorMapIndicatorsHtml(D, r, filteredLessons, ind);
+          return h;
+        }
         if (!D.teachers.length) {
           h += '<div class="card"><div class="empty"><b>Nenhum professor no setor</b>Vincule professores na página Professores para o mapa ganhar colunas.</div></div>';
           return h;
@@ -3546,10 +3717,11 @@
           if (dow === 6) rowCls.push("sabado");
           if (dow === 0) rowCls.push("domingo");
           if (dow === 1 && di > 0) rowCls.push("semana-nova");
+          var ferG = secFeriado(dateK); if (ferG) rowCls.push("feriado-row");
           var sem = d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
           h += '<tr class="' + rowCls.join(" ") + '"><th scope="row" class="mapa-day"><span class="dia">' +
             String(d.getDate()).padStart(2, "0") + '</span><span class="sem">' + esc(sem) + '</span>' +
-            (dateK === r.todayK ? '<span class="hoje-tag">HOJE</span>' : '') + '</th>' +
+            (dateK === r.todayK ? '<span class="hoje-tag">HOJE</span>' : '') + (ferG ? '<span title="Feriado: ' + esc(ferG) + '"> ★</span>' : '') + '</th>' +
             cols.map(function (col) {
               if (col.vazia) return '<td class="mapa-cell vazia"><div class="cel-in"></div></td>';
               var ls = cellLessons(dateK, col);
@@ -6779,6 +6951,12 @@
         b = document.getElementById("mapToday"); if (b) b.addEventListener("click", function () { secMap.anchor = null; mapRerender(); });
         b = document.getElementById("mapPeriod"); if (b) b.addEventListener("change", function (ev) { secMap.period = ev.currentTarget.value; mapRerender(); });
         el.querySelectorAll("[data-map-shift]").forEach(function (btn) { btn.addEventListener("click", function () { secMap.shift = btn.getAttribute("data-map-shift"); mapRerender(); }); });
+        el.querySelectorAll("[data-map-view]").forEach(function (btn) { btn.addEventListener("click", function () { secMap.view = btn.getAttribute("data-map-view"); mapRerender(); }); });
+        el.querySelectorAll("[data-map-day]").forEach(function (btn) { btn.addEventListener("click", function () { secMap.selDay = btn.getAttribute("data-map-day"); mapRerender(); }); });
+        b = document.getElementById("mapDelegateDay"); if (b) b.addEventListener("click", function () {
+          secMap.view = "grade"; mapRerender();
+          toast("Na grade, clique na célula do professor neste dia para delegar.");
+        });
         b = document.getElementById("mapLimpar"); if (b) b.addEventListener("click", function () {
           secMap.period = "mes"; secMap.anchor = null; secMap.shift = ""; secMap.teacher = ""; secMap.classId = ""; secMap.search = "";
           mapRerender(); toast("Filtros limpos — mapa inteiro de novo.");
@@ -8248,11 +8426,21 @@
         var confN = conflictTotal();
         var mode = navMode();
         var recolhida = appConfig.sidebar === "recolhida";
-        var html = '<div class="side-head"><div class="side-label">Controle de Turmas<small>e Professores</small></div></div>' + modeSelectorHtml() +
+        var html = '<div class="side-head"><span class="brand-mark" aria-hidden="true">CT</span><div class="side-label">Controle de Turmas<small>e Professores</small></div></div>' + modeSelectorHtml() +
           (mode === "usuario" ? '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' : "") +
           '<div class="side-nav">';
+        var NAV_GROUPS = { "setor-visao": "Setor", "setor-professores": "Pessoas", "setor-planos": "Currículo", "setor-tv": "Exibição", "dados": "Sistema", "admin": "Administração", "dashboard": "Painel", "turmas": "Cadastros" };
         NAV.filter(function (n) { return !n.modes || n.modes.indexOf(mode) !== -1; }).forEach(function (n) {
-          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '" data-tip="' + esc(n.label) + '" title="' + esc(n.label) + '" aria-label="' + esc(n.label) + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
+          if (NAV_GROUPS[n.id]) html += '<div class="nav-group">' + NAV_GROUPS[n.id] + '</div>';
+          var secBadge = "";
+          try {
+            if (typeof sectorData !== "undefined" && sectorData && !sectorData.error && typeof secCurrentSector === "function" && typeof secFiltered === "function") {
+              var _cur = secCurrentSector(); var _D = secFiltered(_cur ? _cur.id : null);
+              if (n.id === "setor-turmas" && _D.classes.length) secBadge = '<span class="badge">' + _D.classes.length + "</span>";
+              if (n.id === "setor-professores" && _D.teachers.length) secBadge = '<span class="badge">' + _D.teachers.length + "</span>";
+            }
+          } catch (e) {}
+          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '" data-tip="' + esc(n.label) + '" title="' + esc(n.label) + '" aria-label="' + esc(n.label) + '">' + icon(n.icon) + "<span>" + n.label + "</span>" + secBadge +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") +
             (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") +
             (n.id === "admin" && typeof authDB !== "undefined" && authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
@@ -8342,12 +8530,82 @@
         document.getElementById("btnInstall").addEventListener("click", installApp);
         var bgt = document.getElementById("btnGuideTop");
         if (bgt) bgt.addEventListener("click", function () { startTour(true); });
+        dashTopbarBind(); dashTopbarSync();
         var lo = document.getElementById("btnLogout"); if (lo) lo.addEventListener("click", function () {
           openModal("<h2>Sair da conta?</h2><div class='m-sub'>Seus dados ficam salvos na nuvem, na sua conta. Na próxima vez, entre com seu e-mail e senha para continuar de onde parou.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='outYes2'>Sair</button></div>");
           document.getElementById("outYes2").addEventListener("click", function () { closeModal(); authLogout(); toast("Você saiu. Até logo"); });
         });
       }
 
+
+      function dashTopbarSync() {
+        var sec = document.getElementById("dashSector");
+        if (sec) {
+          var nome = "", inst = "";
+          try {
+            if (typeof secCurrentSector === "function") { var c = secCurrentSector(); if (c) { nome = c.name || ""; inst = (typeof secInstName === "function") ? (secInstName(c.id) || "") : ""; } }
+          } catch (e) {}
+          sec.innerHTML = nome ? "<b>" + esc(nome) + "</b><span>" + esc(inst) + "</span>" : "";
+        }
+        var labels = { "setor-visao": "Nova delegação", "setor-mapa": "Delegar aula", "setor-turmas": "Nova turma", "setor-ucs": "Nova U.C.", "setor-professores": "Novo professor", "setor-planos": "Novo plano", "dashboard": "Nova aula", "agenda": "Nova aula", "turmas": "Nova turma", "professores": "Novo professor", "unidades": "Nova U.C." };
+        var lab = document.getElementById("dashPrimaryLabel");
+        if (lab) lab.textContent = labels[ui.view] || "Nova delegação";
+        var th = document.getElementById("dashTheme");
+        if (th) th.innerHTML = icon(appConfig.mode === "dark" ? "sun" : "moon", 19);
+        var bell = document.getElementById("dashBell");
+        if (bell) bell.innerHTML = icon("warn", 19) + ((alertCount() || conflictTotal()) ? '<span class="dot" aria-hidden="true"></span>' : "");
+        var av = document.getElementById("dashAvatar");
+        var au2 = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
+        var who2 = au2 || profile;
+        if (av && who2) { av.textContent = initials(who2.name || who2.email); av.title = who2.name || ""; }
+        var ds = document.getElementById("dashSearch");
+        if (ds && document.activeElement !== ds) {
+          var q = "";
+          try { if (typeof secMap !== "undefined" && navMode() === "io") q = secMap.search || ""; else q = ui.globalSearch || ""; } catch (e) { q = ui.globalSearch || ""; }
+          if (ds.value !== q) ds.value = q;
+        }
+      }
+      function dashTopbarBind() {
+        var ds = document.getElementById("dashSearch");
+        if (ds && !ds._bound) {
+          ds._bound = true;
+          ds.addEventListener("input", function (ev) {
+            var q = ev.currentTarget.value;
+            if (navMode() === "io" && typeof secMap !== "undefined") { secMap.search = q; ui.view = "setor-mapa"; render(); }
+            else { ui.globalSearch = q; ui.view = "busca"; render(); }
+            var n = document.getElementById("dashSearch");
+            if (n && document.activeElement !== n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} }
+          });
+        }
+        if (!window.__dashCtrlK) {
+          window.__dashCtrlK = true;
+          document.addEventListener("keydown", function (ev) {
+            if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === "k") { ev.preventDefault(); var n = document.getElementById("dashSearch"); if (n) { n.focus(); n.select(); } }
+          });
+        }
+        var pr = document.getElementById("dashPrimary");
+        if (pr && !pr._bound) {
+          pr._bound = true;
+          pr.addEventListener("click", function () {
+            var clickId = { "setor-turmas": "secClassNew", "setor-professores": "secTeacherNew", "setor-planos": "secPlanNew" }[ui.view];
+            if (clickId && document.getElementById(clickId)) { document.getElementById(clickId).click(); return; }
+            if (ui.view === "setor-ucs") { var nb = document.querySelector("[data-sec-uc-new]"); if (nb) { nb.click(); return; } ui.view = "setor-turmas"; render(); return; }
+            if (ui.view === "setor-mapa") { var cell = document.querySelector("[data-map-cell]"); if (cell) { cell.click(); return; } }
+            if (navMode() === "io") { ui.view = "setor-mapa"; render(); window.scrollTo(0, 0); toast("Clique numa célula do Mapa para delegar naquele dia."); return; }
+            ui.view = "agenda"; render(); window.scrollTo(0, 0);
+          });
+        }
+        var th = document.getElementById("dashTheme");
+        if (th && !th._bound) { th._bound = true; th.addEventListener("click", function () { var b = document.getElementById("btnTheme"); if (b) b.click(); }); }
+        var bell = document.getElementById("dashBell");
+        if (bell && !bell._bound) {
+          bell._bound = true;
+          bell.addEventListener("click", function () {
+            if (navMode() === "io") { ui.view = "setor-mapa"; render(); setTimeout(function () { var a = document.getElementById("mapAttentions"); if (a) a.click(); }, 60); }
+            else { ui.view = "conflitos"; render(); window.scrollTo(0, 0); }
+          });
+        }
+      }
       function toast(msg) {
         var t = document.getElementById("toast");
         t.textContent = msg; t.classList.add("show");
