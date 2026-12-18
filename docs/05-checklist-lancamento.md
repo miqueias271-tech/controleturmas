@@ -13,7 +13,7 @@ Repetir a cada recurso novo, antes de publicar — nas duas versões
 - [x] Nenhum segredo no repo; build aborta se `service_role` aparecer — `build_cloud.py`
 - [x] Cabeçalhos de segurança publicados e conferidos ao vivo — `_headers`
 - [x] Escape de HTML, inclusive backup importado — fonte standalone
-- [ ] supabase-js de CDN com versão fixa + SRI — `build_cloud.py`
+- [x] supabase-js de CDN com versão fixa + SRI — `build_cloud.py` (feito, conferido 18/12/2026)
 - [!] Schema versionado consolidado (guard + A1/A2) — `supabase-schema.sql`
 - [ ] Limite de tamanho de `app_data` — banco
 - [!] Exclusão de conta sem deixar `app_data` órfão — banco/admin
@@ -74,3 +74,29 @@ Repetir a cada recurso novo, antes de publicar — nas duas versões
   botão de contrato; conferência anterior mantida).
 - [x] Rollback registrado: commit d19d3ef (cliente anterior) em
   `workspace/cloud-build/rollback-d19d3ef/`.
+
+## Planos de Curso / Painel TV / mini calendário (17/12/2026)
+- [x] Rodar `docs/supabase-plano-de-curso.sql` e conferir os dois planos
+  semeados (Eletrotécnica 2022.0, Eletromecânica 2023.0).
+- [ ] Criar turma a partir de um plano, dividir uma U.C. entre dois
+  professores e conferir a soma das horas (teste do Seik pendente).
+- [x] Painel TV em nova guia com sessão viva, só Dia, turno pelo relógio.
+- [ ] Testar Painel TV em tela cheia na TV/computador do setor.
+- [x] Relatório e Cronograma PDF abrindo em nova guia (Imprimir/Fechar).
+- [ ] Testar mini calendário logado (marcar dias, feriados, impedidos).
+- [x] Seeds de teste fictícios carregados para escala — **zerar tudo**
+  antes do uso real.
+
+## Lote das habilidades (18/12/2026)
+- [x] supabase-js com versão fixa + SRI — `build_cloud.py`
+- [x] CSV sem injeção de fórmula (`secCsvQ`/`q`) — camada de nuvem
+- [x] Logout zera dados do setor/contas em memória e para timers da TV
+- [x] Contraste do tema escuro por tokens, foco âmbar na sidebar,
+  números tabulares, alvos I.O. de 40px, placeholders genéricos
+- [x] Toast `role=status`, regiões roláveis focáveis (Mapa/Professores/
+  Turmas/Planos), foco inicial no Cancelar em confirmação destrutiva
+- [x] Aba Recolher na divisão da sidebar; Guia de uso no menu lateral
+- [ ] Rodar `docs/supabase-endurecimento-io.sql` no SQL Editor (ler
+  riscos/testes no arquivo; conferir duplicados de Evento antes) e
+  simular: desvinculado não lê, bloqueado não lê, segundo professor lê,
+  I.O. não troca e-mail/user_id, Evento duplicado recusado.

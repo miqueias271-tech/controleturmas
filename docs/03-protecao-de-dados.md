@@ -68,3 +68,28 @@ relatórios CSV gerados pelo próprio I.O./administrador.
 ## Evento da turma (2026-12-15)
 `sector_classes.evento` guarda o número do Evento da turma, dado
 administrativo do setor sob a mesma RLS das demais colunas da turma.
+
+## Planos de Curso e divisão de U.C. (2026-12-17)
+
+`course_plans`, `plan_modules` e `plan_ucs` guardam o itinerário do curso
+(nome, tipo, versão, CBO, área/eixo, módulos, U.C.s com carga e objetivo)
+— dado curricular do setor, sem dado pessoal. `sector_classes.plan_id`
+liga a turma ao plano de origem; `sector_ucs` guarda a U.C. do plano, a
+carga do plano × adotada e a divisão entre dois professores
+(`teacher2_id`, `teacher_hours`, `teacher2_hours`). Leitura/escrita só do
+I.O. do setor e do administrador; o professor lê a própria regência como
+antes (a leitura do segundo professor entra com o SQL de endurecimento
+de 18/12, ainda não rodado).
+
+## Painel TV, exports e seeds de teste (2026-12-17/18)
+
+- O Painel TV exibe, numa TV do setor, nome do professor, turma, sala e
+  horário do turno atual — os mesmos dados da regência, na sessão logada
+  do I.O./admin, sem link público. É exibição interna: quem posiciona a
+  TV decide quem vê a tela.
+- Relatório da Visão geral e Cronograma PDF são gerados no navegador e
+  abertos em nova guia para imprimir; CSVs do setor agora neutralizam
+  injeção de fórmula de planilha (18/12).
+- Os seeds carregados para teste de escala (professores, turmas, U.C.s e
+  aulas) são **fictícios** e serão zerados antes do uso real; placeholders
+  de formulário não usam mais siglas de turmas reais (18/12).

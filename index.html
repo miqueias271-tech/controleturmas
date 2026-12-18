@@ -267,8 +267,8 @@
       .mapa-table col.col-prof { width: 96px; }
       .mapa-table col.col-vazia { width: 150px; }
       .mapa-table th.vazia .nome { color: var(--muted); font-weight: 600; font-size: 12px; }
-      td.mapa-cell.vazia { background: #faf5e9; cursor: default; }
-      .mapa-table th, .mapa-table td { border-bottom: 1px solid #eee5d0; border-right: 1px solid #f0e8d5; padding: 0; }
+      td.mapa-cell.vazia { background: var(--surface-2); cursor: default; }
+      .mapa-table th, .mapa-table td { border-bottom: 1px solid var(--line-2, #eee5d0); border-right: 1px solid var(--line-2, #eee5d0); padding: 0; }
       .mapa-table thead th { position: sticky; background: var(--surface); z-index: 3; }
       .mapa-table tr.mapa-shifts th { top: 0; height: 34px; font-family: "Archivo", sans-serif; font-size: 12.5px; letter-spacing: .09em; text-transform: uppercase; text-align: center; color: #fff; border-right: 1px solid rgba(255,255,255,.25); }
       .mapa-table tr.mapa-shifts th.mat { background: #2e7d6b; }
@@ -280,7 +280,7 @@
       .mapa-table tr.mapa-names th .contrato { font-size: 11px; color: var(--muted); font-weight: 600; }
       .mapa-day { text-align: left; font-weight: 400; position: sticky; left: 0; background: var(--surface); z-index: 2; min-width: 92px; width: 92px; padding: 7px 10px !important; white-space: nowrap; }
       thead .mapa-day { z-index: 4; }
-      .mapa-day .dia { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 15px; }
+      .mapa-day .dia { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
       .mapa-day .sem { color: var(--muted); font-size: 12px; text-transform: capitalize; margin-left: 5px; }
       .mapa-day .hoje-tag { display: inline-block; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; letter-spacing: .05em; }
       .mapa-table tr.hoje td { background: #fbf3da; }
@@ -312,13 +312,13 @@
       .mapa-ind .nome { font-weight: 700; font-size: 15px; }
       .mapa-ind .contrato { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 99px; padding: 2px 9px; white-space: nowrap; }
       .mapa-ind .turnos-prof { font-size: 12px; color: var(--muted); margin-top: 1px; }
-      .mapa-ind .barra { display: flex; height: 9px; background: #eee5d0; border-radius: 99px; margin: 12px 0 6px; overflow: hidden; }
+      .mapa-ind .barra { display: flex; height: 9px; background: var(--line-2, #eee5d0); border-radius: 99px; margin: 12px 0 6px; overflow: hidden; }
       .mapa-ind .barra i { display: block; height: 100%; }
       .mapa-ind .barra-rot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
       .mapa-ind .barra-rot strong { color: var(--ink); }
       .mapa-ind .dist { font-size: 12px; color: var(--muted); margin-top: 6px; }
       .mapa-ind .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; text-align: center; }
-      .mapa-ind .nums div { background: #faf5e9; border-radius: 9px; padding: 7px 2px; }
+      .mapa-ind .nums div { background: var(--surface-2); border-radius: 9px; padding: 7px 2px; }
       .mapa-ind .nums b { display: block; font-family: "Archivo", sans-serif; font-size: 15px; }
       .mapa-ind .nums span { font-size: 10.5px; color: var(--muted); font-weight: 600; line-height: 1.15; display: block; }
       .mapa-ind .selo { margin-top: 11px; font-size: 12px; font-weight: 700; border-radius: 8px; padding: 6px 9px; text-align: center; }
@@ -533,13 +533,13 @@
       .ucs-results span { font-size: 12px; color: var(--muted); white-space: nowrap; }
       .ucs-results .none { padding: 12px 14px; color: var(--muted); font-size: 13.5px; }
       .ucs-seg { display: flex; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 11px; padding: 3px; flex-wrap: wrap; }
-      .ucs-seg button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); min-height: 38px; cursor: pointer; font-family: inherit; }
+      .ucs-seg button { background: none; border: 0; padding: 8px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); min-height: 40px; cursor: pointer; font-family: inherit; }
       .ucs-seg button.on { background: #0a3833; color: #fff; }
       .ucs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
-      .sec-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+      .sec-pager { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; font-variant-numeric: tabular-nums; }
       .sec-pager-ctl { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
       .sec-pager-ctl label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-      .sec-pager-ctl select { min-height: 36px; }
+      .sec-pager-ctl select { min-height: 40px; }
       .sec-pager .btn[disabled] { opacity: .45; cursor: default; }
 
       /* Professores do setor em tabela estilo Excel: linha selecionável,
@@ -554,6 +554,7 @@
       .plan-table tbody tr { cursor: pointer; }
       .plan-table tbody tr:hover { background: rgba(14,116,100,.05); }
       .plan-table tbody tr.sel { background: rgba(14,116,100,.10); box-shadow: inset 3px 0 0 var(--accent, #0e7464); }
+      .plan-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
       .plan-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
       .plan-name { font-weight: 800; }
       .plan-sub { color: var(--muted); font-size: 12.5px; }
@@ -566,7 +567,7 @@
       .plan-bar i { display: block; height: 100%; background: #2e8b74; border-radius: 99px; }
       .plan-uc { display: flex; justify-content: space-between; gap: 14px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
       .plan-uc:last-child { border-bottom: 0; }
-      .plan-uc-h { font-weight: 800; text-align: right; white-space: nowrap; }
+      .plan-uc-h { font-weight: 800; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
       .plan-uc-h small { display: block; font-weight: 500; color: var(--muted); font-size: 11.5px; }
       .plan-obj summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
       .plan-obj div { color: var(--muted); font-size: 13px; margin-top: 4px; max-width: 720px; }
@@ -619,10 +620,10 @@
       .ucs-tcard .room { color: var(--muted); font-size: 13px; margin-top: 2px; }
       .ucs-tmeta { display: flex; gap: 18px; margin: 15px 0 10px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
       .ucs-tmeta b { color: var(--ink); font-family: "IBM Plex Mono", monospace; font-weight: 600; }
-      .ucs-bar { height: 8px; background: #eee5d0; border-radius: 99px; overflow: hidden; }
+      .ucs-bar { height: 8px; background: var(--line-2, #eee5d0); border-radius: 99px; overflow: hidden; }
       .ucs-bar i { display: block; height: 100%; background: #0a3833; border-radius: 99px; }
       .ucs-bar i.full { background: #1e7a55; }
-      .ucs-bar-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-top: 7px; }
+      .ucs-bar-label { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin-top: 7px; font-variant-numeric: tabular-nums; }
       .ucs-bar-label b { color: var(--ink); }
       .ucs-alert { display: flex; gap: 8px; align-items: center; background: #f9e3dd; color: #b3402e; font-size: 13px; font-weight: 600; border-radius: 9px; padding: 8px 11px; margin-top: 13px; }
       .ucs-open-hint { margin-top: 14px; font-size: 13px; font-weight: 700; color: #0a3833; display: flex; align-items: center; gap: 6px; }
@@ -655,7 +656,7 @@
       .ucs-stat .sv small { color: var(--muted); font-family: "Public Sans", sans-serif; font-size: 12.5px; }
       .ucs-uc .ucs-bar { margin-top: 10px; }
       .ucs-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px; border-top: 1px solid var(--line); padding-top: 14px; }
-      .ucs-act { border: 1px solid var(--line-strong); background: #fff; border-radius: 9px; padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 38px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .ucs-act { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 9px; padding: 8px 14px; font-size: 13px; font-weight: 600; min-height: 40px; color: var(--ink); font-family: inherit; cursor: pointer; }
       .ucs-act:hover { border-color: #0a3833; color: #0a3833; }
       .ucs-act.primary { background: #0a3833; border-color: #0a3833; color: #fff; }
       .ucs-act.primary:hover { background: #0e463f; }
@@ -711,7 +712,7 @@
       .visao-turno-linha:last-child { margin-bottom: 2px; }
       .visao-turno-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
       .visao-turno-topo span { color: var(--muted); font-size: 12.5px; }
-      .visao-barra { height: 14px; background: #efe7d3; border-radius: 99px; overflow: hidden; }
+      .visao-barra { height: 14px; background: var(--line-2, #eee5d0); border-radius: 99px; overflow: hidden; }
       .visao-barra i { display: block; height: 100%; border-radius: 99px; transition: width .45s ease; }
       .visao-barra .b-mat { background: #2e7d6b; } .visao-barra .b-ves { background: #e8a33d; } .visao-barra .b-not { background: #3d4e8f; }
       .visao-legenda { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 12.5px; color: var(--muted); }
@@ -727,14 +728,14 @@
       .visao-donut-legenda { font-size: 13.5px; display: flex; flex-direction: column; gap: 9px; }
       .visao-donut-legenda i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; margin-right: 8px; vertical-align: -1px; }
       .visao-donut-legenda b { font-family: "IBM Plex Mono", monospace; font-weight: 600; }
-      .visao-prof { display: grid; grid-template-columns: 200px 1fr 150px; gap: 16px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee3cb; padding: 13px 4px; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .visao-prof { display: grid; grid-template-columns: 200px 1fr 150px; gap: 16px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line-2, #eee5d0); padding: 13px 4px; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
       .visao-prof:first-of-type { border-top: 0; }
-      .visao-prof:hover { background: #faf4e3; }
+      .visao-prof:hover { background: var(--surface-2); }
       .visao-prof-quem { display: flex; gap: 11px; align-items: center; min-width: 0; }
       .visao-prof-quem .avatar { width: 38px; height: 38px; border-radius: 50%; background: #cfe6dd; color: #0f4c46; display: grid; place-items: center; font-weight: 800; font-size: 13px; flex: 0 0 38px; }
       .visao-prof-quem b { display: block; font-size: 14.5px; }
       .visao-prof-quem span span { font-size: 12.5px; color: var(--muted); }
-      .visao-pilha { display: flex; height: 16px; border-radius: 99px; overflow: hidden; background: #efe7d3; }
+      .visao-pilha { display: flex; height: 16px; border-radius: 99px; overflow: hidden; background: var(--line-2, #eee5d0); }
       .visao-pilha i { display: block; height: 100%; }
       .visao-pilha .p-sala { background: #2e7d6b; } .visao-pilha .p-plan { background: #8f8cc9; } .visao-pilha .p-outras { background: #d98a94; }
       .visao-prof-nums { display: block; font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
@@ -745,9 +746,9 @@
       .visao-selo.baixo { background: #f7e3ba; color: #6d4705; }
       .visao-selo.alto { background: #f9e2df; color: #b3261e; }
       .visao-prof-meta small { display: block; color: var(--muted); font-size: 12px; margin-top: 5px; line-height: 1.4; }
-      .visao-atencao { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee3cb; padding: 13px 4px; align-items: flex-start; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .visao-atencao { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line-2, #eee5d0); padding: 13px 4px; align-items: flex-start; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
       .visao-atencao:first-of-type { border-top: 0; }
-      .visao-atencao:hover { background: #faf4e3; }
+      .visao-atencao:hover { background: var(--surface-2); }
       .visao-at-icone { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: 0 0 34px; font-weight: 800; }
       .visao-at-vermelho { background: #f9e2df; color: #b3261e; }
       .visao-at-ambar { background: #f7e3ba; color: #6d4705; }
@@ -765,7 +766,7 @@
       .sec-att-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
       .visao-atencao .txt { color: var(--muted); font-size: 13px; line-height: 1.45; display: block; margin-top: 2px; }
       .visao-vazio { color: var(--muted); font-size: 14px; padding: 10px 0; line-height: 1.5; }
-      .visao-aula-linha { display: flex; gap: 14px; padding: 11px 4px; border-top: 1px solid #eee3cb; align-items: center; }
+      .visao-aula-linha { display: flex; gap: 14px; padding: 11px 4px; border-top: 1px solid var(--line-2, #eee5d0); align-items: center; }
       .visao-aula-linha:first-of-type { border-top: 0; }
       .visao-aula-data { text-align: center; flex: 0 0 46px; background: #dcebe4; border-radius: 10px; padding: 6px 0; }
       .visao-aula-data b { font-family: "Archivo", sans-serif; font-size: 17px; display: block; line-height: 1.1; color: #0f4c46; }
@@ -773,9 +774,9 @@
       .visao-aula-linha .tit { font-size: 14.5px; font-weight: 700; display: block; }
       .visao-aula-linha .det { color: var(--muted); font-size: 13px; }
       .visao-aula-hora { margin-left: auto; font-family: "IBM Plex Mono", monospace; font-size: 13px; font-weight: 600; color: #0f4c46; white-space: nowrap; }
-      .visao-turma-linha { display: grid; grid-template-columns: 92px 1fr 150px; gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee3cb; padding: 12px 4px; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
+      .visao-turma-linha { display: grid; grid-template-columns: 92px 1fr 150px; gap: 14px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line-2, #eee5d0); padding: 12px 4px; border-radius: 8px; min-height: 44px; color: var(--ink); font-family: inherit; cursor: pointer; }
       .visao-turma-linha:first-of-type { border-top: 0; }
-      .visao-turma-linha:hover { background: #faf4e3; }
+      .visao-turma-linha:hover { background: var(--surface-2); }
       .visao-turma-linha .cod { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 15px; overflow-wrap: anywhere; }
       .visao-turma-linha .cod small { display: block; font-family: "Public Sans", sans-serif; font-weight: 600; color: var(--muted); font-size: 12px; }
       .visao-turma-linha .nums { text-align: right; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
@@ -837,7 +838,7 @@
         .sec-form .linha.tipo-uc, .sec-form .linha.tempos, .sec-form .linha.duas { grid-template-columns: 1fr; }
       }
       .mode-switch { display: flex; gap: 4px; margin: 2px 12px 12px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2, rgba(0,0,0,.04)); }
-      .mode-switch button { flex: 1; min-height: 38px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
+      .mode-switch button { flex: 1; min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 6px 4px; }
       .mode-switch button.active { background: var(--accent, #0c7a5c); color: #fff; }
       .mode-switch button:focus-visible { outline: 2px solid var(--accent, #0c7a5c); outline-offset: 2px; }
       .modal .mode-switch, .mode-switch.in-modal { margin: 0 0 14px; }
@@ -1502,7 +1503,7 @@
       :root[data-theme="regencia"] .side-label { font-family: "Archivo", sans-serif; font-weight: 800; font-size: 17px; line-height: 1.25; color: #e9f2ec; padding: 0; }
       :root[data-theme="regencia"] .side-label small { display: block; font-family: "Public Sans", sans-serif; font-weight: 500; font-size: 12px; color: #a9c6ba; margin-top: 3px; }
       :root[data-theme="regencia"] .mode-switch { margin: 0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 3px; gap: 3px; }
-      :root[data-theme="regencia"] .mode-switch button { color: #c4d9cf; border-radius: 7px; font-size: 12.5px; font-weight: 600; padding: 6px 2px; min-height: 34px; }
+      :root[data-theme="regencia"] .mode-switch button { color: #c4d9cf; border-radius: 7px; font-size: 12.5px; font-weight: 600; padding: 6px 2px; min-height: 40px; }
       :root[data-theme="regencia"] .mode-switch button.active { background: #f6f1e5; color: #0a3833; }
       :root[data-theme="regencia"] .side-nav { gap: 4px; }
       :root[data-theme="regencia"] .nav-btn { gap: 8px; border-radius: 10px; padding: 10px 12px; font-family: "Public Sans", sans-serif; font-weight: 600; font-size: 13.5px; color: #d7e7de; min-height: 0; }
@@ -1527,10 +1528,10 @@
       /* Cabeçalho de página, botões e cards da prévia */
       :root[data-theme="regencia"] .page-head { align-items: flex-end; gap: 14px; margin-bottom: 16px; }
       :root[data-theme="regencia"] .page-head h1 { font-size: 27px; font-weight: 800; }
-      :root[data-theme="regencia"] .page-head .sub { color: #5c6d68; font-size: 14px; margin-top: 4px; max-width: 640px; }
+      :root[data-theme="regencia"] .page-head .sub { color: var(--muted); font-size: 14px; margin-top: 4px; max-width: 640px; }
       :root[data-theme="regencia"] .page-head .setor-bloco { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-      :root[data-theme="regencia"] .page-head .setor-info { text-align: right; font-size: 13.5px; color: #5c6d68; line-height: 1.35; }
-      :root[data-theme="regencia"] .page-head .setor-info strong { display: block; color: #1d2b28; font-size: 16px; font-family: "Archivo", sans-serif; }
+      :root[data-theme="regencia"] .page-head .setor-info { text-align: right; font-size: 13.5px; color: var(--muted); line-height: 1.35; }
+      :root[data-theme="regencia"] .page-head .setor-info strong { display: block; color: var(--ink); font-size: 16px; font-family: "Archivo", sans-serif; }
       :root[data-theme="regencia"] .btn { border: 1px solid #d3c8ab; background: #fffdf7; color: #1d2b28; border-radius: 10px; padding: 8px 14px; font-weight: 600; font-size: 13.5px; font-family: "Public Sans", sans-serif; min-height: 38px; }
       :root[data-theme="regencia"] .btn:hover { border-color: #0f4c46; background: #fffdf7; }
       :root[data-theme="regencia"] .btn.primary { background: #0f4c46; border-color: #0f4c46; color: #fff; }
@@ -1539,9 +1540,9 @@
       :root[data-theme="regencia"] .card { box-shadow: none; }
       :root[data-theme="regencia"] .kpis { gap: 12px; margin-bottom: 18px; }
       :root[data-theme="regencia"] .kpi { text-align: left; align-items: flex-start; padding: 14px 16px; }
-      :root[data-theme="regencia"] .kpi .k-label { order: 1; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #5c6d68; margin-top: 0; }
-      :root[data-theme="regencia"] .kpi .k-value { order: 2; font-size: 28px; color: #1d2b28; margin-top: 2px; }
-      :root[data-theme="regencia"] .kpi .k-hint { order: 3; font-size: 12.5px; color: #5c6d68; }
+      :root[data-theme="regencia"] .kpi .k-label { order: 1; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 0; }
+      :root[data-theme="regencia"] .kpi .k-value { order: 2; font-size: 28px; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+      :root[data-theme="regencia"] .kpi .k-hint { order: 3; font-size: 12.5px; color: var(--muted); }
       :root[data-theme="regencia"] .kpi.alerta .k-value { color: #b97a12; }
 
       /* Regência escuro: mesmo desenho, paleta noturna petróleo. Vale com
@@ -1612,8 +1613,42 @@
         :root[data-sidebar="recolhida"] .side-foot-row { flex-direction: column; }
         :root[data-sidebar="recolhida"] .side-foot button { justify-content: center; font-size: 0; gap: 0; padding: 9px 0; }
         :root[data-sidebar="recolhida"] .side-foot button svg { width: 18px; height: 18px; }
-        :root[data-sidebar="recolhida"] #btnGuideTop { font-size: 15px; }
       }
+      /* Foco visível âmbar sobre fundo petróleo (sidebar e cabeçalho da
+         turma): o anel petróleo sumia no escuro. */
+      .sidebar :focus-visible, .ucs-turma-head :focus-visible, .side-tab:focus-visible {
+        outline: 3px solid #e8b64c; outline-offset: 2px;
+      }
+      /* Aba Recolher/Expandir no meio da divisão entre a sidebar e a
+         área de trabalho (pedido do Seik): metade sobre cada lado, seta
+         indicando a direção, tooltip e teclado (botão de verdade).
+         --sidebar-w acompanha os breakpoints da grade. Só no computador;
+         no celular a sidebar não existe e a aba some. */
+      :root { --sidebar-w: 300px; }
+      @media (min-width: 761px) {
+        :root[data-theme="regencia"] { --sidebar-w: 288px; }
+      }
+      @media (min-width: 761px) and (max-width: 1440px) {
+        :root[data-theme="regencia"] { --sidebar-w: 248px; }
+      }
+      @media (min-width: 761px) {
+        :root[data-sidebar="recolhida"] { --sidebar-w: 72px; }
+      }
+      .side-tab {
+        position: fixed; top: 50%; transform: translateY(-50%);
+        left: calc(var(--sidebar-w) - 11px); z-index: 60;
+        width: 22px; height: 64px; padding: 0;
+        display: grid; place-items: center;
+        background: #0a3833; color: #e9f2ec;
+        border: 1px solid rgba(255,255,255,.28); border-radius: 10px;
+        box-shadow: 0 4px 14px rgba(0,0,0,.28); cursor: pointer;
+        transition: left .18s ease, background .15s ease;
+      }
+      .side-tab:hover { background: #0e463f; }
+      .side-tab svg { width: 15px; height: 15px; }
+      @media (max-width: 760px) { .side-tab { display: none; } }
+      body.auth-locked .side-tab, body.tv-mode .side-tab { display: none; }
+      @media print { .side-tab { display: none !important; } }
       .side-collapse-btn { align-self: flex-end; }
       .side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
       .side-head .side-label { min-width: 0; }
@@ -2279,7 +2314,6 @@
 
       /* ===== guia de primeiro acesso (tour) ===== */
       .side-foot-row #btnInstall { flex: 1.35; }
-      .side-foot-row #btnGuideTop { flex: 0 0 42px; font-weight: 900; justify-content: center; }
       .tour-block { position: fixed; inset: 0; z-index: 140; background: transparent; }
       .tour-spot { position: fixed; z-index: 141; border: 3px solid var(--accent); border-radius: 16px; pointer-events: none;
         box-shadow: 0 0 0 9999px rgba(10, 26, 22, .55), 0 0 0 6px rgba(45, 212, 191, .30); transition: all .35s ease; animation: tourPulse 1.6s ease-in-out infinite; }
@@ -2321,6 +2355,7 @@
     <div class="auth-gate" id="authGate" aria-label="Acesso ao Controle de Turmas e Professores"></div>
     <div class="app">
       <aside class="sidebar" id="sidebar"></aside>
+      <button type="button" class="side-tab" id="btnSidebarToggle" aria-controls="sidebar" aria-expanded="true" title="Recolher menu lateral (só ícones)" aria-label="Recolher menu lateral"></button>
       <main class="main">
         <section class="view" id="view-dashboard"></section>
         <section class="view" id="view-regencia"></section>
@@ -2351,7 +2386,7 @@
     <div class="modal-back" id="modalBack">
       <div class="modal" id="modalBox" role="dialog" aria-modal="true"></div>
     </div>
-    <div class="toast" id="toast"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div class="undo-toast" id="undoToast"><span id="undoText"></span><button id="undoBtn" type="button">Desfazer</button></div>
     <input type="file" class="file-input" id="importFile" accept="application/json,.json" />
 
@@ -3469,7 +3504,7 @@
         var shiftCounts = { manha: 0, tarde: 0, noite: 0 };
         cols.forEach(function (c) { shiftCounts[c.shift]++; });
         var shiftCls = { manha: "mat", tarde: "vesp", noite: "not" };
-        h += '<div class="mapa-wrap"><table class="mapa-table"><caption class="sr-only">Mapa da Regência: dias nas linhas, professores por turno nas colunas. Clique numa célula para delegar ou editar.</caption><colgroup><col class="col-dia">' +
+        h += '<div class="mapa-wrap" tabindex="0" role="region" aria-label="Mapa da Regência — grade de dias por professor"><table class="mapa-table"><caption class="sr-only">Mapa da Regência: dias nas linhas, professores por turno nas colunas. Clique numa célula para delegar ou editar.</caption><colgroup><col class="col-dia">' +
           cols.map(function (c) { return '<col class="' + (c.vazia ? "col-vazia" : "col-prof") + '">'; }).join("") +
           '</colgroup><thead><tr class="mapa-shifts"><th class="canto mapa-day" scope="col">Dia</th>' +
           ["manha", "tarde", "noite"].filter(function (s) { return shiftCounts[s]; }).map(function (s) {
@@ -3680,6 +3715,12 @@
       function authLogout() {
         if (profile && profile.email) storeSnapshot(profile.email, state);
         if (sessionGuardTimer) { clearInterval(sessionGuardTimer); sessionGuardTimer = null; }
+        /* Nada do setor nem das contas fica em memória após sair (PC
+           compartilhado) e o Painel TV para de atualizar. */
+        if (typeof tvStopTimers === "function") tvStopTimers();
+        if (cloudSaveTimer) { clearTimeout(cloudSaveTimer); cloudSaveTimer = null; }
+        sectorData = null;
+        authDB.users = [];
         try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (e) {}
         cloudProfile = null; cloudSessionEmail = null;
         if (supa) { supa.auth.signOut().then(function () {}).catch(function () {}); }
@@ -4529,6 +4570,7 @@
           search: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4-4"/>',
           eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
           tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/>',
+          help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.6v1.2"/><path d="M12 17.2v.3"/>',
           eyeOff: '<path d="M4 4l16 16"/><path d="M10.6 6.1c.5-.1.9-.1 1.4-.1 6 0 9.5 6 9.5 6a17.4 17.4 0 0 1-3.2 3.5M6.6 8.3A16.6 16.6 0 0 0 2.5 12S6 18.5 12 18.5c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'
         };
         return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || "") + "</svg>";
@@ -4907,7 +4949,7 @@
         a.download = nome; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
       }
-      function secCsvQ(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+      function secCsvQ(v) { var t = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
       function secCsvNum(v) { return v == null ? "" : String(Math.round(Number(v) * 10) / 10).replace(".", ","); }
       function sectorReportTurmasCsv(D) {
         var lines = [["Turma", "Evento", "Tipo de curso", "Turno", "Início", "Término", "Situação", "U.C.s", "Carga das U.C.s (h)", "Delegado (h)"].map(secCsvQ).join(";")];
@@ -5183,7 +5225,7 @@
       function sectorExportCsv(D) {
         var cyc = secCycle();
         var ucById = {}; D.ucs.forEach(function (u) { ucById[u.id] = u; });
-        function q(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+        function q(v) { var t = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }
         function num(v) { return String(Math.round(v * 10) / 10).replace(".", ","); }
         var lines = [["Professor", "E-mail", "Vínculo", "Conta vinculada", "U.C.s delegadas", "Carga delegada (h)", "Horas agendadas no ciclo (h)", "Horas cumpridas no ciclo (h)", "Faltam agendar (h)", "Ciclo início", "Ciclo fim"].map(q).join(";")];
         D.teachers.forEach(function (t) {
@@ -5966,7 +6008,7 @@
           '<button class="btn" id="secPlanNewClass"' + dis + ">Nova turma deste plano</button>" +
           '<button class="btn" id="secPlanEdit"' + dis + ">Editar</button>" +
           '<button class="btn" id="secPlanNewVersion"' + dis + ">Nova versão</button></div>";
-        h += '<div class="plan-sheet"><table class="plan-table"><thead><tr><th>Plano de Curso</th><th>Tipo</th><th class="num">Versão</th><th class="num">CBO</th><th class="num">Módulos</th><th class="num">U.C.s</th><th class="num">Carga total</th><th>Situação</th></tr></thead><tbody>' +
+        h += '<div class="plan-sheet" tabindex="0" role="region" aria-label="Planos de Curso do setor"><table class="plan-table"><caption class="sr-only">Planos de Curso do setor — selecione uma linha para usar as ações acima</caption><thead><tr><th scope="col">Plano de Curso</th><th scope="col">Tipo</th><th scope="col" class="num">Versão</th><th scope="col" class="num">CBO</th><th scope="col" class="num">Módulos</th><th scope="col" class="num">U.C.s</th><th scope="col" class="num">Carga total</th><th scope="col">Situação</th></tr></thead><tbody>' +
           (lista.length ? lista.map(function (p) {
             return '<tr data-sec-plan-sel="' + p.id + '" tabindex="0" aria-selected="' + (p.id === secPlan.sel) + '" class="' + (p.id === secPlan.sel ? "sel" : "") + '">' +
               '<td><span class="plan-name">' + esc(p.name) + '</span><div class="plan-sub">' + esc(p.area || "") + (p.exit_label ? " · " + esc(p.exit_label) : "") + "</div></td>" +
@@ -6037,7 +6079,7 @@
           '<div class="card-sub">Versão ' + esc(p.version_label || "—") + " · " + ucs.length + " U.C.s nascem prontas, agrupadas por módulo. Ajuste só os dados da turma e, se o regional usar, a carga adotada (até +20% sobre o plano).</div>" +
           secPlanSteps(1) +
           '<div class="plan-form">' +
-          '<div><label for="secPlanNome">Nome / sigla da turma *</label><input id="secPlanNome" placeholder="Ex.: EE-86" value="' + esc(d.nome) + '"></div>' +
+          '<div><label for="secPlanNome">Nome / sigla da turma *</label><input id="secPlanNome" placeholder="Ex.: sigla da turma" value="' + esc(d.nome) + '"></div>' +
           '<div><label for="secPlanEvento">Evento *</label><input id="secPlanEvento" inputmode="numeric" placeholder="Ex.: 10482" value="' + esc(d.evento) + '"></div>' +
           '<div><label for="secPlanTurno">Turno</label><select id="secPlanTurno">' +
           [["manha", "Matutino"], ["tarde", "Vespertino"], ["noite", "Noturno"]].map(function (o) {
@@ -6498,7 +6540,7 @@
           '<button class="btn small danger-ghost" data-sec-del="sector_classes" data-id="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Excluir</button>' +
           '</div>';
         h += turmasFiltradas.length
-          ? '<div class="prof-table-wrap"><table class="prof-table"><caption class="sr-only">Turmas do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
+          ? '<div class="prof-table-wrap" tabindex="0" role="region" aria-label="Turmas do setor"><table class="prof-table"><caption class="sr-only">Turmas do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
             '<th scope="col">Turma</th><th scope="col">Evento</th><th scope="col">Turno</th>' +
             '<th scope="col">Tipo de curso</th><th scope="col">Situação</th><th scope="col">Início → término</th>' +
             '<th scope="col">U.C.s</th><th scope="col">Carga delegada / total</th></tr></thead><tbody>' +
@@ -6620,7 +6662,7 @@
             : '<button class="btn small danger-ghost" data-sec-del="sector_teachers" data-id="' + (profSel ? profSel.id : '') + '"' + dis + '>Excluir</button>') +
           '</div>';
         h += profsFiltrados.length
-          ? '<div class="prof-table-wrap"><table class="prof-table"><caption class="sr-only">Professores do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
+          ? '<div class="prof-table-wrap" tabindex="0" role="region" aria-label="Professores do setor"><table class="prof-table"><caption class="sr-only">Professores do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
             '<th scope="col">Professor</th><th scope="col">Vínculo</th><th scope="col">Conta</th>' +
             '<th scope="col">Contrato / carga</th><th scope="col">Jornada</th><th scope="col">RPA — período e carência</th>' +
             '<th scope="col">Setor de atuação</th></tr></thead><tbody>' +
@@ -7148,7 +7190,7 @@
           openModal("<h2>" + (c ? "Editar turma" : "Nova turma") + "</h2>" +
             "<div class='m-sub'>" + (c ? "Ajuste os dados da turma." : "Cadastre a turma do setor; as U.C.s entram depois, dentro dela.") + "</div>" +
             '<form id="secClassForm">' +
-            '<div class="ucs-field"><label for="secClassFormName">Nome da turma</label><input id="secClassFormName" required placeholder="Ex.: EE-75" value="' + esc(c ? c.name : "") + '"></div>' +
+            '<div class="ucs-field"><label for="secClassFormName">Nome da turma</label><input id="secClassFormName" required placeholder="Ex.: sigla da turma" value="' + esc(c ? c.name : "") + '"></div>' +
             '<div class="ucs-field"><label for="secClassFormEvento">Evento</label><input id="secClassFormEvento" inputmode="numeric" maxlength="40" placeholder="Número do evento da turma" value="' + esc(c && c.evento ? c.evento : "") + '"' + (sectorData.evento ? "" : " disabled") + '>' +
             '<div class="ucs-field-note">' + (sectorData.evento
               ? "Número do Evento desta turma no sistema da instituição (opcional). Aparece na lista, na busca e no relatório de turmas."
@@ -8184,8 +8226,7 @@
         var confN = conflictTotal();
         var mode = navMode();
         var recolhida = appConfig.sidebar === "recolhida";
-        var html = '<div class="side-head"><div class="side-label">Controle de Turmas<small>e Professores</small></div>' +
-          '<button type="button" class="side-collapse-btn" id="btnSidebarToggle" title="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral (só ícones)") + '" aria-label="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral") + '" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#e9f2ec;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer">' + (recolhida ? "»" : "« Recolher") + '</button></div>' + modeSelectorHtml() +
+        var html = '<div class="side-head"><div class="side-label">Controle de Turmas<small>e Professores</small></div></div>' + modeSelectorHtml() +
           (mode === "usuario" ? '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' : "") +
           '<div class="side-nav">';
         NAV.filter(function (n) { return !n.modes || n.modes.indexOf(mode) !== -1; }).forEach(function (n) {
@@ -8194,6 +8235,9 @@
             (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") +
             (n.id === "admin" && typeof authDB !== "undefined" && authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
         });
+        /* Guia de uso: item do menu em todos os modos (saiu do rodapé);
+           repete o tour guiado. No celular continua no menu Mais. */
+        html += '<button class="nav-btn" id="btnGuideTop" type="button" data-tip="Guia de uso" title="Guia de uso — rever o tour guiado" aria-label="Guia de uso">' + icon("help") + "<span>Guia de uso</span></button>";
         var au = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
         html += "</div>";
         /* Rodapé fixo e enxuto: usuário (leva a Conta e backup), tema,
@@ -8207,7 +8251,6 @@
           '<div class="side-foot-row">' +
           '<button id="btnTheme" title="Tema: ' + esc(themeLabel()) + ' — toque para alternar claro/escuro">' + icon(appConfig.mode === "dark" ? "sun" : "moon", 16) + " Tema</button>" +
           '<button id="btnInstall">' + icon("download", 16) + (" " + installLabel()) + "</button>" +
-          '<button id="btnGuideTop" type="button" aria-label="Ver guia de uso" title="Ver guia de uso">?</button>' +
           "</div>" +
           (au ? '<button id="btnLogout" style="justify-content:center">' + icon("x", 16) + " Sair</button>" : "") +
           "</div>";
@@ -8256,10 +8299,22 @@
           setConfig("mode", darkNow ? "light" : "dark"); render(); toast("Tema: " + themeLabel());
         });
         var bst = document.getElementById("btnSidebarToggle");
-        if (bst) bst.addEventListener("click", function () {
-          setConfig("sidebar", appConfig.sidebar === "recolhida" ? "expandida" : "recolhida");
-          render(); toast(appConfig.sidebar === "recolhida" ? "Menu recolhido — passe o mouse nos ícones para ver o nome." : "Menu expandido.");
-        });
+        if (bst) {
+          var rec = appConfig.sidebar === "recolhida";
+          bst.innerHTML = icon(rec ? "chevR" : "chevL", 15);
+          bst.title = rec ? "Expandir menu lateral" : "Recolher menu lateral (só ícones)";
+          bst.setAttribute("aria-label", rec ? "Expandir menu lateral" : "Recolher menu lateral");
+          bst.setAttribute("aria-expanded", rec ? "false" : "true");
+          if (!bst._bound) {
+            bst._bound = true;
+            bst.addEventListener("click", function () {
+              setConfig("sidebar", appConfig.sidebar === "recolhida" ? "expandida" : "recolhida");
+              render(); toast(appConfig.sidebar === "recolhida" ? "Menu recolhido — passe o mouse nos ícones para ver o nome." : "Menu expandido.");
+              var t = document.getElementById("btnSidebarToggle");
+              if (t) { try { t.focus({ preventScroll: true }); } catch (e) { t.focus(); } }
+            });
+          }
+        }
         var buc = document.getElementById("btnUserCard");
         if (buc) buc.addEventListener("click", function () { ui.view = "dados"; render(); window.scrollTo(0, 0); });
         document.getElementById("btnInstall").addEventListener("click", installApp);
@@ -8445,8 +8500,17 @@
         });
         document.getElementById("modalBack").classList.add("open");
         box.querySelectorAll("[data-close]").forEach(function (b) { b.addEventListener("click", closeModal); });
-        var first = box.querySelector("input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])")
-          || box.querySelector(".foot .primary, .foot .btn, button:not([disabled])");
+        var first = box.querySelector("input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])");
+        if (!first) {
+          /* Confirmação destrutiva (Excluir/Apagar/Desvincular...): o foco
+             começa no Cancelar, nunca no botão que destrói — um Enter
+             distraído não apaga nada. */
+          var prim = box.querySelector(".foot .primary");
+          var destrutivo = prim && (/excluir|apagar|desvincular|remover/i.test(prim.textContent || "") ||
+            /var\(--red\)/.test(prim.getAttribute("style") || ""));
+          first = (destrutivo && box.querySelector(".foot [data-close]")) ||
+            box.querySelector(".foot .primary, .foot .btn, button:not([disabled])");
+        }
         if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
       }
       function closeModal() {
@@ -10780,7 +10844,7 @@
          ESC fecha. Conta nova sem dados vê o guia na primeira entrada;
          quem já tem dados/uso neste aparelho não é incomodado (marcado
          como visto em silêncio). Para rever: Configurações → Guia de uso,
-         botão "?" no menu lateral ou "Ver guia de uso" no menu Mais. */
+         item "Guia de uso" no menu lateral ou "Ver guia de uso" no menu Mais. */
       var tourState = { open: false, idx: 0, steps: [], lastFocus: null, checkedFor: null, pendingFor: null };
       function tourUser() {
         var au = (typeof currentAuthUser === "function") ? currentAuthUser() : null;
@@ -10842,7 +10906,7 @@
           { view: "regencia", target: null, title: "Minha regência",
             text: "Se o I.O. (Instrutor Orientador) do seu setor delegar turmas e U.C.s para você, elas aparecem aqui em Minha regência: turma, U.C., dias, horários, sala e carga horária — só as suas, em somente leitura. Se você estiver em mais de um setor, a regência vem separada por setor. Sua gestão pessoal continua separada, como sempre." },
           { view: "dados", target: "#bkNow", title: "Conta, backup e configurações",
-            text: "Em Conta e backup você exporta e importa o arquivo JSON com todos os seus dados — faça backup de vez em quando e guarde o arquivo. Em Configurações ficam o modo claro/escuro, a cor de destaque, o menu lateral expandido ou recolhido e o tempo de sessão. E para rever este guia quando quiser: Configurações → Ver guia de uso, ou o botão \"?\" do menu." }
+            text: "Em Conta e backup você exporta e importa o arquivo JSON com todos os seus dados — faça backup de vez em quando e guarde o arquivo. Em Configurações ficam o modo claro/escuro, a cor de destaque, o menu lateral expandido ou recolhido e o tempo de sessão. E para rever este guia quando quiser: Configurações → Ver guia de uso, ou o item \"Guia de uso\" do menu lateral." }
         ];
         /* Passo extra só para quem gere o setor (I.O. ou administrador geral,
            sem nenhum rótulo novo na tela): a dashboard de visão geral. */
@@ -10853,7 +10917,7 @@
         }
         if (typeof isIOorAdmin === "function" && isIOorAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "setor-mapa", target: null, title: "Gestão do setor (modo I.O.)",
-            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: dashboard do período (mês ou ciclo 21→20, com filtros de turno, professor e turma) com indicadores, ocupação por turno, aulas por semana, distribuição sala/planejamento/outras, professores × contrato, atenções clicáveis, próximas aulas, progresso das turmas e exportação do fechamento em CSV. Turmas: dashboard com filtros de situação (ativas, finalizadas e futuras), tipo de curso (Técnico, FIC e Novo Ensino Médio Técnico), ano, mês e turno; cadastre ano de início e término e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: filtre por vínculo — quadro ou RPA (extraquadro) —, busca, turno e contrato, sem ver tudo de uma vez; defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). No RPA ficam registrados tipo de contrato, horas contratadas, valor pago e período de contratação, com a carência calculada para uma futura recontratação. Relatórios do setor (fechamento por professor, turmas ativas e finalizadas e RPA) saem em CSV na Visão geral. Para ganhar espaço no Mapa, recolha o menu lateral pelo botão no topo dele. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
+            text: "No modo I.O., o Mapa da Regência é a página principal: grade de dias por professores agrupados por turno (Matutino, Vespertino, Noturno), com filtros por turno, professor, turma e busca — clique numa célula para delegar aula, planejamento ou outra atividade, com a conferência de jornada na hora, e veja abaixo quanto do contrato de cada professor está em sala, em planejamento e em outras atividades. Visão geral do setor: dashboard do período (mês ou ciclo 21→20, com filtros de turno, professor e turma) com indicadores, ocupação por turno, aulas por semana, distribuição sala/planejamento/outras, professores × contrato, atenções clicáveis, próximas aulas, progresso das turmas e exportação do fechamento em CSV. Turmas: dashboard com filtros de situação (ativas, finalizadas e futuras), tipo de curso (Técnico, FIC e Novo Ensino Médio Técnico), ano, mês e turno; cadastre ano de início e término e abra uma turma para ver suas U.C.s. Unidades Curriculares: cada U.C. pertence a uma turma — a aba abre com as turmas em cards (turno, carga delegada e alerta de U.C. sem professor), a busca leva direto à turma da U.C. e, dentro da turma, ficam só as U.C.s dela, com Nova U.C. já associada, Marcar dias em lote, Delegar, Trocar professor e Editar. Professores: filtre por vínculo — quadro ou RPA (extraquadro) —, busca, turno e contrato, sem ver tudo de uma vez; defina quais professores cadastrados são do seu setor, marque o setor de atuação e configure o contrato de cada um (carga semanal ou mensal, limite por dia, interjornada e intrajornada). No RPA ficam registrados tipo de contrato, horas contratadas, valor pago e período de contratação, com a carência calculada para uma futura recontratação. Relatórios do setor (fechamento por professor, turmas ativas e finalizadas e RPA) saem em CSV na Visão geral. Para ganhar espaço no Mapa, recolha o menu lateral pela aba no meio da divisão entre o menu e a área de trabalho. Quem cria setores e define quem é I.O. é o administrador, no modo Administrador. Conflito entre setores e quebra de interjornada são impedidos na hora de delegar. Para voltar ao seu painel pessoal, alterne para o modo Usuário." });
         }
         if (typeof secIsAdmin === "function" && secIsAdmin()) {
           steps.splice(steps.length - 1, 0, { view: "admin", target: null, title: "Modo Administrador",

@@ -173,3 +173,36 @@ que congela papel/status/e-mail para não-admins.
   leitura calculada no cliente sobre dados já visíveis ao I.O./admin;
   os botões de correção reusam os fluxos existentes com as mesmas
   conferências do servidor.
+
+## Planos de Curso, Painel TV e mini calendário (2026-12-17)
+
+- **Planos de Curso** no modo I.O.: plano é registro do setor (módulos →
+  U.C.s com carga/objetivo); turma criada do plano já nasce com as U.C.s,
+  carga adotada até +20% sobre o plano, professor por U.C. inclusive
+  **dividida entre dois professores** com horas somando a carga. U.C.
+  avulsa (curso sem plano) continua existindo. Nova versão do plano é
+  rascunho e não reescreve turmas já criadas. RLS: só I.O. do setor/admin
+  leem e escrevem planos.
+- **Painel TV** (modo I.O., só Dia): abre em nova guia com a sessão viva
+  da conta, cores SENAI com legenda de tipos, turno atual pelo relógio,
+  rotação de páginas e relógio com segundos; botão fecha a guia. Sem
+  login, a guia cai na tela de acesso — não existe link público do painel.
+- **Mini calendário de agendamento** (Marcar dias na U.C.): professor
+  (conta a parte de cada um em U.C. dividida), turno, calendário clicável
+  entre meses com feriados/datas comemorativas e fins de semana
+  diferenciados, desconto de horas ao vivo e finalização em lote com as
+  conferências do servidor por dia.
+- **Exports em nova guia**: relatório da Visão geral, Cronograma PDF por
+  turma e Painel TV abrem em guia nova; a página de trabalho fica intacta.
+
+## Sidebar e guia (2026-12-18)
+
+- Recolher/expandir o menu virou **aba no meio da divisão** entre a
+  sidebar e a área de trabalho (seta indica a direção, tooltip, teclado,
+  `aria-expanded`); o botão do topo da sidebar saiu. No celular a aba não
+  aparece (não há sidebar).
+- O botão "?" do rodapé virou item **Guia de uso** no menu lateral, em
+  todos os modos (Admin/I.O./Usuário), repetindo o tour guiado; no
+  celular continua no menu Mais. Nenhuma regra de acesso mudou.
+- Sair da conta agora também zera os dados do setor e das contas em
+  memória e para os timers do Painel TV.

@@ -73,3 +73,37 @@ Simulações só com contas de teste, nunca em produção nem contra terceiros.
   se completa), sem turma, U.C. ou setor alheio.
 - Marcar dias em lote furando regra: cada aula é inserida individualmente
   e passa pelo mesmo gatilho; dias impedidos são pulados com o motivo.
+
+## Ameaças novas consideradas (Planos/TV/exports — 17/12/2026)
+- Professor lendo a estrutura de Planos de Curso de outro setor: RLS só
+  I.O. do setor/admin em `course_plans`/`plan_modules`/`plan_ucs`.
+- Turma ligada a plano de outro setor ou U.C. cruzando setores: cliente
+  só oferece o próprio setor; o fechamento no servidor está no SQL de
+  endurecimento (18/12, aguardando execução).
+- Painel TV vazando regência por link: não há link público; a guia nova
+  usa a sessão viva e cai no login sem sessão. Risco restante é físico
+  (quem vê a TV), decisão de quem instala.
+- Export/print em nova guia expondo dado além do visível: geração é no
+  cliente, sobre dados já entregues pela RLS à conta logada.
+- Mini calendário delegando em lote furando regra: cada dia passa pela
+  conferência do servidor; impedido fica fora com o motivo.
+
+## Ameaças novas consideradas (auditoria 18/12/2026)
+- **Conta bloqueada/pendente ou professor desvinculado lendo regência**:
+  `sector_teacher_id()`/`is_sector_member()` não exigiam conta ativa nem
+  vínculo vigente. Correção pronta em
+  `docs/supabase-endurecimento-io.sql` (políticas de select exigem ativa
+  + membro do setor; inclui `teacher2_id`). **Aguardando execução.**
+- **I.O. trocando `user_id`/e-mail de professor via API** (entregar a
+  regência a outra conta ou preparar claim pelo e-mail trocado) e
+  cadastrando professor já com `user_id`: guarda no mesmo SQL (só admin
+  ou caminhos conferidos `link_account_to_sector`/`claim_sector_teacher`).
+- **Incoerência entre setores** (U.C./aula/turma/plano/módulo cruzados,
+  professor delegado sem ser membro): guardas de coerência no mesmo SQL.
+- **Evento duplicado no setor**: índice único parcial no mesmo SQL.
+- **Injeção de fórmula em CSV** exportado (nome começando com `=` etc.):
+  **corrigido no cliente em 18/12** (apóstrofo em `secCsvQ`/`q`).
+- **Dados do setor em memória após logout** em PC compartilhado:
+  **corrigido em 18/12** (zera `sectorData`/contas, para timers da TV).
+  Snapshots locais do painel pessoal seguem no aparelho (decisão aberta).
+- **CDN do supabase-js adulterada**: **fechado** — versão fixa + SRI.

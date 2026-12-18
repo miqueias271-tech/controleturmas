@@ -55,8 +55,8 @@ anti-auto-promoção; backup JSON exportável pelo próprio usuário; nenhum
 segredo no repo público.
 
 Falta / atenção:
-1. **[ ] supabase-js de CDN sem versão fixa nem SRI** (`build_cloud.py`).
-   Fixar + `integrity` ou servir do repo. Prioridade média.
+1. **[x] supabase-js de CDN** — versão fixa (2.120.0) + SRI no HTML
+   publicado (conferido em 18/12/2026).
 2. **[!] Schema versionado incompleto**: `supabase-schema.sql` não contém o
    trigger anti-escalação nem as correções A1/A2 — restaurar só ele reabre
    a auto-promoção a admin. Consolidar schema único idempotente.
@@ -68,3 +68,41 @@ Falta / atenção:
    média (LGPD).
 5. **[ ] Dados locais permanecem após sair** (snapshot/auto-backup em
    `localStorage`) — em PC compartilhado ficam no disco. Prioridade baixa.
+
+## Atualização 17–18/12/2026 (Planos, Painel TV, exports, lote das habilidades)
+
+- **SRI feito**: supabase-js fixado em versão exata (2.120.0) com
+  `integrity` (sha384) e `crossorigin` no HTML publicado — o item 1 da
+  lista acima está resolvido; CDN adulterada não executa.
+- **Planos de Curso** (`docs/supabase-plano-de-curso.sql`, rodado):
+  `course_plans`/`plan_modules`/`plan_ucs` com RLS só do I.O. do setor e
+  do administrador; professor não lê a estrutura do plano. Turma nasce do
+  plano com U.C.s prontas (carga adotada até +20%), U.C. pode ser dividida
+  entre dois professores (`teacher2_id` + horas de cada um).
+- **Painel TV**: abre em **nova guia** (`?painel-tv=1`) com a **sessão
+  viva** da conta (sem link público, sem token na URL); mostra só o turno
+  atual do setor da conta logada e fecha a guia pelo botão. Quem não tem
+  sessão não vê nada além da tela de login.
+- **Exports em nova guia**: relatório da Visão geral e Cronograma PDF da
+  turma abrem em guia nova com Imprimir/Fechar, gerados no navegador a
+  partir dos dados já visíveis ao I.O./admin — nenhum dado novo sai do
+  cliente além do que a RLS já entregou.
+- **Mini calendário de agendamento**: seleção de dias conferida no
+  servidor a cada dia (conflito/jornada); dia impedido não entra.
+- **CSV sem injeção de fórmula** (18/12): células exportadas que começam
+  com `=`, `+`, `-`, `@`, tab ou CR ganham apóstrofo na frente
+  (`secCsvQ` e o `q` do fechamento), para a planilha não executar
+  conteúdo vindo de nome de turma/professor.
+- **Logout limpa a memória** (18/12): sair zera `sectorData` e a lista de
+  contas em memória e para os timers do Painel TV. Snapshots locais do
+  painel pessoal continuam no aparelho (item 5 acima segue aberto).
+- **Seeds fictícios**: os dados de teste carregados no setor (professores,
+  turmas com Evento, U.C.s e aulas geradas) são inventados para teste de
+  escala e serão zerados antes do uso real; nenhum dado pessoal real foi
+  semeado.
+- **Endurecimento do I.O. preparado, aguardando execução**:
+  `docs/supabase-endurecimento-io.sql` (18/12, idempotente/reversível)
+  fecha leitura de conta não ativa/desvinculada, troca de
+  `user_id`/e-mail de professor pelo I.O., incoerência entre setores,
+  leitura do segundo professor e Evento duplicado no setor. **Ainda não
+  rodado no banco** — até rodar, valem as políticas anteriores.
