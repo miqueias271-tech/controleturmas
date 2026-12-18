@@ -1649,6 +1649,28 @@
       @media (max-width: 760px) { .side-tab { display: none; } }
       body.auth-locked .side-tab, body.tv-mode .side-tab { display: none; }
       @media print { .side-tab { display: none !important; } }
+      /* Recolhida limpa (1360x768): título some de verdade, só a marca CT;
+         tooltip começa depois da aba e acima dela/conteúdo. */
+      @media (min-width: 761px) {
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .sidebar { padding: 16px 10px; overflow: visible; }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-head { justify-content: center; overflow: hidden; }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-label {
+          font-size: 0; line-height: 0; text-align: center; padding: 6px 0;
+          white-space: nowrap; overflow: hidden; max-width: 100%;
+        }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-label small { display: none; }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-label::before {
+          content: "CT"; font-family: "Archivo", sans-serif; font-size: 17px;
+          line-height: 1.2; font-weight: 800; color: #e9f2ec;
+        }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .nav-btn { padding: 11px 0; }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-nav { overflow: visible; }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .nav-btn::after {
+          left: calc(100% + 26px); z-index: 300;
+        }
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .nav-btn:hover,
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .nav-btn:focus-visible { z-index: 300; }
+      }
       .side-collapse-btn { align-self: flex-end; }
       .side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
       .side-head .side-label { min-width: 0; }
