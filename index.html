@@ -1626,6 +1626,14 @@
         :root[data-theme="regencia"] .side-label { font-size: 15.5px; }
         :root[data-theme="regencia"] .nav-btn { padding: 8px 10px; font-size: 13px; }
         :root[data-theme="regencia"] .main { padding: 18px 20px 48px; }
+        /* Rodapé: Tema e ? dividem a linha; Instalar ganha linha própria */
+        :root[data-theme="regencia"]:not([data-sidebar="recolhida"]) .side-foot-row { flex-wrap: wrap; }
+        :root[data-theme="regencia"]:not([data-sidebar="recolhida"]) .side-foot-row #btnTheme { flex: 1 1 auto; min-width: 0; }
+        :root[data-theme="regencia"]:not([data-sidebar="recolhida"]) .side-foot-row #btnInstall { order: 3; flex: 1 1 100%; min-width: 0; }
+        :root[data-theme="regencia"]:not([data-sidebar="recolhida"]) .side-foot button { padding: 8px; gap: 6px; font-size: 12.5px; }
+        :root[data-theme="regencia"] .side-user { padding: 7px 9px; gap: 8px; }
+        :root[data-theme="regencia"] .side-user .avatar,
+        :root[data-theme="regencia"] .side-user img { width: 30px; height: 30px; }
       }
       @media (min-width: 761px) and (max-height: 820px) {
         :root[data-theme="regencia"] .sidebar { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
