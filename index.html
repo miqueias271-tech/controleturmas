@@ -1615,6 +1615,23 @@
         :root[data-sidebar="recolhida"] #btnGuideTop { font-size: 15px; }
       }
       .side-collapse-btn { align-self: flex-end; }
+      .side-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+      .side-head .side-label { min-width: 0; }
+      .side-head .side-collapse-btn { flex: none; align-self: center; white-space: nowrap; }
+      :root[data-sidebar="recolhida"] .side-head { flex-direction: column; justify-content: center; }
+      /* Telas de trabalho até 1440px (ex.: 1360x768): sidebar mais estreita e densa */
+      @media (min-width: 761px) and (max-width: 1440px) {
+        :root[data-theme="regencia"] .app { grid-template-columns: 248px minmax(0,1fr); }
+        :root[data-theme="regencia"] .sidebar { padding: 16px 14px; gap: 12px; }
+        :root[data-theme="regencia"] .side-label { font-size: 15.5px; }
+        :root[data-theme="regencia"] .nav-btn { padding: 8px 10px; font-size: 13px; }
+        :root[data-theme="regencia"] .main { padding: 18px 20px 48px; }
+      }
+      @media (min-width: 761px) and (max-height: 820px) {
+        :root[data-theme="regencia"] .sidebar { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+        :root[data-theme="regencia"] .nav-btn { padding-top: 7px; padding-bottom: 7px; }
+        :root[data-theme="regencia"] .side-foot { padding-top: 10px; }
+      }
       /* Na impressão, os temas novos usam a paleta clara no papel */
       @media print {
         :root[data-theme="raveno"], :root[data-theme="skeuo"], :root[data-theme="neon-lime"], :root[data-theme="glass-blue"] {
@@ -8117,12 +8134,12 @@
         { id: "admin", label: "Contas e acesso", short: "Contas", icon: "shield", modes: ["admin"] },
         { id: "instituicoes", label: "Instituições e setores", short: "Setores", icon: "users", modes: ["admin"] },
         { id: "setor-visao", label: "Visão geral do setor", short: "Visão geral", icon: "dash", modes: ["io"] },
-        { id: "setor-mapa", label: "Mapa da Regência", short: "Mapa", icon: "cal", modes: ["io"], novo: true },
+        { id: "setor-mapa", label: "Mapa da Regência", short: "Mapa", icon: "cal", modes: ["io"] },
         { id: "setor-turmas", label: "Turmas", short: "Turmas", icon: "users", modes: ["io"] },
         { id: "setor-ucs", label: "Unidades Curriculares", short: "U.C.s", icon: "book", modes: ["io"] },
         { id: "setor-professores", label: "Professores", short: "Professores", icon: "user", modes: ["io"] },
-        { id: "setor-planos", label: "Planos de Curso", short: "Planos", icon: "book", modes: ["io"], novo: true },
-        { id: "setor-tv", label: "Painel TV", short: "Painel TV", icon: "tv", modes: ["io"], novo: true },
+        { id: "setor-planos", label: "Planos de Curso", short: "Planos", icon: "book", modes: ["io"] },
+        { id: "setor-tv", label: "Painel TV", short: "Painel TV", icon: "tv", modes: ["io"] },
         { id: "dashboard", label: "Dashboard", short: "Início", icon: "dash", modes: ["usuario"] },
         { id: "regencia", label: "Minha regência", short: "Regência", icon: "clip", modes: ["usuario"] },
         { id: "agenda", label: "Agenda", short: "Agenda", icon: "cal", modes: ["usuario"] },
@@ -8159,12 +8176,12 @@
         var confN = conflictTotal();
         var mode = navMode();
         var recolhida = appConfig.sidebar === "recolhida";
-        var html = '<div class="side-label">Controle de Turmas<small>e Professores</small></div>' +
-          '<button type="button" class="side-collapse-btn" id="btnSidebarToggle" title="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral (só ícones)") + '" aria-label="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral") + '" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#e9f2ec;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer">' + (recolhida ? "»" : "« Recolher") + '</button>' + modeSelectorHtml() +
+        var html = '<div class="side-head"><div class="side-label">Controle de Turmas<small>e Professores</small></div>' +
+          '<button type="button" class="side-collapse-btn" id="btnSidebarToggle" title="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral (só ícones)") + '" aria-label="' + (recolhida ? "Expandir menu lateral" : "Recolher menu lateral") + '" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#e9f2ec;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer">' + (recolhida ? "»" : "« Recolher") + '</button></div>' + modeSelectorHtml() +
           (mode === "usuario" ? '<div class="side-search">' + icon("search", 17) + '<input id="globalSearchInput" type="search" placeholder="Buscar em tudo: aula, U.C., professor…" value="' + esc(ui.globalSearch) + '" aria-label="Busca global"></div>' : "") +
           '<div class="side-nav">';
         NAV.filter(function (n) { return !n.modes || n.modes.indexOf(mode) !== -1; }).forEach(function (n) {
-          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '" data-tip="' + esc(n.label) + '" title="' + esc(n.label) + '" aria-label="' + esc(n.label) + '">' + icon(n.icon) + "<span>" + n.label + "</span>" + (n.novo ? '<span class="novo">NOVO</span>' : "") +
+          html += '<button class="nav-btn' + (ui.view === n.id ? " active" : "") + '" data-nav="' + n.id + '" data-tip="' + esc(n.label) + '" title="' + esc(n.label) + '" aria-label="' + esc(n.label) + '">' + icon(n.icon) + "<span>" + n.label + "</span>" +
             (n.id === "dashboard" && alerts ? '<span class="badge">' + alerts + "</span>" : "") +
             (n.id === "conflitos" && confN ? '<span class="badge">' + confN + "</span>" : "") +
             (n.id === "admin" && typeof authDB !== "undefined" && authDB.users.some(function (u) { return u.status === "pending"; }) ? '<span class="badge">' + authDB.users.filter(function (u) { return u.status === "pending"; }).length + "</span>" : "") + "</button>";
