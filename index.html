@@ -2429,7 +2429,7 @@
       .mapa-cal .dow{padding:9px 6px;text-align:center;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);border-bottom:1px solid var(--line)}
       .mapa-cal .dia-cal{min-height:104px;padding:7px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px;align-items:stretch;min-width:0;cursor:pointer;background:transparent;text-align:left;font-family:inherit;color:var(--ink)}
       .mapa-cal .dia-cal:hover{background:var(--surface-2)}
-      .mapa-cal .dia-cal.fora{opacity:.42}.mapa-cal .dia-cal.fds{background:color-mix(in srgb,var(--surface-2) 65%,transparent)}
+      .mapa-cal .dia-cal.fora{opacity:.42}.mapa-cal .dow.fds{background:#e7d9b8;color:#7a5410}:root[data-mode="dark"] .mapa-cal .dow.fds{background:#3d341f;color:#e8c97a}.mapa-cal .dia-cal.fds{background:repeating-linear-gradient(135deg,#f3e8cf 0 10px,#eee0bf 10px 20px)}.mapa-cal .dia-cal.fds .n{color:#7a5410;font-weight:800}.mapa-cal .dia-cal.fds:hover{background:repeating-linear-gradient(135deg,#efe0bd 0 10px,#e9d6ab 10px 20px)}:root[data-mode="dark"] .mapa-cal .dia-cal.fds{background:repeating-linear-gradient(135deg,#2e2a1c 0 10px,#38311e 10px 20px)}:root[data-mode="dark"] .mapa-cal .dia-cal.fds .n{color:#e8c97a}:root[data-mode="dark"] .mapa-cal .dia-cal.fds:hover{background:repeating-linear-gradient(135deg,#38311e 0 10px,#423a22 10px 20px)}
       .mapa-cal .n{align-self:center;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted);flex:none}
       .mapa-cal .hoje .n{background:var(--accent);color:#fff}
       .mapa-cal .sel{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -2923,12 +2923,12 @@
       var secVisao = { periodo: "mes", anchor: null, turno: "", professor: "", turma: "" }; /* dashboard da Visão geral */
       var secProfFilter = { vinculo: "", busca: "", turno: "", contrato: "" }; /* Professores: quadro/RPA */
       var secProfSel = null; /* professor selecionado na tabela (ações da barra) */
-      var secTurmaFilter = { situacao: "ativas", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas */
+      var secTurmaFilter = { situacao: "", tipo: "", ano: "", mes: "", turno: "", busca: "" }; /* Turmas: entra clean, sem situação pré-selecionada (21/12) */
       var secTurmaSel = null; /* turma selecionada na tabela (ações da barra) */
       var secTurmaUcsOpen = null; /* turma com U.C.s abertas sob a tabela */
       /* Planos de Curso: tela interna (lista/plano/nova turma/professores/
          criada/avulsa) e rascunho da turma que nasce do plano. */
-      var secPlan = { view: "lista", sel: null, busca: "", draft: null, created: null };
+      var secPlan = { view: "lista", sel: null, busca: "", anoVersao: "", draft: null, created: null }; /* entra clean: lista só após escolher ano/versão (21/12) */
       /* Paginação das listas do setor: 12 por página (12/24/48), para
          centenas de turmas/professores não encherem a tela de uma vez.
          KPIs e contadores seguem sobre o total filtrado. */
@@ -3652,6 +3652,7 @@
           '<span class="item"><span class="quad" style="background:#f6d9d4"></span>Curso curto (OPL) / outra atividade</span>' +
           '<span class="item"><span class="quad" style="background:#e0def2"></span>Planejamento</span>' +
           '<span class="item"><span class="quad" style="background:#fff"></span>Livre</span>' +
+          '<span class="item"><span class="quad" style="background:repeating-linear-gradient(135deg,#f3e8cf 0 4px,#eee0bf 4px 8px);border:1px solid #d8c491"></span>Fim de semana</span>' +
           '<span class="dica">Clique numa célula para delegar ou editar aquele dia</span></div>';
         if (secMap.view !== "grade") {
           /* Calendário (prévia aprovada): mês do período, chips por tipo,
@@ -3661,7 +3662,7 @@
           var first = new Date(y0, m0, 1), startCal = new Date(y0, m0, 1 - first.getDay());
           var selDay = secMap.selDay || r.todayK;
           h += '<div class="mapa-cal" role="grid" aria-label="Calendário do Mapa da Regência">';
-          ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].forEach(function (d) { h += '<div class="dow">' + d + '</div>'; });
+          ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"].forEach(function (d, di) { h += '<div class="dow' + (di === 0 || di === 6 ? " fds" : "") + '">' + d + '</div>'; });
           for (var ci = 0; ci < 42; ci++) {
             var cd = new Date(startCal); cd.setDate(startCal.getDate() + ci);
             var ck = secKey(cd), fora = cd.getMonth() !== m0, fer = secFeriado(ck);
@@ -3669,7 +3670,7 @@
               .sort(function (x, y) { return x.start_time < y.start_time ? -1 : 1; });
             var clsCal = "dia-cal" + (fora ? " fora" : "") + ((cd.getDay() === 0 || cd.getDay() === 6) ? " fds" : "") +
               (ck === r.todayK ? " hoje" : "") + (ck === selDay ? " sel" : "") + (fer ? " feriado" : "");
-            h += '<button type="button" class="' + clsCal + '" data-map-day="' + ck + '" aria-label="' + esc(secDate(ck)) + (fer ? " — feriado: " + esc(fer) : "") + '"><span class="n">' + cd.getDate() + '</span>';
+            h += '<button type="button" class="' + clsCal + '" data-map-day="' + ck + '" aria-label="' + esc(secDate(ck)) + ((cd.getDay() === 0 || cd.getDay() === 6) ? " — fim de semana" : "") + (fer ? " — feriado: " + esc(fer) : "") + '"><span class="n">' + cd.getDate() + '</span>';
             if (fer) h += '<span class="ev ev-feriado">★ ' + esc(fer) + '</span>';
             var maxEv = fer ? 2 : 3;
             doDia.slice(0, maxEv).forEach(function (l) {
@@ -5330,7 +5331,7 @@
               cells += "<td class='aula" + (dk === todayK ? " hoje" : "") + "'>" + marks +
                 "<span class='dh'>" + fmtN(dayH) + "h</span></td>";
             }
-            return "<tr><td class='uc'><b>" + (i + 1) + "</b> " + esc(u.name) + "</td>" + cells +
+            return "<tr><td class='uc'><b>" + (i + 1) + " " + esc(u.name) + "</b></td>" + cells +
               "<td class='tot'>" + fmtN(totH) + "</td><td class='tot'>" + totD + "</td></tr>";
           }).join("");
           if (!ucs.length) rows = "<tr><td class='uc'>Nenhuma U.C. cadastrada nesta turma.</td></tr>";
@@ -5361,7 +5362,7 @@
           if (!Object.keys(tids).length) obs.push("sem professor");
           if (chp && agH < chp) obs.push("faltam " + fmtH(chp - agH) + " agendar");
           if (chp && agH >= chp) obs.push("carga completa agendada");
-          return "<tr><td class='c'>" + (i + 1) + "</td><td>" + esc(u.name) + "</td>" +
+          return "<tr><td class='c'>" + (i + 1) + "</td><td class='uc-nome'><b>" + esc(u.name) + "</b></td>" +
             "<td class='c'>" + fmtN(chp) + "</td><td class='c'>" + dp + "</td>" +
             "<td class='c'>" + fmtN(agH) + " (" + Object.keys(agDias).length + "d)</td>" +
             "<td class='c'>" + fmtN(chr) + "</td><td class='c'>" + Object.keys(drDias).length + "</td>" +
@@ -5400,7 +5401,7 @@
           ".mark{display:inline-block;min-width:16px;padding:1px 2px;border-radius:4px;color:#fff;font-weight:800;font-size:8px;text-align:center}" +
           ".mark.sem{background:#b91c1c}.dh{display:block;font-size:7px;color:#555}" +
           ".resumo th{background:#0c4a42;color:#fff;font-size:9px;text-align:center;padding:4px}" +
-          ".resumo td{font-size:10px;padding:4px}.resumo td.c{text-align:center}" +
+          ".resumo td{font-size:10px;padding:4px}.resumo td.c{text-align:center}.resumo td.uc-nome{font-weight:700}.grade td.uc{font-weight:700}" +
           ".resumo tfoot td{font-weight:800;background:#f6f1e5}" +
           ".leg{display:inline-block;margin:0 10px 4px 0}.rodape{margin-top:10px;font-size:9px;color:#444;border-top:1px solid #c9bfa3;padding-top:6px}" +
           ".mes{page-break-inside:avoid}thead{display:table-header-group}" +
@@ -6196,10 +6197,19 @@
         if (secPlan.view === "avulsa") return secPlanAvulsaHtml(D);
         secPlan.view = "lista";
         var busca = secNormTxt(secPlan.busca);
-        var lista = plans.filter(function (p) {
+        function planAnoVersao(p) { return String(p.doc_year || "") + "|" + String(p.version_label || ""); }
+        var versoes = [];
+        plans.forEach(function (p) {
+          var k = planAnoVersao(p);
+          if (!versoes.some(function (v) { return v.k === k; }))
+            versoes.push({ k: k, label: (p.version_label || "sem versão") + (p.doc_year ? " (" + p.doc_year + ")" : "") });
+        });
+        versoes.sort(function (a, z) { return a.label < z.label ? -1 : 1; });
+        var lista = !secPlan.anoVersao ? [] : plans.filter(function (p) {
+          if (secPlan.anoVersao !== "todas" && planAnoVersao(p) !== secPlan.anoVersao) return false;
           return !busca || secNormTxt(p.name + " " + p.course_type + " " + (p.cbo || "") + " " + (p.area || "")).indexOf(busca) >= 0;
         });
-        var sel = plans.filter(function (p) { return p.id === secPlan.sel; })[0] || null;
+        var sel = lista.filter(function (p) { return p.id === secPlan.sel; })[0] || null;
         if (!sel) secPlan.sel = null;
         var totUcs = plans.reduce(function (a, p) { return a + secPlanUcs(p.id).length; }, 0);
         var turmasDePlano = D.classes.filter(function (c) { return c.plan_id; }).length;
@@ -6210,8 +6220,18 @@
         h += '<div class="card card-pad" style="margin-bottom:12px">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Planos do setor</h3>' +
           '<button class="btn primary" id="secPlanNew">+ Novo plano</button></div>' +
-          '<div class="visao-filtros" style="margin:10px 0"><input id="secPlanBusca" type="search" placeholder="Buscar plano, tipo, CBO ou área…" value="' + esc(secPlan.busca) + '" aria-label="Buscar planos" style="flex:1;min-width:220px"></div>';
+          '<div class="visao-filtros" style="margin:10px 0">' +
+          '<select id="secPlanAnoVersao" aria-label="Ano / versão do plano"><option value="">Selecione o ano / versão…</option>' +
+            versoes.map(function (v) { return '<option value="' + esc(v.k) + '"' + (secPlan.anoVersao === v.k ? " selected" : "") + '>' + esc(v.label) + '</option>'; }).join("") +
+            '<option value="todas"' + (secPlan.anoVersao === "todas" ? " selected" : "") + '>Todas as versões</option></select>' +
+          '<input id="secPlanBusca" type="search" placeholder="Buscar plano, tipo, CBO ou área…" value="' + esc(secPlan.busca) + '" aria-label="Buscar planos" style="flex:1;min-width:220px"></div>';
         var dis = sel ? "" : " disabled";
+        if (!secPlan.anoVersao) {
+          h += '<div class="empty" style="padding:28px 16px;text-align:center"><b>Nenhum ano / versão selecionado</b><br>Escolha o ano / versão acima e os planos cadastrados aparecem aqui.</div>';
+          h += '<p class="card-sub" style="margin-top:10px">Curso específico sem plano continua pelo cadastro de ' +
+            '<button class="btn small" id="secPlanAvulsa">U.C. avulsa</button></p></div>';
+          return h;
+        }
         h += '<div class="prof-actions" role="toolbar" aria-label="Ações do plano selecionado">' +
           '<span class="sel-nome">' + (sel ? esc(sel.name) + ' <span class="card-sub">Versão ' + esc(sel.version_label || "—") + " · " + secFmtH(secPlanTotal(sel)) + " · " + secPlanUcs(sel.id).length + " U.C.s</span>" : "Selecione um plano na tabela") + "</span>" +
           '<button class="btn primary" id="secPlanView"' + dis + ">Ver plano</button>" +
@@ -6420,6 +6440,8 @@
         });
         var busca = document.getElementById("secPlanBusca");
         if (busca) busca.addEventListener("input", function (ev) { secPlan.busca = ev.currentTarget.value; rerender(); });
+        var anoVersao = document.getElementById("secPlanAnoVersao");
+        if (anoVersao) anoVersao.addEventListener("change", function (ev) { secPlan.anoVersao = ev.currentTarget.value; secPlan.sel = null; rerender(); });
         on("secPlanBack", "click", function () { go("lista"); });
         on("secPlanView", "click", function () { go("plano"); });
         on("secPlanNewClass", "click", function () { secPlanStartDraft(secPlan.sel); go("nova"); });
@@ -6690,7 +6712,8 @@
         var contSit = { ativa: 0, finalizada: 0, futura: 0 };
         D.classes.forEach(function (c) { contSit[secClassStatus(c)]++; });
         var turmasFiltradas = D.classes.filter(function (c) {
-          if (tf.situacao && secClassStatus(c) !== tf.situacao.slice(0, -1)) return false;
+          if (!tf.situacao) return false; /* clean: nada listado até escolher a situação */
+          if (tf.situacao !== "todas" && secClassStatus(c) !== tf.situacao.slice(0, -1)) return false;
           if (tf.tipo && secCourseType(c) !== tf.tipo) return false;
           if (tf.ano && !(c.start_year && c.start_year <= Number(tf.ano) && (!c.end_year || c.end_year >= Number(tf.ano)))) return false;
           if (tf.mes) {
@@ -6716,7 +6739,7 @@
           '<div class="visao-filtros" style="margin:10px 0">' +
           '<div class="mapa-segmentos" role="group" aria-label="Situação da turma">' +
             segTurma("situacao", "ativas", "Ativas") + segTurma("situacao", "finalizadas", "Finalizadas") +
-            segTurma("situacao", "futuras", "Futuras") + segTurma("situacao", "", "Todas") + '</div>' +
+            segTurma("situacao", "futuras", "Futuras") + segTurma("situacao", "todas", "Todas") + '</div>' +
           '<select id="secTurmaTipo" aria-label="Tipo de curso"><option value="">Todos os tipos</option>' +
             Object.keys(SEC_COURSE_TYPES).map(function (k) { return '<option value="' + k + '"' + (tf.tipo === k ? " selected" : "") + '>' + SEC_COURSE_TYPES[k] + '</option>'; }).join("") + '</select>' +
           '<select id="secTurmaAno" aria-label="Ano"><option value="">Todos os anos</option>' +
@@ -6731,14 +6754,15 @@
             }).join("") + '</select>' +
           '<input id="secTurmaBusca" type="search" placeholder="Buscar turma ou evento…" value="' + esc(tf.busca) + '" aria-label="Buscar turma ou evento">' +
           '<button class="btn small" id="secRelTurmas2">Relatório de turmas (CSV)</button></div>' +
-          secPagerHtml("turmas", turmasPg, "turmas filtradas");
+          (tf.situacao ? secPagerHtml("turmas", turmasPg, "turmas filtradas")
+                       : '<p class="card-sub" style="margin:4px 0 2px">Selecione <b>Ativas</b>, <b>Finalizadas</b>, <b>Futuras</b> ou <b>Todas</b> para ver as turmas.</p>');
         /* Tabela estilo Excel + barra de ações única: clique (ou Enter/
            setas) seleciona a linha e os botões agem sobre a selecionada. */
         var turmaSel = D.classes.filter(function (c) { return c.id === secTurmaSel; })[0] || null;
         if (!turmaSel) { secTurmaSel = null; secTurmaUcsOpen = null; }
         var tDis = turmaSel ? '' : ' disabled';
         var ucsAbertas = turmaSel && secTurmaUcsOpen === turmaSel.id;
-        h += '<div class="prof-actions" id="secTurmaActions" role="toolbar" aria-label="Ações da turma selecionada">' +
+        if (tf.situacao) h += '<div class="prof-actions" id="secTurmaActions" role="toolbar" aria-label="Ações da turma selecionada">' +
           '<span class="sel-nome">' + (turmaSel ? esc(turmaSel.name) +
               (turmaSel.evento ? ' <span class="card-sub">Evento ' + esc(turmaSel.evento) + '</span>' : '')
             : '<span class="card-sub">Selecione uma turma na tabela</span>') + '</span>' +
@@ -6749,7 +6773,9 @@
           '<button class="btn small" data-sec-class-edit="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Editar</button>' +
           '<button class="btn small danger-ghost" data-sec-del="sector_classes" data-id="' + (turmaSel ? turmaSel.id : '') + '"' + tDis + '>Excluir</button>' +
           '</div>';
-        h += turmasFiltradas.length
+        if (!tf.situacao) {
+          h += '<div class="empty" style="padding:28px 16px;text-align:center"><b>Nenhuma situação selecionada</b><br>Escolha uma opção acima e as turmas aparecem aqui.</div>';
+        } else h += turmasFiltradas.length
           ? '<div class="prof-table-wrap" tabindex="0" role="region" aria-label="Turmas do setor"><table class="prof-table"><caption class="sr-only">Turmas do setor — selecione uma linha para usar as ações acima</caption><thead><tr>' +
             '<th scope="col">Turma</th><th scope="col">Evento</th><th scope="col">Turno</th>' +
             '<th scope="col">Tipo de curso</th><th scope="col">Situação</th><th scope="col">Início → término</th>' +
@@ -7178,7 +7204,7 @@
               if (act === "turma-open") {
                 closeModal();
                 var cls = D.classes.filter(function (x) { return x.id === id; })[0];
-                secTurmaFilter = { situacao: "", tipo: "", ano: "", mes: "", turno: "", busca: cls ? cls.name : "" };
+                secTurmaFilter = { situacao: "todas", tipo: "", ano: "", mes: "", turno: "", busca: cls ? cls.name : "" };
                 secPager.turmas.page = 1;
                 ui.view = "setor-turmas"; render(); window.scrollTo(0, 0); return;
               }
