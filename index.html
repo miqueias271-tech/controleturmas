@@ -2843,6 +2843,44 @@
           return true;
         });
       }
+      /* Espera da aprovação (21/12): antes, conta pendente era deslogada na
+         hora e a pessoa tinha de tentar entrar de novo manualmente — era
+         esse o "delay" percebido. Agora a sessão fica aberta só nesta tela
+         (o servidor/RLS continua sem liberar nenhum dado para pendente),
+         o perfil é conferido a cada 3 segundos e, ao aprovar, entra
+         sozinho, sem novo login. */
+      var pendingWaitTimer = null, pendingWaitUser = null, pendingWaitBusy = false;
+      function stopPendingWait() {
+        if (pendingWaitTimer) { clearInterval(pendingWaitTimer); pendingWaitTimer = null; }
+        pendingWaitUser = null; pendingWaitBusy = false;
+      }
+      function pendingWaitCheck() {
+        if (!pendingWaitUser || pendingWaitBusy || !supa) return;
+        pendingWaitBusy = true;
+        var user = pendingWaitUser;
+        cloudEnsureProfile(user, 0).then(function (prof) {
+          pendingWaitBusy = false;
+          if (!pendingWaitUser || pendingWaitUser.id !== user.id) return;
+          if (!prof) return; /* perfil ainda nascendo: tenta de novo */
+          if (prof.status === "blocked") { stopPendingWait(); supa.auth.signOut(); render(); renderAuthGate("login"); authError("Esta conta está bloqueada pelo administrador. Fale com o administrador geral."); return; }
+          if (prof.status === "pending") return;
+          cloudApprovalCheck(user, prof).then(function (ok) {
+            if (ok === "pending") return;
+            stopPendingWait();
+            if (ok === false) { supa.auth.signOut(); render(); renderAuthGate("login"); authError("Os cadastros foram fechados pelo administrador. Fale com o administrador geral."); return; }
+            cloudActivate(user, prof);
+          });
+        }).catch(function () { pendingWaitBusy = false; });
+      }
+      function startPendingWait(user) {
+        stopPendingWait();
+        pendingWaitUser = user;
+        render(); renderAuthGate("pending", { email: user.email || "" });
+        pendingWaitTimer = setInterval(pendingWaitCheck, 3000);
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") pendingWaitCheck();
+      });
       /* Página inicial conforme o modo de visão lembrado no aparelho:
          I.O. abre no Mapa da Regência, Administrador em Contas e acesso,
          Usuário na dashboard pessoal. currentViewMode/availableModes vivem
@@ -2856,6 +2894,7 @@
         return m === "admin" ? "admin" : m === "io" ? "setor-mapa" : "dashboard";
       }
       function cloudActivate(user, prof) {
+        stopPendingWait();
         cloudProfile = { id: prof.id, name: prof.display_name || (user.user_metadata && user.user_metadata.name) || "", email: prof.email || user.email || "", role: prof.role || "user", status: prof.status || "active", createdAt: prof.created_at || null, lastLoginAt: prof.last_login_at || null, loginCount: null };
         cloudSessionEmail = normEmail(cloudProfile.email);
         profile = { name: cloudProfile.name, email: cloudProfile.email, provider: "supabase", connectedAt: cloudProfile.createdAt }; saveProfile();
@@ -3924,6 +3963,7 @@
         });
       }
       function authLogout() {
+        stopPendingWait();
         if (profile && profile.email) storeSnapshot(profile.email, state);
         if (sessionGuardTimer) { clearInterval(sessionGuardTimer); sessionGuardTimer = null; }
         /* Nada do setor nem das contas fica em memória após sair (PC
@@ -3994,6 +4034,12 @@
             '<div class="form-error" id="authError"></div><div class="form-ok" id="authOk"></div>' +
             '<button class="btn primary" type="submit">Redefinir senha</button>' +
             '<button class="auth-link" type="button" id="auBack">Voltar para entrar</button></form>';
+        } else if (mode === "pending") {
+          html += "<h2 style='margin:0 0 4px;font-size:20px'>Conta aguardando aprovação</h2><div style='color:var(--muted);font-size:13.5px;margin-bottom:14px'>Seu cadastro" + (extra && extra.email ? " (<b>" + esc(extra.email) + "</b>)" : "") + " foi recebido e está aguardando a aprovação do administrador geral. <b>Deixe esta tela aberta:</b> assim que a conta for aprovada, você entra automaticamente, sem precisar digitar a senha de novo.</div>" +
+            '<div class="form-ok show" id="pendingStatus" role="status">Verificando a aprovação automaticamente a cada poucos segundos…</div>' +
+            '<div class="form-error" id="authError"></div><div class="form-ok" id="authOk"></div>' +
+            '<button class="btn primary" type="button" id="auPendingCheck">Verificar agora</button>' +
+            '<button class="auth-link" type="button" id="auPendingOut">Sair e voltar para entrar</button>';
         } else if (mode === "confirm") {
           html += "<h2 style='margin:0 0 4px;font-size:20px'>Confirme seu e-mail</h2><div style='color:var(--muted);font-size:13.5px;margin-bottom:14px'>Enviamos um e-mail de confirmação para <b>" + esc(extra && extra.email ? extra.email : "") + "</b>. Abra o e-mail e toque no link de confirmação; depois entre aqui com seu e-mail e senha.</div>" +
             '<div class="form-error" id="authError"></div><div class="form-ok" id="authOk"></div>' +
@@ -4025,6 +4071,8 @@
         var tl = document.getElementById("auTabLogin"); if (tl) tl.addEventListener("click", function () { renderAuthGate("login"); });
         var tr = document.getElementById("auTabReg"); if (tr) tr.addEventListener("click", function () { renderAuthGate("register"); });
         var bk = document.getElementById("auBack"); if (bk) bk.addEventListener("click", function () { renderAuthGate("login"); });
+        var pc = document.getElementById("auPendingCheck"); if (pc) pc.addEventListener("click", function () { pendingWaitCheck(); });
+        var po = document.getElementById("auPendingOut"); if (po) po.addEventListener("click", function () { stopPendingWait(); if (supa) supa.auth.signOut(); renderAuthGate("login"); });
         var fg = document.getElementById("auForgot"); if (fg) fg.addEventListener("click", function () { renderAuthGate("recover"); });
         var pv = document.getElementById("auPrivacy"); if (pv) pv.addEventListener("click", function (ev) { ev.preventDefault(); showPrivacyPolicy(); });
         var pvf = document.getElementById("auPrivacyFoot"); if (pvf) pvf.addEventListener("click", showPrivacyPolicy);
@@ -4067,9 +4115,9 @@
           return cloudEnsureProfile(user, 0).then(function (prof) {
             if (!prof) { authError("Sua conta foi criada, mas o perfil ainda não apareceu no servidor. Aguarde alguns segundos e tente entrar de novo."); return; }
             if (prof.status === "blocked") { supa.auth.signOut(); authError("Esta conta está bloqueada pelo administrador. Fale com o administrador geral."); return; }
-            if (prof.status === "pending") { supa.auth.signOut(); authError("Cadastro aguardando aprovação do administrador. Tente novamente depois da aprovação."); return; }
+            if (prof.status === "pending") { startPendingWait(user); return; }
             return cloudApprovalCheck(user, prof).then(function (ok) {
-              if (ok === "pending") { supa.auth.signOut(); authError("Cadastro aguardando aprovação do administrador. Tente novamente depois da aprovação."); return; }
+              if (ok === "pending") { startPendingWait(user); return; }
               if (ok === false) { supa.auth.signOut(); authError("Os cadastros foram fechados pelo administrador. Fale com o administrador geral."); return; }
               return cloudActivate(user, prof);
             });
@@ -4106,7 +4154,7 @@
       }
       function finishSignup(user) {
         cloudApprovalCheck(user, { last_login_at: null, status: "active" }).then(function (ok) {
-          if (ok === "pending") { supa.auth.signOut(); renderAuthGate("login"); authOk("Conta criada! Seu cadastro está aguardando a aprovação do administrador geral. Depois da aprovação, entre com seu e-mail e senha."); return; }
+          if (ok === "pending") { startPendingWait(user); return; }
           if (ok === false) { supa.auth.signOut(); renderAuthGate("login"); authError("Os cadastros foram fechados pelo administrador. Fale com o administrador geral."); return; }
           cloudEnsureProfile(user, 0).then(function (prof) {
             if (!prof) { renderAuthGate("login"); authOk("Conta criada! Se pedimos confirmação por e-mail, confirme antes de entrar."); return; }
@@ -4210,7 +4258,7 @@
               return;
             }
             var u = findUser(b.getAttribute("data-email")); if (!u) return;
-            if (act === "approve") { supa.from("profiles").update({ status: "active" }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " aprovada."); }); }
+            if (act === "approve") { b.disabled = true; b.textContent = "Aprovando…"; supa.from("profiles").update({ status: "active", blocked_at: null }).eq("id", u.id).select("id,status").then(function (r) { if (r.error || !r.data || !r.data.length || r.data[0].status !== "active") { b.disabled = false; b.textContent = "Aprovar"; toast("Não foi possível aprovar agora" + (r.error && r.error.message ? ": " + r.error.message : ". Tente de novo.")); return; } renderAdmin(); toast("Conta de " + u.name + " aprovada e liberada. Se a pessoa estiver na tela de espera, ela entra em poucos segundos."); }).catch(function () { b.disabled = false; b.textContent = "Aprovar"; toast("Não foi possível aprovar agora. Verifique sua internet e tente de novo."); }); }
             else if (act === "block") { supa.from("profiles").update({ status: "blocked", blocked_at: new Date().toISOString() }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " bloqueada."); }); }
             else if (act === "unblock") { supa.from("profiles").update({ status: "active", blocked_at: null }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " desbloqueada."); }); }
             else if (act === "promote") { supa.from("profiles").update({ role: "admin" }).eq("id", u.id).then(function () { renderAdmin(); toast(u.name + " agora é administrador."); }); }
@@ -11476,9 +11524,9 @@
           cloudEnsureProfile(user, 0).then(function (prof) {
             if (!prof) { render(); renderAuthGate("login"); authError("Sua conta foi criada, mas o perfil ainda não apareceu no servidor. Aguarde alguns segundos e tente entrar de novo."); return; }
             if (prof.status === "blocked") { supa.auth.signOut(); render(); renderAuthGate("login"); authError("Esta conta está bloqueada pelo administrador. Fale com o administrador geral."); return; }
-            if (prof.status === "pending") { supa.auth.signOut(); render(); renderAuthGate("login"); authError("Cadastro aguardando aprovação do administrador. Tente novamente depois da aprovação."); return; }
+            if (prof.status === "pending") { startPendingWait(user); return; }
             cloudApprovalCheck(user, prof).then(function (ok) {
-              if (ok === "pending") { supa.auth.signOut(); render(); renderAuthGate("login"); authError("Cadastro aguardando aprovação do administrador. Tente novamente depois da aprovação."); return; }
+              if (ok === "pending") { startPendingWait(user); return; }
               if (ok === false) { supa.auth.signOut(); render(); renderAuthGate("login"); authError("Os cadastros foram fechados pelo administrador. Fale com o administrador geral."); return; }
               cloudActivate(user, prof);
             });
