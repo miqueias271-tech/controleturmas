@@ -2731,6 +2731,7 @@
       var cloudSaveTimer = null;
       var cloudMigrated = false;
       var ADMIN_EMAIL = "miqueias271@gmail.com";
+      var APP_VERSION = "v46";
 
       function cloudFetchSettings() {
         if (!supa) return Promise.resolve(null);
@@ -2774,13 +2775,16 @@
         var payload = { user_id: cloudProfile.id, data: { teachers: state.teachers || [], classes: state.classes || [], ucs: state.ucs || [], lessons: state.lessons || [], cycleOverrides: state.cycleOverrides || {} }, updated_at: new Date().toISOString() };
         return supa.from("app_data").upsert(payload, { onConflict: "user_id" }).then(function (r) { return !r.error; }).catch(function () { return false; });
       }
+      var cloudProfileError = "";
       function cloudEnsureProfile(user, tries) {
         tries = (typeof tries === "number") ? tries : 0;
         return supa.from("profiles").select("id,email,display_name,role,status,blocked_at,created_at,last_login_at").eq("id", user.id).maybeSingle().then(function (r) {
-          if (r.data) return r.data;
+          if (r.error) { cloudProfileError = r.error.message || String(r.error); }
+          else cloudProfileError = "";
+          if (r.data) { r.data.status = String(r.data.status || "").trim().toLowerCase(); return r.data; }
           if (tries < 8) { return new Promise(function (res) { setTimeout(function () { cloudEnsureProfile(user, tries + 1).then(res); }, 700); }); }
           return null;
-        }).catch(function () { return null; });
+        }).catch(function (e) { cloudProfileError = (e && e.message) || "falha de rede"; return null; });
       }
       /* ---------- Desconexão automática por inatividade ----------
          Por privacidade e segurança, a sessão não fica aberta para sempre:
@@ -2859,14 +2863,21 @@
         if (pendingWaitTimer) { clearInterval(pendingWaitTimer); pendingWaitTimer = null; }
         pendingWaitUser = null; pendingWaitBusy = false;
       }
+      function pendingStatusText(txt) { var el = document.getElementById("pendingStatus"); if (el) el.textContent = txt; }
       function pendingWaitCheck() {
         if (!pendingWaitUser || pendingWaitBusy || !supa) return;
         pendingWaitBusy = true;
         var user = pendingWaitUser;
-        cloudEnsureProfile(user, 0).then(function (prof) {
+        /* getUser() valida a sessao no servidor (nao usa cache local) */
+        supa.auth.getUser().then(function (gr) {
+          var fresh = gr && gr.data && gr.data.user;
+          return cloudEnsureProfile(fresh || user, 0);
+        }).then(function (prof) {
           pendingWaitBusy = false;
           if (!pendingWaitUser || pendingWaitUser.id !== user.id) return;
-          if (!prof) return; /* perfil ainda nascendo: tenta de novo */
+          var hora = new Date().toLocaleTimeString("pt-BR");
+          if (!prof) { pendingStatusText("Verificando… (" + hora + ") perfil ainda nao lido" + (cloudProfileError ? ": " + cloudProfileError : "") + ". Tentando de novo…"); return; }
+          pendingStatusText("Verificando… (" + hora + ") situacao lida no servidor: " + (prof.status === "active" ? "ATIVA — entrando…" : prof.status === "pending" ? "aguardando aprovacao" : prof.status) + ".");
           if (prof.status === "blocked") { stopPendingWait(); supa.auth.signOut(); render(); renderAuthGate("login"); authError("Esta conta está bloqueada pelo administrador. Fale com o administrador geral."); return; }
           if (prof.status === "pending") return;
           cloudApprovalCheck(user, prof).then(function (ok) {
@@ -2875,13 +2886,14 @@
             if (ok === false) { supa.auth.signOut(); render(); renderAuthGate("login"); authError("Os cadastros foram fechados pelo administrador. Fale com o administrador geral."); return; }
             cloudActivate(user, prof);
           });
-        }).catch(function () { pendingWaitBusy = false; });
+        }).catch(function (e) { pendingWaitBusy = false; pendingStatusText("Verificando… falha de conexao (" + ((e && e.message) || "rede") + "). Tentando de novo…"); });
       }
       function startPendingWait(user) {
         stopPendingWait();
         pendingWaitUser = user;
         render(); renderAuthGate("pending", { email: user.email || "" });
         pendingWaitTimer = setInterval(pendingWaitCheck, 3000);
+        setTimeout(pendingWaitCheck, 50);
       }
       document.addEventListener("visibilitychange", function () {
         if (document.visibilityState === "visible") pendingWaitCheck();
@@ -4044,7 +4056,9 @@
             '<div class="form-ok show" id="pendingStatus" role="status">Verificando a aprovação automaticamente a cada poucos segundos…</div>' +
             '<div class="form-error" id="authError"></div><div class="form-ok" id="authOk"></div>' +
             '<button class="btn primary" type="button" id="auPendingCheck">Verificar agora</button>' +
-            '<button class="auth-link" type="button" id="auPendingOut">Sair e voltar para entrar</button>';
+            '<button class="btn" type="button" id="auPendingUpdate">Atualizar o aplicativo e tentar de novo</button>' +
+            '<button class="auth-link" type="button" id="auPendingOut">Sair e voltar para entrar</button>' +
+            '<div style="font-size:12px;color:var(--muted);text-align:center">Versao do aplicativo: ' + APP_VERSION + '</div>';
         } else if (mode === "confirm") {
           html += "<h2 style='margin:0 0 4px;font-size:20px'>Confirme seu e-mail</h2><div style='color:var(--muted);font-size:13.5px;margin-bottom:14px'>Enviamos um e-mail de confirmação para <b>" + esc(extra && extra.email ? extra.email : "") + "</b>. Abra o e-mail e toque no link de confirmação; depois entre aqui com seu e-mail e senha.</div>" +
             '<div class="form-error" id="authError"></div><div class="form-ok" id="authOk"></div>' +
@@ -4077,6 +4091,14 @@
         var tr = document.getElementById("auTabReg"); if (tr) tr.addEventListener("click", function () { renderAuthGate("register"); });
         var bk = document.getElementById("auBack"); if (bk) bk.addEventListener("click", function () { renderAuthGate("login"); });
         var pc = document.getElementById("auPendingCheck"); if (pc) pc.addEventListener("click", function () { pendingWaitCheck(); });
+        var pu = document.getElementById("auPendingUpdate"); if (pu) pu.addEventListener("click", function () {
+          pu.disabled = true; pu.textContent = "Atualizando…";
+          var done = function () { window.location.reload(); };
+          var jobs = [];
+          if ("caches" in window) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }).catch(function () {}));
+          if ("serviceWorker" in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }).catch(function () {}));
+          Promise.all(jobs).then(done, done);
+        });
         var po = document.getElementById("auPendingOut"); if (po) po.addEventListener("click", function () { stopPendingWait(); if (supa) supa.auth.signOut(); renderAuthGate("login"); });
         var fg = document.getElementById("auForgot"); if (fg) fg.addEventListener("click", function () { renderAuthGate("recover"); });
         var pv = document.getElementById("auPrivacy"); if (pv) pv.addEventListener("click", function (ev) { ev.preventDefault(); showPrivacyPolicy(); });
@@ -4201,6 +4223,76 @@
         if (currentAuthUser() && normEmail(currentAuthUser().email) === u.email) return { teachers: (state.teachers || []).length, classes: (state.classes || []).length, ucs: (state.ucs || []).length, lessons: (state.lessons || []).length };
         return { teachers: 0, classes: 0, ucs: 0, lessons: 0 };
       }
+            /* Recuperacao pelo administrador geral (21/12): redefinir a senha ou
+         trocar o e-mail de uma conta, para quando a pessoa perde o e-mail.
+         Isso NAO pode ser feito do navegador com a chave publica: quem faz
+         e a Edge Function "admin-user-recovery" no Supabase, que confere
+         no servidor se quem chamou e admin ativo e usa a chave secreta so
+         la dentro. Se a funcao ainda nao foi ativada, a tela avisa claro. */
+      function adminRecoveryCall(payload) {
+        if (!supa || !supa.functions) return Promise.reject(new Error("servico de contas indisponivel"));
+        return supa.functions.invoke("admin-user-recovery", { body: payload }).then(function (r) {
+          if (r.error) {
+            var msg = (r.error && r.error.message) || "";
+            if (/404|not found|failed to send|fetch/i.test(msg)) throw new Error("NAO_ATIVADO");
+            throw new Error(msg || "falha no servidor");
+          }
+          if (r.data && r.data.error) throw new Error(r.data.error);
+          return r.data || {};
+        });
+      }
+      function adminRecoveryModal(u, act) {
+        var isPass = act === "resetpass";
+        openModal("<h2>" + (isPass ? "Redefinir senha da conta" : "Trocar e-mail da conta") + "</h2>" +
+          "<div class='m-sub'><b>" + esc(u.name) + "</b> (" + esc(u.email) + "). " +
+          (isPass ? "Defina uma senha temporaria ou gere uma. Ela aparece <b>uma unica vez</b> aqui para voce passar a pessoa; a senha atual nunca e mostrada. A pessoa entra com a temporaria e pode trocar depois."
+                  : "Informe o e-mail novo que a pessoa passou. A conta passa a entrar com ele (a senha continua a mesma) e o e-mail novo ja entra confirmado.") +
+          "</div>" +
+          (isPass
+            ? "<div class='field'><label>Senha temporaria (minimo 8 caracteres)</label><input id='admRecPass' type='text' autocomplete='off' spellcheck='false' placeholder='Digite ou gere uma senha'></div>" +
+              "<button class='btn small' type='button' id='admRecGen'>Gerar senha temporaria</button>"
+            : "<div class='field'><label>E-mail novo</label><input id='admRecEmail' type='email' autocomplete='off' autocapitalize='none' spellcheck='false' placeholder='novo@email.com'></div>" +
+              "<div class='field'><label>Confirme o e-mail novo</label><input id='admRecEmail2' type='email' autocomplete='off' autocapitalize='none' spellcheck='false'></div>") +
+          "<div class='form-error' id='admRecErr'></div><div class='form-ok' id='admRecOk'></div>" +
+          "<div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='admRecYes'>" + (isPass ? "Redefinir senha" : "Trocar e-mail") + "</button></div>");
+        var err = function (t) { var e = document.getElementById("admRecErr"); if (e) { e.textContent = t; e.classList.add("show"); } };
+        var gen = document.getElementById("admRecGen");
+        if (gen) gen.addEventListener("click", function () {
+          var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+          var out = ""; var buf = new Uint32Array(12); (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach(function (_, i) { buf[i] = Math.floor(Math.random() * 1e9); });
+          for (var i = 0; i < 12; i++) out += chars[buf[i] % chars.length];
+          document.getElementById("admRecPass").value = out;
+        });
+        document.getElementById("admRecYes").addEventListener("click", function () {
+          var btn = this; var payload;
+          if (isPass) {
+            var p = document.getElementById("admRecPass").value;
+            if (!p || p.length < 8) { err("A senha temporaria precisa ter pelo menos 8 caracteres."); return; }
+            payload = { action: "reset_password", user_id: u.id, password: p };
+          } else {
+            var e1 = normEmail(document.getElementById("admRecEmail").value);
+            var e2 = normEmail(document.getElementById("admRecEmail2").value);
+            if (!validEmail(e1)) { err("Informe um e-mail novo valido."); return; }
+            if (e1 !== e2) { err("A confirmacao nao bate com o e-mail novo."); return; }
+            if (e1 === normEmail(u.email)) { err("Esse ja e o e-mail atual da conta."); return; }
+            payload = { action: "change_email", user_id: u.id, email: e1 };
+          }
+          btn.disabled = true; btn.textContent = "Aplicando…";
+          adminRecoveryCall(payload).then(function () {
+            if (isPass) {
+              var ok = document.getElementById("admRecOk");
+              ok.innerHTML = "Senha redefinida. Passe esta senha temporaria para <b>" + esc(u.name) + "</b> (mostrada so agora): <b style='font-size:16px'>" + esc(payload.password) + "</b>";
+              ok.classList.add("show"); btn.textContent = "Feito";
+            } else {
+              closeModal(); renderAdmin(); toast("E-mail de " + u.name + " trocado para " + payload.email + ". A pessoa entra com o e-mail novo e a mesma senha.");
+            }
+          }).catch(function (e) {
+            btn.disabled = false; btn.textContent = isPass ? "Redefinir senha" : "Trocar e-mail";
+            if (e && e.message === "NAO_ATIVADO") err("Este recurso ainda nao foi ativado no servidor (Edge Function admin-user-recovery). Nada foi alterado. Ative uma vez no Supabase seguindo o passo a passo entregue e tente de novo.");
+            else err("Nao foi possivel: " + ((e && e.message) || "erro desconhecido") + ". Nada foi alterado.");
+          });
+        });
+      }
       function renderAdmin() {
         var el = document.getElementById("view-admin");
         var me = currentAuthUser();
@@ -4240,6 +4332,8 @@
               (!isMe && u.role !== "admin" && u.status === "active" ? '<button class="btn small primary" data-adm="makeio" data-email="' + esc(u.email) + '">Tornar I.O. de um setor</button>' : "") +
               (!isMe && u.status === "active" ? '<button class="btn small" data-adm="linksector" data-email="' + esc(u.email) + '">Vincular a um setor como professor</button>' : "") +
               (!isMe && sectorData && !sectorData.legacy && (sectorData.members || []).some(function (m) { return m.user_id === u.id && m.member_role === "io"; }) ? '<button class="btn small danger-ghost" data-adm="removeio" data-email="' + esc(u.email) + '">Remover I.O. de um setor</button>' : "") +
+              (!isMe ? '<button class="btn small" data-adm="resetpass" data-email="' + esc(u.email) + '">Redefinir senha</button>' : "") +
+              (!isMe ? '<button class="btn small" data-adm="changeemail" data-email="' + esc(u.email) + '">Trocar e-mail</button>' : "") +
               (!isMe ? '<button class="btn small danger-ghost" data-adm="delete" data-email="' + esc(u.email) + '">Excluir</button>' : "") +
               "</div></div>";
           });
@@ -4261,6 +4355,7 @@
               return;
             }
             var u = findUser(b.getAttribute("data-email")); if (!u) return;
+            if (act === "resetpass" || act === "changeemail") { adminRecoveryModal(u, act); return; }
             if (act === "approve") { b.disabled = true; b.textContent = "Aprovando…"; supa.from("profiles").update({ status: "active", blocked_at: null }).eq("id", u.id).select("id,status").then(function (r) { if (r.error || !r.data || !r.data.length || r.data[0].status !== "active") { b.disabled = false; b.textContent = "Aprovar"; toast("Não foi possível aprovar agora" + (r.error && r.error.message ? ": " + r.error.message : ". Tente de novo.")); return; } renderAdmin(); toast("Conta de " + u.name + " aprovada e liberada. Se a pessoa estiver na tela de espera, ela entra em poucos segundos."); }).catch(function () { b.disabled = false; b.textContent = "Aprovar"; toast("Não foi possível aprovar agora. Verifique sua internet e tente de novo."); }); }
             else if (act === "block") { supa.from("profiles").update({ status: "blocked", blocked_at: new Date().toISOString() }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " bloqueada."); }); }
             else if (act === "unblock") { supa.from("profiles").update({ status: "active", blocked_at: null }).eq("id", u.id).then(function () { renderAdmin(); toast("Conta de " + u.name + " desbloqueada."); }); }
@@ -4393,7 +4488,14 @@
             if (novo.state === "installed" && navigator.serviceWorker.controller) avisarNovaVersao();
           });
         });
+        var swReloaded = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (swReloaded) return; swReloaded = true;
+          try { if (sessionStorage.getItem("ctpi-sw-reloaded") === "1") return; sessionStorage.setItem("ctpi-sw-reloaded", "1"); } catch (e) {}
+          window.location.reload();
+        });
         reg.update().catch(function () {});
+        setInterval(function () { reg.update().catch(function () {}); }, 60000);
         document.addEventListener("visibilitychange", function () {
           if (!document.hidden) reg.update().catch(function () {});
         });
@@ -11537,11 +11639,22 @@
         }
         if (!supa) { document.body.classList.add("auth-locked"); render(); renderAuthGate("login"); authError("Não foi possível carregar o serviço de contas. Verifique sua internet e recarregue a página."); return; }
         var recoveryMode = /type=recovery/.test(window.location.hash || "") || /type=recovery/.test(window.location.search || "");
+        var bootInFlightFor = null;
+        function bootOnce(user) {
+          if (!user || bootInFlightFor === user.id) return;
+          if (cloudProfile && cloudProfile.id === user.id) return;
+          bootInFlightFor = user.id;
+          bootWithSession(user);
+          setTimeout(function () { if (bootInFlightFor === user.id) bootInFlightFor = null; }, 8000);
+        }
         supa.auth.onAuthStateChange(function (event, session) {
-          if (event === "PASSWORD_RECOVERY") { renderAuthGate("reset", { email: (session && session.user && session.user.email) || "" }); return; }
+          /* Nunca chamar o banco dentro deste callback: o supabase-js segura
+             uma trava de sessao aqui e a consulta do perfil pode travar
+             (conta ativa presa na tela de espera). Adiar com setTimeout. */
+          if (event === "PASSWORD_RECOVERY") { setTimeout(function () { renderAuthGate("reset", { email: (session && session.user && session.user.email) || "" }); }, 0); return; }
           if (event === "SIGNED_IN" && session && session.user) {
-            if (cloudProfile && cloudProfile.id === session.user.id) return; /* já ativo: ignora */
-            bootWithSession(session.user);
+            var u = session.user;
+            setTimeout(function () { bootOnce(u); }, 0);
           }
           if (event === "SIGNED_OUT") { cloudProfile = null; cloudSessionEmail = null; }
         });
@@ -11550,7 +11663,7 @@
           if (recoveryMode && user) { renderAuthGate("reset", { email: user.email || "" }); return; }
           if (user) {
             if (sessionExpired()) { supa.auth.signOut(); try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (e) {} render(); renderAuthGate("login"); authError("Sua sessão foi encerrada por inatividade, para proteger sua conta. Entre novamente para continuar."); return; }
-            bootWithSession(user); return;
+            bootOnce(user); return;
           }
           render();
           renderAuthGate("login");
