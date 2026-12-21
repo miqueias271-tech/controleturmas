@@ -2837,9 +2837,14 @@
          + políticas RLS): conta nova nasce 'pending' quando a aprovação está
          exigida e cadastro fechado é recusado no banco. A tela só reflete. */
       function cloudApprovalCheck(user, prof) {
+        /* O status gravado no servidor manda: aprovada = "active" e entra
+           direto, mesmo no primeiro acesso (last_login_at ainda vazio).
+           Antes, requireApproval + last_login_at vazio devolvia "pending"
+           para sempre, porque last_login_at só é gravado ao entrar. */
         if (prof && prof.status === "pending") return Promise.resolve("pending");
+        if (prof && prof.status === "active") return Promise.resolve(true);
         return cloudFetchSettings().then(function (st) {
-          if (st && st.requireApproval && !prof.last_login_at) return "pending";
+          if (st && st.requireApproval && !(prof && prof.last_login_at)) return "pending";
           return true;
         });
       }
@@ -4153,13 +4158,11 @@
         }).catch(function () { if (btn) btn.disabled = false; authError("Não foi possível conectar ao servidor. Verifique sua internet e tente de novo."); });
       }
       function finishSignup(user) {
-        cloudApprovalCheck(user, { last_login_at: null, status: "active" }).then(function (ok) {
-          if (ok === "pending") { startPendingWait(user); return; }
-          if (ok === false) { supa.auth.signOut(); renderAuthGate("login"); authError("Os cadastros foram fechados pelo administrador. Fale com o administrador geral."); return; }
-          cloudEnsureProfile(user, 0).then(function (prof) {
-            if (!prof) { renderAuthGate("login"); authOk("Conta criada! Se pedimos confirmação por e-mail, confirme antes de entrar."); return; }
-            cloudActivate(user, prof);
-          });
+        cloudEnsureProfile(user, 0).then(function (prof) {
+          if (!prof) { renderAuthGate("login"); authOk("Conta criada! Se pedimos confirmação por e-mail, confirme antes de entrar."); return; }
+          if (prof.status === "blocked") { supa.auth.signOut(); renderAuthGate("login"); authError("Esta conta está bloqueada pelo administrador. Fale com o administrador geral."); return; }
+          if (prof.status === "pending") { startPendingWait(user); return; }
+          cloudActivate(user, prof);
         });
       }
       function authStartRecovery() {
