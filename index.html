@@ -2468,6 +2468,38 @@
       @media(max-width:640px){.dash-avatar{display:none}.dash-icon{width:38px;height:38px}}
       @media(max-width:520px){.kpis{grid-template-columns:1fr 1fr;gap:10px}.card.kpi,.visao-kpi{padding:14px}.kpi .k-value,.visao-kpi .valor{font-size:25px}}
       @media print{.dash-topbar{display:none!important}}
+      /* Recolhida com rolagem + tooltip acima de tudo (23/12): a lista do
+         menu rola quando a altura nao basta (rodape sempre visivel) e o
+         nome da funcao flutua ao lado do icone, nunca atras dos cards. */
+      .side-tip{position:fixed;z-index:1000;pointer-events:none;background:#0a3833;color:#fff;
+        font-size:12.5px;font-weight:600;line-height:1.3;padding:6px 10px;border-radius:8px;
+        white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.32);opacity:0;transition:opacity .12s ease}
+      .side-tip.show{opacity:1}
+      @media(min-width:761px){
+        .sidebar{z-index:80}
+        .side-tab{z-index:90}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .sidebar,:root[data-sidebar="recolhida"] .sidebar{overflow:hidden}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-nav,:root[data-sidebar="recolhida"] .side-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+          overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.45) transparent;padding-right:0}
+        :root[data-sidebar="recolhida"] .side-nav::-webkit-scrollbar{width:6px}
+        :root[data-sidebar="recolhida"] .side-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.45);border-radius:999px}
+        :root[data-sidebar="recolhida"] .side-nav::-webkit-scrollbar-track{background:transparent}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .nav-btn::after,:root[data-sidebar="recolhida"] .nav-btn::after{content:none}
+        :root[data-sidebar="recolhida"] .side-head,
+        :root[data-sidebar="recolhida"] .mode-switch,
+        :root[data-sidebar="recolhida"] .side-foot{flex:none}
+      }
+      /* Altura curta: recolhida mais compacta, rolagem continua acessivel */
+      @media(min-width:761px) and (max-height:820px){
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .sidebar{gap:8px,:root[data-sidebar="recolhida"] .sidebar{gap:8px;padding-top:10px;padding-bottom:10px}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .nav-btn{padding:7px 0,:root[data-sidebar="recolhida"] .nav-btn{padding:7px 0;min-height:36px}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .mode-switch button{min-height:32px,:root[data-sidebar="recolhida"] .mode-switch button{min-height:32px;padding:4px 0}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-foot{padding-top:8px,:root[data-sidebar="recolhida"] .side-foot{padding-top:8px}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-foot button{min-height:36px,:root[data-sidebar="recolhida"] .side-foot button{min-height:36px;padding:7px 0}
+        :root[data-theme="regencia"][data-sidebar="recolhida"] .side-user{padding:6px 0,:root[data-sidebar="recolhida"] .side-user{padding:6px 0}
+      }
+      @media print{.side-tip{display:none!important}}
+
       /* Sidebar recolhida no estilo dashboard: a grade manda na largura
          (72px); nada da sidebar pode vazar sobre topbar/conteudo. */
       @media(min-width:761px){
@@ -8794,7 +8826,7 @@
           (au ? '<button id="btnLogout" style="justify-content:center">' + icon("x", 16) + " Sair</button>" : "") +
           "</div>";
         document.getElementById("sidebar").innerHTML = html;
-        bindModeSelector(document.getElementById("sidebar"));
+        bindModeSelector(document.getElementById("sidebar")); bindSideTip();
         /* Menu inferior fixo no celular: 4 atalhos principais + busca + “Mais” — sem rolagem lateral */
         var mobileMain = mode === "admin" ? [
           { id: "admin", label: "Contas", icon: "shield" },
@@ -8867,6 +8899,53 @@
       }
 
 
+
+      /* Tooltip da sidebar recolhida: elemento fixed no body (acima de
+         cards/tabelas/topbar), ao lado do icone; some ao rolar o menu,
+         clicar, sair ou expandir. Sem ele, o ::after era cortado pela
+         rolagem do menu ou ficava atras do conteudo. */
+      function bindSideTip() {
+        var sb = document.getElementById("sidebar");
+        if (!sb || sb._sideTipBound) return;
+        sb._sideTipBound = true;
+        var tip = document.createElement("div");
+        tip.className = "side-tip"; tip.id = "sideTip"; tip.setAttribute("aria-hidden", "true");
+        document.body.appendChild(tip);
+        var atual = null;
+        function esconder() { atual = null; tip.classList.remove("show"); }
+        function mostrar(el) {
+          if (document.documentElement.getAttribute("data-sidebar") !== "recolhida" || window.innerWidth <= 760) { esconder(); return; }
+          var texto = el.getAttribute("data-tip") || el.getAttribute("title") || "";
+          if (!texto) { esconder(); return; }
+          if (el.getAttribute("title")) { el.setAttribute("data-title-orig", el.getAttribute("title")); el.removeAttribute("title"); }
+          atual = el; tip.textContent = texto;
+          var r = el.getBoundingClientRect();
+          tip.style.left = Math.round(r.right + 26) + "px";
+          tip.style.top = "0px"; tip.classList.add("show");
+          var th = tip.offsetHeight || 30;
+          var top = r.top + r.height / 2 - th / 2;
+          top = Math.max(8, Math.min(top, window.innerHeight - th - 8));
+          tip.style.top = Math.round(top) + "px";
+        }
+        function alvo(ev) {
+          var el = ev.target && ev.target.closest ? ev.target.closest(".nav-btn[data-tip], .side-foot button, .side-user") : null;
+          return (el && sb.contains(el)) ? el : null;
+        }
+        sb.addEventListener("mouseover", function (ev) { var el = alvo(ev); if (el && el !== atual) mostrar(el); });
+        sb.addEventListener("mouseout", function (ev) {
+          var el = alvo(ev);
+          if (el && !(ev.relatedTarget && el.contains(ev.relatedTarget))) {
+            if (el.getAttribute("data-title-orig")) { el.setAttribute("title", el.getAttribute("data-title-orig")); el.removeAttribute("data-title-orig"); }
+            esconder();
+          }
+        });
+        sb.addEventListener("focusin", function (ev) { var el = alvo(ev); if (el) mostrar(el); });
+        sb.addEventListener("focusout", esconder);
+        sb.addEventListener("click", esconder);
+        sb.addEventListener("scroll", esconder, true);
+        window.addEventListener("resize", esconder);
+        window.addEventListener("scroll", esconder, true);
+      }
       function dashTopbarSync() {
         var sec = document.getElementById("dashSector");
         if (sec) {
