@@ -7098,7 +7098,14 @@
         sectorData.institutions.forEach(function (inst) {
           h += '<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>' + esc(inst.name) + '</b>' +
             sectorData.sectors.filter(function (s) { return s.institution_id === inst.id; }).map(function (s) {
-              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 16px"><span>' + esc(s.name) + '</span><button class="btn small danger-ghost" data-sec-del="sectors" data-id="' + s.id + '">Excluir setor</button></div>';
+              var ms = (sectorData.members || []).filter(function (m) { return m.sector_id === s.id; });
+              var ios = ms.filter(function (m) { return m.member_role === "io"; });
+              var profs = ms.filter(function (m) { return m.member_role !== "io"; }).length;
+              function nomeConta(uid) { var a = (sectorData.accounts || []).filter(function (x) { return x.id === uid; })[0]; return a ? (a.name || a.email) : "conta vinculada"; }
+              return '<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 4px 16px;gap:8px;flex-wrap:wrap"><span><b>' + esc(s.name) + '</b><br><span style="font-size:12.5px;color:var(--muted)">' +
+                (ios.length ? "I.O.: " + ios.map(function (m) { return esc(nomeConta(m.user_id)); }).join(", ") : "Sem I.O. nomeado — nomeie em Contas e acesso") +
+                " · " + profs + (profs === 1 ? " professor vinculado" : " professores vinculados") + '</span></span>' +
+                '<button class="btn small danger-ghost" data-sec-del="sectors" data-id="' + s.id + '">Excluir setor</button></div>';
             }).join("") +
             '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px 16px"><input id="secNewSector-' + inst.id + '" placeholder="Novo setor (ex.: Mecânica)" style="flex:2;min-width:180px"><button class="btn small primary" data-sec-sector-add="' + inst.id + '">Adicionar setor</button></div></div>';
         });
@@ -8542,22 +8549,32 @@
           el.innerHTML = '<div class="page-head"><div><h1>Instituições e setores</h1></div></div><div class="card"><div class="empty"><b>Estrutura ainda não ativada</b>A estrutura de instituições e setores ainda não foi liberada no servidor.</div></div>';
           return;
         }
-        var cur = secCurrentSector();
-        var D = secFiltered(cur ? cur.id : null);
-        var html = '<div class="page-head"><div><h1>Instituições e setores</h1><div class="sub">Modo Administrador: cadastre instituições e setores e veja a visão geral de cada setor. Para nomear o I.O. ou vincular um professor, use os botões em <b>Contas e acesso</b>, na conta da pessoa; para gerenciar um setor, alterne para o modo <b>I.O.</b></div></div>' +
+        /* Admin = governanca: estrutura, quem gere cada setor e vinculos.
+           Operacao do setor (aulas, carga, contrato, atencoes) fica na
+           Visao geral do modo I.O., nao aqui. */
+        var nInst = sectorData.institutions.length;
+        var nSet = sectorData.sectors.length;
+        var comIo = sectorData.sectors.filter(function (sec) { return (sectorData.members || []).some(function (m) { return m.sector_id === sec.id && m.member_role === "io"; }); }).length;
+        var nVinc = (sectorData.members || []).filter(function (m) { return m.member_role !== "io"; }).length;
+        var html = '<div class="page-head"><div><h1>Instituições e setores</h1><div class="sub">Modo Administrador: aqui você gere a estrutura — instituições, setores, quem é o <b>I.O.</b> de cada setor e os vínculos. Para nomear o I.O. ou vincular um professor, use os botões em <b>Contas e acesso</b>, na conta da pessoa. A operação do setor (aulas, carga, contratos e atenções) fica no modo <b>I.O.</b></div></div>' +
           '<button class="btn small" id="secReload">Atualizar</button></div>';
-        if (sectorData.sectors.length > 1) {
-          html += '<div class="card card-pad" style="margin-bottom:12px"><div class="cfg-label">Setor em exibição</div><select id="secSectorSel" style="width:100%">' +
-            sectorData.sectors.map(function (sec) { return '<option value="' + sec.id + '"' + (cur && sec.id === cur.id ? ' selected' : '') + '>' + esc(secInstName(sec.id) ? secInstName(sec.id) + " · " : "") + esc(sec.name) + '</option>'; }).join("") + '</select></div>';
-        } else if (cur) {
-          html += '<div class="page-head" style="margin-top:4px"><div><h1 style="font-size:22px">' + esc(cur.name) + '</h1>' +
-            (secInstName(cur.id) ? '<div class="sub">' + esc(secInstName(cur.id)) + '</div>' : '') + '</div></div>';
-        }
-        html += sectorDashboardHtml(D);
+        html += '<div class="stat-grid" style="margin-bottom:12px">' +
+          '<div class="stat-box"><b>' + nInst + '</b><span>' + (nInst === 1 ? "instituição" : "instituições") + '</span></div>' +
+          '<div class="stat-box"><b>' + nSet + '</b><span>' + (nSet === 1 ? "setor" : "setores") + '</span></div>' +
+          '<div class="stat-box"><b>' + comIo + '</b><span>setores com I.O.</span></div>' +
+          '<div class="stat-box"><b>' + (nSet - comIo) + '</b><span>setores sem I.O.</span></div>' +
+          '<div class="stat-box"><b>' + nVinc + '</b><span>professores vinculados</span></div></div>';
+        html += '<div class="card card-pad" style="margin-bottom:12px"><h3>Quem gere cada painel</h3><div class="card-sub">' +
+          '<b>Administrador</b> (você): contas, aprovação, instituições, setores, I.O.s e vínculos.<br>' +
+          '<b>I.O.</b>: gere o setor dele — Mapa da Regência, turmas, U.C.s, professores e delegações.<br>' +
+          '<b>Usuário</b>: gestão pessoal e a regência que o I.O. delegou para ele.</div>' +
+          '<button class="btn small primary" id="admGoContas">Gerir contas, I.O.s e vínculos</button></div>';
         html += sectorInstitutionsHtml();
         el.innerHTML = html;
         var rb = document.getElementById("secReload");
         if (rb) rb.addEventListener("click", function () { sectorLoad().then(function () { if (ui.view === "instituicoes") softUpdate(renderInstituicoes); }); });
+        var gc = document.getElementById("admGoContas");
+        if (gc) gc.addEventListener("click", function () { ui.view = "admin"; render(); window.scrollTo(0, 0); });
         sectorBindAdmin(el);
       }
 
