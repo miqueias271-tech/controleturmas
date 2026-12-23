@@ -2202,6 +2202,16 @@
       .admin-user:last-child { border-bottom: 0; }
       .admin-user .grow { flex: 1; min-width: 200px; }
       .admin-user .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+      .status-pill.io { background: var(--amber-soft); color: var(--ink); }
+      .adm-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+      .adm-filters input[type=search] { flex: 1 1 220px; min-width: 180px; }
+      .adm-filters select { flex: 0 1 auto; }
+      .adm-grid { display: grid; grid-template-columns: minmax(0,1fr) 320px; gap: 12px; align-items: start; }
+      @media (max-width: 980px) { .adm-grid { grid-template-columns: minmax(0,1fr); } }
+      .adm-detail { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: var(--surface); position: sticky; top: 8px; }
+      .adm-detail h4 { margin: 0 0 4px; font-family: Archivo, sans-serif; font-size: 16px; }
+      .adm-pager { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+      .adm-pager .sp { flex: 1; }
       .install-banner { display: flex; gap: 12px; align-items: center; background: var(--accent); color: var(--accent-text); border-radius: var(--radius); padding: 13px 15px; margin-bottom: 14px; flex-wrap: wrap; }
       .install-banner .grow { flex: 1; min-width: 200px; }
       .install-banner b { font-family: "Archivo", sans-serif; }
@@ -4310,37 +4320,142 @@
             '<div class="cfg-label">Novos cadastros</div><div class="cfg-seg"><button data-admset="openRegistration" data-val="true"' + (authDB.settings.openRegistration ? ' class="active"' : "") + '>Abertos</button><button data-admset="openRegistration" data-val="false"' + (!authDB.settings.openRegistration ? ' class="active"' : "") + ">Fechados</button></div>" +
             '<div class="cfg-label" style="margin-top:14px">Aprovação de novos cadastros</div><div class="cfg-seg"><button data-admset="requireApproval" data-val="true"' + (authDB.settings.requireApproval ? ' class="active"' : "") + '>Exigir aprovação</button><button data-admset="requireApproval" data-val="false"' + (!authDB.settings.requireApproval ? ' class="active"' : "") + ">Liberar na hora</button></div>" +
             '<div style="margin-top:14px"><button class="btn small" data-adm="cleanup30">Excluir bloqueadas há mais de 30 dias</button></div></div>';
-          html += '<div class="card card-pad"><h3>Usuários (' + users.length + ')</h3><div class="card-sub">Em cada conta: <b>Aprovar</b> libera o acesso; <b>Tornar I.O. de um setor</b> nomeia a pessoa gestora do setor escolhido; <b>Vincular a um setor como professor</b> marca onde ela atua e libera a regência dela naquele setor. Conta bloqueada não consegue entrar; conta pendente só entra depois da aprovação.</div>';
-          if (!users.length) html += '<div class="empty"><b>Nenhuma conta ainda</b></div>';
-          users.forEach(function (u) {
+          var admUi = window.__admUi || (window.__admUi = { q: "", status: "", role: "", sector: "", page: 1, per: 12, sel: null });
+          function admMembers(u) { return (sectorData && !sectorData.legacy && sectorData.members) ? sectorData.members.filter(function (m) { return m.user_id === u.id; }) : []; }
+          function admIsIo(u) { return u.role === "io" || admMembers(u).some(function (m) { return m.member_role === "io"; }); }
+          function admIsProf(u) { return admMembers(u).some(function (m) { return m.member_role !== "io"; }); }
+          function admRolePills(u) {
+            var p = "";
+            if (u.role === "admin") p += '<span class="status-pill admin">Administrador</span>';
+            else if (u.role === "supervisor") p += '<span class="status-pill">Supervisor</span>';
+            admMembers(u).forEach(function (m) {
+              p += m.member_role === "io"
+                ? '<span class="status-pill io">I.O. de ' + esc(secSectorName(m.sector_id)) + '</span>'
+                : '<span class="status-pill active">Professor em ' + esc(secSectorName(m.sector_id)) + '</span>';
+            });
+            if (!p) p = '<span class="status-pill">Usuário</span>';
+            return p;
+          }
+          function admStatusPill(u) {
+            return '<span class="status-pill ' + u.status + '">' + (u.status === "active" ? "Ativa" : u.status === "pending" ? "Aguardando aprovação" : "Bloqueada") + '</span>';
+          }
+          function admFiltered() {
+            var q = admUi.q.trim().toLowerCase();
+            return users.filter(function (u) {
+              if (admUi.status && u.status !== admUi.status) return false;
+              if (admUi.role === "admin" && u.role !== "admin") return false;
+              if (admUi.role === "io" && !admIsIo(u)) return false;
+              if (admUi.role === "professor" && !admIsProf(u)) return false;
+              if (admUi.role === "supervisor" && u.role !== "supervisor") return false;
+              if (admUi.role === "usuario" && (u.role === "admin" || u.role === "supervisor" || admMembers(u).length)) return false;
+              if (admUi.sector === "none" && admMembers(u).length) return false;
+              if (admUi.sector && admUi.sector !== "none" && !admMembers(u).some(function (m) { return String(m.sector_id) === admUi.sector; })) return false;
+              if (q && (u.name + " " + u.email).toLowerCase().indexOf(q) < 0) return false;
+              return true;
+            });
+          }
+          function admActionsHtml(u) {
+            if (!u) return '<span class="sel-nome">Selecione uma conta na lista <span class="card-sub">— as ações aparecem aqui, uma vez só</span></span>';
+            var isMe = me && u.email === me.email;
+            function btn(act, label, ok, primary, danger) {
+              return '<button class="btn small' + (primary ? " primary" : "") + (danger ? " danger-ghost" : "") + '" data-adm="' + act + '" data-email="' + esc(u.email) + '"' + (ok ? "" : " disabled") + '>' + label + '</button>';
+            }
+            return '<span class="sel-nome">' + esc(u.name) + (isMe ? ' <span class="card-sub">(você)</span>' : "") + '</span>' +
+              btn("approve", "Aprovar", u.status === "pending", true) +
+              btn("block", "Bloquear", u.status === "active" && !isMe) +
+              btn("unblock", "Desbloquear", u.status === "blocked", true) +
+              btn("promote", "Tornar admin", !isMe && u.role !== "admin") +
+              btn("makeio", "Tornar I.O. de um setor", !isMe && u.role !== "admin" && u.status === "active", true) +
+              btn("linksector", "Vincular como professor", !isMe && u.status === "active") +
+              btn("removeio", "Remover I.O.", !isMe && admMembers(u).some(function (m) { return m.member_role === "io"; }), false, true) +
+              btn("resetpass", "Redefinir senha", !isMe) +
+              btn("changeemail", "Trocar e-mail", !isMe) +
+              btn("delete", "Excluir", !isMe, false, true);
+          }
+          function admDetailHtml(u) {
+            if (!u) return '<div class="adm-detail"><h4>Nenhuma conta selecionada</h4><div class="card-sub">Clique numa linha da lista para ver o papel, os setores e alterar as configurações da conta na barra de ações acima.</div></div>';
             var isMe = me && u.email === me.email;
             var us = isMe ? userUsage(u) : null;
-            html += '<div class="admin-user"><span class="avatar" style="width:42px;height:42px;border-radius:999px;font-size:14px">' + esc(initials(u.name || u.email)) + '</span><div class="grow">' +
-              '<div style="font-weight:800;font-family:Archivo,sans-serif">' + esc(u.name) + (isMe ? ' <span style="color:var(--muted);font-weight:700;font-size:12.5px">(você)</span>' : "") + "</div>" +
-              '<div style="font-size:13px;color:var(--ink-2)">' + esc(u.email) + "</div>" +
-              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><span class="status-pill ' + u.status + '">' + (u.status === "active" ? "Ativa" : u.status === "pending" ? "Aguardando aprovação" : "Bloqueada") + "</span>" +
-              (u.role === "admin" ? '<span class="status-pill admin">Administrador</span>' : u.role === "io" ? '<span class="status-pill admin">I.O. (Instrutor Orientador)</span>' : u.role === "supervisor" ? '<span class="status-pill">Supervisor</span>' : "") +
-              ((sectorData && !sectorData.legacy && sectorData.members) ? sectorData.members.filter(function (m) { return m.user_id === u.id; }).map(function (m) {
-                return '<span class="status-pill active">' + (m.member_role === "io" ? "I.O. de " : "Professor em ") + esc(secSectorName(m.sector_id)) + "</span>";
-              }).join("") : "") + "</div>" +
-              '<div style="font-size:12.5px;color:var(--muted)">Cadastro: ' + (u.createdAt ? new Date(u.createdAt).toLocaleString("pt-BR") : "—") + " · Último acesso: " + (u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("pt-BR") : "nunca") + (u.status === "blocked" && u.blockedAt ? " · Bloqueada em: " + new Date(u.blockedAt).toLocaleString("pt-BR") : "") + "<br>" + (isMe ? ("Uso: " + us.teachers + " professores · " + us.classes + " turmas · " + us.ucs + " U.C.s · " + us.lessons + " compromissos") : "Uso: não visível ao administrador — só a própria pessoa vê os dados dela.") + "</div></div>" +
-              '<div class="acts">' +
-              (u.status === "pending" ? '<button class="btn small primary" data-adm="approve" data-email="' + esc(u.email) + '">Aprovar</button>' : "") +
-              (u.status === "active" && !isMe ? '<button class="btn small" data-adm="block" data-email="' + esc(u.email) + '">Bloquear</button>' : "") +
-              (u.status === "blocked" ? '<button class="btn small primary" data-adm="unblock" data-email="' + esc(u.email) + '">Desbloquear</button>' : "") +
-              (!isMe && u.role !== "admin" ? '<button class="btn small" data-adm="promote" data-email="' + esc(u.email) + '">Tornar admin</button>' : "") +
-              (!isMe && u.role !== "admin" && u.status === "active" ? '<button class="btn small primary" data-adm="makeio" data-email="' + esc(u.email) + '">Tornar I.O. de um setor</button>' : "") +
-              (!isMe && u.status === "active" ? '<button class="btn small" data-adm="linksector" data-email="' + esc(u.email) + '">Vincular a um setor como professor</button>' : "") +
-              (!isMe && sectorData && !sectorData.legacy && (sectorData.members || []).some(function (m) { return m.user_id === u.id && m.member_role === "io"; }) ? '<button class="btn small danger-ghost" data-adm="removeio" data-email="' + esc(u.email) + '">Remover I.O. de um setor</button>' : "") +
-              (!isMe ? '<button class="btn small" data-adm="resetpass" data-email="' + esc(u.email) + '">Redefinir senha</button>' : "") +
-              (!isMe ? '<button class="btn small" data-adm="changeemail" data-email="' + esc(u.email) + '">Trocar e-mail</button>' : "") +
-              (!isMe ? '<button class="btn small danger-ghost" data-adm="delete" data-email="' + esc(u.email) + '">Excluir</button>' : "") +
-              "</div></div>";
-          });
-          html += "</div>";
+            var mem = admMembers(u);
+            return '<div class="adm-detail"><h4>' + esc(u.name) + (isMe ? ' <span style="color:var(--muted);font-size:12.5px">(você)</span>' : "") + '</h4>' +
+              '<div style="font-size:13px;color:var(--ink-2);word-break:break-all">' + esc(u.email) + '</div>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0">' + admStatusPill(u) + admRolePills(u) + '</div>' +
+              '<div style="font-size:13px;line-height:1.7;color:var(--ink-2)">' +
+              'Cadastro: ' + (u.createdAt ? new Date(u.createdAt).toLocaleString("pt-BR") : "—") + '<br>' +
+              'Último acesso: ' + (u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("pt-BR") : "nunca") + '<br>' +
+              (u.status === "blocked" && u.blockedAt ? 'Bloqueada em: ' + new Date(u.blockedAt).toLocaleString("pt-BR") + '<br>' : "") +
+              'Setores: ' + (mem.length ? mem.map(function (m) { return esc(secSectorName(m.sector_id)) + (m.member_role === "io" ? " (I.O.)" : " (professor)"); }).join("; ") : "nenhum vínculo") + '<br>' +
+              (isMe ? ("Uso: " + us.teachers + " professores · " + us.classes + " turmas · " + us.ucs + " U.C.s · " + us.lessons + " compromissos")
+                    : "Uso: não visível ao administrador — só a própria pessoa vê os dados dela.") +
+              '</div><div class="card-sub" style="margin-top:10px">Altere esta conta pelos botões da barra de ações acima da lista.</div></div>';
+          }
+          html += '<div class="card card-pad"><h3>Usuários (' + users.length + ')</h3>' +
+            '<div class="card-sub">Busque, filtre e clique numa conta para selecioná-la. As ações ficam na barra acima da lista e valem para a conta selecionada: <b>Aprovar</b> libera o acesso, <b>Tornar I.O.</b> nomeia o gestor de um setor, <b>Vincular como professor</b> marca onde a pessoa atua.</div>' +
+            '<div class="adm-filters">' +
+            '<input type="search" id="admQ" placeholder="Buscar por nome ou e-mail…" aria-label="Buscar conta" value="' + esc(admUi.q) + '">' +
+            '<select id="admFStatus" aria-label="Filtrar por situação"><option value="">Todas as situações</option>' +
+            [["active", "Ativas"], ["pending", "Aguardando aprovação"], ["blocked", "Bloqueadas"]].map(function (o) { return '<option value="' + o[0] + '"' + (admUi.status === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' +
+            '<select id="admFRole" aria-label="Filtrar por papel"><option value="">Todos os papéis</option>' +
+            [["admin", "Administrador"], ["io", "I.O."], ["professor", "Professor em setor"], ["supervisor", "Supervisor"], ["usuario", "Usuário sem vínculo"]].map(function (o) { return '<option value="' + o[0] + '"' + (admUi.role === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' +
+            '<select id="admFSector" aria-label="Filtrar por setor"><option value="">Todos os setores</option><option value="none"' + (admUi.sector === "none" ? " selected" : "") + '>Sem vínculo</option>' +
+            ((sectorData && sectorData.sectors) || []).map(function (sec) { return '<option value="' + sec.id + '"' + (admUi.sector === String(sec.id) ? " selected" : "") + '>' + esc(sec.name) + '</option>'; }).join("") + '</select>' +
+            '</div><div id="admListWrap"></div></div>';
+          function drawAdmList() {
+            var wrap = document.getElementById("admListWrap");
+            if (!wrap) return;
+            var qEl = document.getElementById("admQ");
+            if (qEl && !qEl.dataset.bound) {
+              qEl.dataset.bound = "1";
+              qEl.addEventListener("input", function (ev) { admUi.q = ev.currentTarget.value; admUi.page = 1; admUi.sel = null; drawAdmList(); });
+              [["admFStatus", "status"], ["admFRole", "role"], ["admFSector", "sector"]].forEach(function (pair) {
+                var selEl = document.getElementById(pair[0]);
+                if (selEl) selEl.addEventListener("change", function (ev) { admUi[pair[1]] = ev.currentTarget.value; admUi.page = 1; admUi.sel = null; drawAdmList(); });
+              });
+            }
+            var list = admFiltered();
+            var pages = Math.max(1, Math.ceil(list.length / admUi.per));
+            if (admUi.page > pages) admUi.page = pages;
+            var ini = (admUi.page - 1) * admUi.per;
+            var pageList = list.slice(ini, ini + admUi.per);
+            var selU = admUi.sel ? users.filter(function (u) { return u.email === admUi.sel; })[0] : null;
+            var h = '<div class="prof-actions" role="toolbar" aria-label="Ações da conta selecionada">' + admActionsHtml(selU) + '</div>';
+            h += '<div class="adm-grid"><div>';
+            if (!list.length) h += '<div class="empty"><b>Nenhuma conta neste filtro</b>Ajuste a busca ou os filtros acima.</div>';
+            else {
+              h += '<div class="prof-table-wrap" tabindex="0" role="region" aria-label="Contas cadastradas"><table class="prof-table" style="min-width:760px"><caption class="sr-only">Contas — selecione uma linha para usar as ações acima</caption><thead><tr><th>Conta</th><th>Situação</th><th>Papel</th><th>Cadastro</th><th>Último acesso</th></tr></thead><tbody>';
+              pageList.forEach(function (u) {
+                var isMe = me && u.email === me.email;
+                h += '<tr tabindex="0" data-admsel="' + esc(u.email) + '" aria-selected="' + (admUi.sel === u.email) + '"' + (admUi.sel === u.email ? ' class="selecionada"' : "") + '>' +
+                  '<td><span class="p-nome">' + esc(u.name) + (isMe ? " (você)" : "") + '</span><span class="p-email">' + esc(u.email) + '</span></td>' +
+                  '<td>' + admStatusPill(u) + '</td>' +
+                  '<td><span style="display:flex;gap:4px;flex-wrap:wrap">' + admRolePills(u) + '</span></td>' +
+                  '<td class="num">' + (u.createdAt ? new Date(u.createdAt).toLocaleDateString("pt-BR") : "—") + '</td>' +
+                  '<td class="num">' + (u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString("pt-BR") : "nunca") + '</td></tr>';
+              });
+              h += '</tbody></table></div>';
+            }
+            h += '<div class="adm-pager"><span>' + (list.length ? ("Mostrando " + (ini + 1) + "–" + Math.min(ini + admUi.per, list.length) + " de " + list.length + " contas") : "0 contas") + '</span><span class="sp"></span>' +
+              '<label>Por página <select id="admPer" aria-label="Contas por página">' + [12, 24, 48].map(function (n) { return '<option value="' + n + '"' + (admUi.per === n ? " selected" : "") + '>' + n + '</option>'; }).join("") + '</select></label>' +
+              '<button class="btn small" id="admPrev"' + (admUi.page <= 1 ? " disabled" : "") + '>‹ Anterior</button>' +
+              '<span>Página ' + admUi.page + ' de ' + pages + '</span>' +
+              '<button class="btn small" id="admNext"' + (admUi.page >= pages ? " disabled" : "") + '>Próxima ›</button></div>';
+            h += '</div>' + admDetailHtml(selU) + '</div>';
+            wrap.innerHTML = h;
+            wrap.querySelectorAll("[data-admsel]").forEach(function (row) {
+              function pick() { admUi.sel = row.getAttribute("data-admsel"); drawAdmList(); var r2 = wrap.querySelector('[data-admsel="' + admUi.sel + '"]'); if (r2) r2.focus({ preventScroll: true }); }
+              row.addEventListener("click", pick);
+              row.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pick(); } });
+            });
+            wrap.querySelectorAll("[data-adm]").forEach(function (b) { b.addEventListener("click", function () { admAct(b); }); });
+            var per = document.getElementById("admPer");
+            if (per) per.addEventListener("change", function (ev) { admUi.per = parseInt(ev.currentTarget.value, 10) || 12; admUi.page = 1; drawAdmList(); });
+            var prev = document.getElementById("admPrev"), next = document.getElementById("admNext");
+            if (prev) prev.addEventListener("click", function () { if (admUi.page > 1) { admUi.page--; drawAdmList(); } });
+            if (next) next.addEventListener("click", function () { admUi.page++; drawAdmList(); });
+          }
           el.innerHTML = html;
           el.querySelectorAll("[data-admset]").forEach(function (b) { b.addEventListener("click", function () { authDB.settings[b.getAttribute("data-admset")] = b.getAttribute("data-val") === "true"; saveAuthDB(); cloudSaveSettings().then(function () { renderAdmin(); toast("Configuração de acesso atualizada."); }); }); });
-          el.querySelectorAll("[data-adm]").forEach(function (b) { b.addEventListener("click", function () {
+          function admAct(b) {
             var act = b.getAttribute("data-adm");
             if (act === "cleanup30") {
               openModal("<h2>Excluir contas bloqueadas há mais de 30 dias?</h2><div class='m-sub'>As contas bloqueadas há mais de 30 dias serão excluídas de vez. Isso não pode ser desfeito.</div><div class='foot'><button class='btn' data-close>Cancelar</button><button class='btn primary' id='admCleanYes' style='background:var(--red);border-color:var(--red)'>Excluir</button></div>");
@@ -4430,7 +4545,9 @@
                 });
               });
             }
-          }); });
+          }
+          el.querySelectorAll('[data-adm="cleanup30"]').forEach(function (b) { b.addEventListener("click", function () { admAct(b); }); });
+          drawAdmList();
           softRestore(softSt);
         }).catch(function () { el.innerHTML = '<div class="card"><div class="empty"><b>Não foi possível carregar as contas</b>Verifique sua internet e abra a tela de novo.</div></div>'; });
       }
